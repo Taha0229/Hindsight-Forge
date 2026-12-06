@@ -1,0 +1,4 @@
+FEATURE: `click.IntRange` now takes an optional `multiple_of` argument that restricts values to multiples of a positive integer.
+INTERFACE: `click.IntRange(min=None, max=None, min_open=False, max_open=False, clamp=False, multiple_of=4)`, used as `type=` on an option or argument. The default `multiple_of=None` keeps the old behaviour.
+FILES: src/click/types.py
+SUMMARY: With `multiple_of` set, the value is parsed as an int and must be divisible by it. If not, it fails with a normal `BadParameter` ("6 is not a multiple of 4."). The check runs before the range check, so `clamp=True` can't turn a non-multiple into a clamped boundary value. Negative values work, so -8 is accepted for 4. Passing `multiple_of` that is not a positive int (0, negative, a bool or a non-int) raises `ValueError` when the type is constructed. `to_info_dict()` only includes `"multiple_of"` when it is set. The full suite passes, but I did not add or run a test for the new option.

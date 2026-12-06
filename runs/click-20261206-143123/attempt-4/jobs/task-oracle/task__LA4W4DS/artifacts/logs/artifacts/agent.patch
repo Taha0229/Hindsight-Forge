@@ -1,0 +1,71 @@
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..813150a 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -352,6 +352,9 @@ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):
+ 
+     :param case_sensitive: Set to false to make choices case
+         insensitive. Defaults to true.
++    :param prefix_match: Set to true to also accept an unambiguous prefix of
++        a choice. An exact match always wins, and a prefix matching more
++        than one choice is an error. Defaults to false.
+ 
+     .. versionchanged:: 8.4.0
+         Now generic in the choice value type. Parameterize with the type of
+@@ -373,18 +376,27 @@ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):
+     case_sensitive: bool
+ 
+     def __init__(
+-        self, choices: cabc.Iterable[_ValueT_co], case_sensitive: bool = True
++        self,
++        choices: cabc.Iterable[_ValueT_co],
++        case_sensitive: bool = True,
++        prefix_match: bool = False,
+     ) -> None:
+         self.choices = tuple(choices)
+         self.case_sensitive = case_sensitive
++        self.prefix_match = prefix_match
+ 
+     def to_info_dict(self) -> ChoiceInfoDict[_ValueT_co]:
+-        return {
++        info: ChoiceInfoDict[_ValueT_co] = {
+             "choices": self.choices,
+             "case_sensitive": self.case_sensitive,
+             **super().to_info_dict(),
+         }
+ 
++        if self.prefix_match:
++            info["prefix_match"] = True  # type: ignore[typeddict-unknown-key]
++
++        return info
++
+     def _normalized_mapping(
+         self, ctx: Context | None = None
+     ) -> cabc.Mapping[_ValueT_co, str]:
+@@ -469,6 +481,26 @@ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):
+                 if normalized == normed_value
+             )
+         except StopIteration:
++            if self.prefix_match and normed_value:
++                matches = [
++                    (original, normalized)
++                    for original, normalized in normalized_mapping.items()
++                    if normalized.startswith(normed_value)
++                ]
++
++                if len(matches) == 1:
++                    return matches[0][0]
++
++                if len(matches) > 1:
++                    self.fail(
++                        _("{value!r} is ambiguous, it matches {choices}.").format(
++                            value=value,
++                            choices=", ".join(repr(n) for _o, n in matches),
++                        ),
++                        param=param,
++                        ctx=ctx,
++                    )
++
+             self.fail(
+                 self.get_invalid_choice_message(value=value, ctx=ctx),
+                 param=param,

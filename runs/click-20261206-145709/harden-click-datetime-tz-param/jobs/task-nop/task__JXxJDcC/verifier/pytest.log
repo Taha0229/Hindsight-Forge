@@ -1,0 +1,569 @@
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+................................x....................................... [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+FFFFFFFFFFFFFFFFFFFFFFFFFFF............................................. [ 28%]
+........................................................................ [ 31%]
+........................................................................ [ 34%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 55%]
+........................................................................ [ 57%]
+........................................................................ [ 60%]
+...............................................................sssssssss [ 63%]
+ssssssssssss..................ss........................................ [ 66%]
+........................................................................ [ 69%]
+........................................................................ [ 72%]
+..................................s..................................... [ 75%]
+........................................................................ [ 78%]
+........................................................................ [ 81%]
+........................................................................ [ 83%]
+........................................................................ [ 86%]
+........................................................................ [ 89%]
+........................................................................ [ 92%]
+........................................................................ [ 95%]
+........................................................................ [ 98%]
+......................................                                   [100%]
+=================================== FAILURES ===================================
+__________________ test_datetime_tz_parsed_string_utc[march] ___________________
+
+runner = <click.testing.CliRunner object at 0x7246dccfd100>
+value = '2024-03-05', ymd = (2024, 3, 5)
+
+    @pytest.mark.parametrize(
+        ("value", "ymd"),
+        [
+            ("2024-03-05", (2024, 3, 5)),
+            ("1999-12-31", (1999, 12, 31)),
+            ("2030-07-01", (2030, 7, 1)),
+        ],
+        ids=["march", "newyears-eve", "july"],
+    )
+    def test_datetime_tz_parsed_string_utc(runner, value, ymd):
+        seen = []
+    
+        @click.command()
+>       @click.option("--d", type=click.DateTime(tz=datetime.timezone.utc))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: DateTime.__init__() got an unexpected keyword argument 'tz'
+
+tests/test_feature_datetime_tz_param.py:21: TypeError
+_______________ test_datetime_tz_parsed_string_utc[newyears-eve] _______________
+
+runner = <click.testing.CliRunner object at 0x7246d6c2d8e0>
+value = '1999-12-31', ymd = (1999, 12, 31)
+
+    @pytest.mark.parametrize(
+        ("value", "ymd"),
+        [
+            ("2024-03-05", (2024, 3, 5)),
+            ("1999-12-31", (1999, 12, 31)),
+            ("2030-07-01", (2030, 7, 1)),
+        ],
+        ids=["march", "newyears-eve", "july"],
+    )
+    def test_datetime_tz_parsed_string_utc(runner, value, ymd):
+        seen = []
+    
+        @click.command()
+>       @click.option("--d", type=click.DateTime(tz=datetime.timezone.utc))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: DateTime.__init__() got an unexpected keyword argument 'tz'
+
+tests/test_feature_datetime_tz_param.py:21: TypeError
+___________________ test_datetime_tz_parsed_string_utc[july] ___________________
+
+runner = <click.testing.CliRunner object at 0x7246d6c2f410>
+value = '2030-07-01', ymd = (2030, 7, 1)
+
+    @pytest.mark.parametrize(
+        ("value", "ymd"),
+        [
+            ("2024-03-05", (2024, 3, 5)),
+            ("1999-12-31", (1999, 12, 31)),
+            ("2030-07-01", (2030, 7, 1)),
+        ],
+        ids=["march", "newyears-eve", "july"],
+    )
+    def test_datetime_tz_parsed_string_utc(runner, value, ymd):
+        seen = []
+    
+        @click.command()
+>       @click.option("--d", type=click.DateTime(tz=datetime.timezone.utc))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: DateTime.__init__() got an unexpected keyword argument 'tz'
+
+tests/test_feature_datetime_tz_param.py:21: TypeError
+_______________ test_datetime_tz_parsed_string_custom_tz[plus2] ________________
+
+runner = <click.testing.CliRunner object at 0x7246d6665be0>, hours = 2
+value = '2024-03-05'
+
+    @pytest.mark.parametrize(
+        ("hours", "value"),
+        [
+            (2, "2024-03-05"),
+            (-5, "2021-11-15"),
+            (9, "2000-01-01"),
+        ],
+        ids=["plus2", "minus5", "plus9"],
+    )
+    def test_datetime_tz_parsed_string_custom_tz(runner, hours, value):
+        tz = datetime.timezone(datetime.timedelta(hours=hours))
+        seen = []
+    
+        @click.command()
+>       @click.option("--d", type=click.DateTime(tz=tz))
+                                  ^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: DateTime.__init__() got an unexpected keyword argument 'tz'
+
+tests/test_feature_datetime_tz_param.py:47: TypeError
+_______________ test_datetime_tz_parsed_string_custom_tz[minus5] _______________
+
+runner = <click.testing.CliRunner object at 0x7246d66661e0>, hours = -5
+value = '2021-11-15'
+
+    @pytest.mark.parametrize(
+        ("hours", "value"),
+        [
+            (2, "2024-03-05"),
+            (-5, "2021-11-15"),
+            (9, "2000-01-01"),
+        ],
+        ids=["plus2", "minus5", "plus9"],
+    )
+    def test_datetime_tz_parsed_string_custom_tz(runner, hours, value):
+        tz = datetime.timezone(datetime.timedelta(hours=hours))
+        seen = []
+    
+        @click.command()
+>       @click.option("--d", type=click.DateTime(tz=tz))
+                                  ^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: DateTime.__init__() got an unexpected keyword argument 'tz'
+
+tests/test_feature_datetime_tz_param.py:47: TypeError
+_______________ test_datetime_tz_parsed_string_custom_tz[plus9] ________________
+
+runner = <click.testing.CliRunner object at 0x7246d6666960>, hours = 9
+value = '2000-01-01'
+
+    @pytest.mark.parametrize(
+        ("hours", "value"),
+        [
+            (2, "2024-03-05"),
+            (-5, "2021-11-15"),
+            (9, "2000-01-01"),
+        ],
+        ids=["plus2", "minus5", "plus9"],
+    )
+    def test_datetime_tz_parsed_string_custom_tz(runner, hours, value):
+        tz = datetime.timezone(datetime.timedelta(hours=hours))
+        seen = []
+    
+        @click.command()
+>       @click.option("--d", type=click.DateTime(tz=tz))
+                                  ^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: DateTime.__init__() got an unexpected keyword argument 'tz'
+
+tests/test_feature_datetime_tz_param.py:47: TypeError
+________________ test_datetime_tz_naive_datetime_gets_tz[plus2] ________________
+
+hours = 2, naive = datetime.datetime(2024, 1, 2, 10, 30)
+
+    @pytest.mark.parametrize(
+        ("hours", "naive"),
+        [
+            (2, datetime.datetime(2024, 1, 2, 10, 30)),
+            (-7, datetime.datetime(2020, 6, 15, 23, 59)),
+            (0, datetime.datetime(1999, 12, 31, 0, 1)),
+        ],
+        ids=["plus2", "minus7", "utc"],
+    )
+    def test_datetime_tz_naive_datetime_gets_tz(hours, naive):
+        tz = datetime.timezone(datetime.timedelta(hours=hours))
+>       t = click.DateTime(tz=tz)
+            ^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: DateTime.__init__() got an unexpected keyword argument 'tz'
+
+tests/test_feature_datetime_tz_param.py:68: TypeError
+_______________ test_datetime_tz_naive_datetime_gets_tz[minus7] ________________
+
+hours = -7, naive = datetime.datetime(2020, 6, 15, 23, 59)
+
+    @pytest.mark.parametrize(
+        ("hours", "naive"),
+        [
+            (2, datetime.datetime(2024, 1, 2, 10, 30)),
+            (-7, datetime.datetime(2020, 6, 15, 23, 59)),
+            (0, datetime.datetime(1999, 12, 31, 0, 1)),
+        ],
+        ids=["plus2", "minus7", "utc"],
+    )
+    def test_datetime_tz_naive_datetime_gets_tz(hours, naive):
+        tz = datetime.timezone(datetime.timedelta(hours=hours))
+>       t = click.DateTime(tz=tz)
+            ^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: DateTime.__init__() got an unexpected keyword argument 'tz'
+
+tests/test_feature_datetime_tz_param.py:68: TypeError
+_________________ test_datetime_tz_naive_datetime_gets_tz[utc] _________________
+
+hours = 0, naive = datetime.datetime(1999, 12, 31, 0, 1)
+
+    @pytest.mark.parametrize(
+        ("hours", "naive"),
+        [
+            (2, datetime.datetime(2024, 1, 2, 10, 30)),
+            (-7, datetime.datetime(2020, 6, 15, 23, 59)),
+            (0, datetime.datetime(1999, 12, 31, 0, 1)),
+        ],
+        ids=["plus2", "minus7", "utc"],
+    )
+    def test_datetime_tz_naive_datetime_gets_tz(hours, naive):
+        tz = datetime.timezone(datetime.timedelta(hours=hours))
+>       t = click.DateTime(tz=tz)
+            ^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: DateTime.__init__() got an unexpected keyword argument 'tz'
+
+tests/test_feature_datetime_tz_param.py:68: TypeError
+________________ test_datetime_tz_aware_value_unchanged[plus5] _________________
+
+value = '2024-01-02 10:30:00+0500', hours = 5
+
+    @pytest.mark.parametrize(
+        ("value", "hours"),
+        [
+            ("2024-01-02 10:30:00+0500", 5),
+            ("2024-01-02 10:30:00-0300", -3),
+            ("2020-06-15 00:00:00+0000", 0),
+        ],
+        ids=["plus5", "minus3", "zero"],
+    )
+    def test_datetime_tz_aware_value_unchanged(value, hours):
+>       t = click.DateTime(
+            formats=["%Y-%m-%d %H:%M:%S%z"],
+            tz=datetime.timezone(datetime.timedelta(hours=11)),
+        )
+E       TypeError: DateTime.__init__() got an unexpected keyword argument 'tz'
+
+tests/test_feature_datetime_tz_param.py:85: TypeError
+________________ test_datetime_tz_aware_value_unchanged[minus3] ________________
+
+value = '2024-01-02 10:30:00-0300', hours = -3
+
+    @pytest.mark.parametrize(
+        ("value", "hours"),
+        [
+            ("2024-01-02 10:30:00+0500", 5),
+            ("2024-01-02 10:30:00-0300", -3),
+            ("2020-06-15 00:00:00+0000", 0),
+        ],
+        ids=["plus5", "minus3", "zero"],
+    )
+    def test_datetime_tz_aware_value_unchanged(value, hours):
+>       t = click.DateTime(
+            formats=["%Y-%m-%d %H:%M:%S%z"],
+            tz=datetime.timezone(datetime.timedelta(hours=11)),
+        )
+E       TypeError: DateTime.__init__() got an unexpected keyword argument 'tz'
+
+tests/test_feature_datetime_tz_param.py:85: TypeError
+_________________ test_datetime_tz_aware_value_unchanged[zero] _________________
+
+value = '2020-06-15 00:00:00+0000', hours = 0
+
+    @pytest.mark.parametrize(
+        ("value", "hours"),
+        [
+            ("2024-01-02 10:30:00+0500", 5),
+            ("2024-01-02 10:30:00-0300", -3),
+            ("2020-06-15 00:00:00+0000", 0),
+        ],
+        ids=["plus5", "minus3", "zero"],
+    )
+    def test_datetime_tz_aware_value_unchanged(value, hours):
+>       t = click.DateTime(
+            formats=["%Y-%m-%d %H:%M:%S%z"],
+            tz=datetime.timezone(datetime.timedelta(hours=11)),
+        )
+E       TypeError: DateTime.__init__() got an unexpected keyword argument 'tz'
+
+tests/test_feature_datetime_tz_param.py:85: TypeError
+_______________ test_datetime_tz_aware_datetime_object_unchanged _______________
+
+    def test_datetime_tz_aware_datetime_object_unchanged():
+        original = datetime.timezone(datetime.timedelta(hours=4))
+>       t = click.DateTime(tz=datetime.timezone.utc)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: DateTime.__init__() got an unexpected keyword argument 'tz'
+
+tests/test_feature_datetime_tz_param.py:95: TypeError
+___________________ test_datetime_tz_valid_construction[utc] ___________________
+
+tz = datetime.timezone.utc
+
+    @pytest.mark.parametrize(
+        "tz",
+        [
+            datetime.timezone.utc,
+            datetime.timezone(datetime.timedelta(hours=3)),
+            datetime.timezone(datetime.timedelta(hours=-8), "X"),
+        ],
+        ids=["utc", "plus3", "named"],
+    )
+    def test_datetime_tz_valid_construction(tz):
+>       click.DateTime(tz=tz)
+E       TypeError: DateTime.__init__() got an unexpected keyword argument 'tz'
+
+tests/test_feature_datetime_tz_param.py:110: TypeError
+__________________ test_datetime_tz_valid_construction[plus3] __________________
+
+tz = datetime.timezone(datetime.timedelta(seconds=10800))
+
+    @pytest.mark.parametrize(
+        "tz",
+        [
+            datetime.timezone.utc,
+            datetime.timezone(datetime.timedelta(hours=3)),
+            datetime.timezone(datetime.timedelta(hours=-8), "X"),
+        ],
+        ids=["utc", "plus3", "named"],
+    )
+    def test_datetime_tz_valid_construction(tz):
+>       click.DateTime(tz=tz)
+E       TypeError: DateTime.__init__() got an unexpected keyword argument 'tz'
+
+tests/test_feature_datetime_tz_param.py:110: TypeError
+__________________ test_datetime_tz_valid_construction[named] __________________
+
+tz = datetime.timezone(datetime.timedelta(days=-1, seconds=57600), 'X')
+
+    @pytest.mark.parametrize(
+        "tz",
+        [
+            datetime.timezone.utc,
+            datetime.timezone(datetime.timedelta(hours=3)),
+            datetime.timezone(datetime.timedelta(hours=-8), "X"),
+        ],
+        ids=["utc", "plus3", "named"],
+    )
+    def test_datetime_tz_valid_construction(tz):
+>       click.DateTime(tz=tz)
+E       TypeError: DateTime.__init__() got an unexpected keyword argument 'tz'
+
+tests/test_feature_datetime_tz_param.py:110: TypeError
+__________________ test_datetime_tz_invalid_construction[str] __________________
+
+bad = 'UTC'
+
+    @pytest.mark.parametrize(
+        "bad",
+        ["UTC", 0, 3600, ["UTC"], datetime.timedelta(hours=1)],
+        ids=["str", "zero", "int", "list", "timedelta"],
+    )
+    def test_datetime_tz_invalid_construction(bad):
+        # a valid tz must be accepted, so the TypeError below is about the value
+>       click.DateTime(tz=datetime.timezone.utc)
+E       TypeError: DateTime.__init__() got an unexpected keyword argument 'tz'
+
+tests/test_feature_datetime_tz_param.py:120: TypeError
+_________________ test_datetime_tz_invalid_construction[zero] __________________
+
+bad = 0
+
+    @pytest.mark.parametrize(
+        "bad",
+        ["UTC", 0, 3600, ["UTC"], datetime.timedelta(hours=1)],
+        ids=["str", "zero", "int", "list", "timedelta"],
+    )
+    def test_datetime_tz_invalid_construction(bad):
+        # a valid tz must be accepted, so the TypeError below is about the value
+>       click.DateTime(tz=datetime.timezone.utc)
+E       TypeError: DateTime.__init__() got an unexpected keyword argument 'tz'
+
+tests/test_feature_datetime_tz_param.py:120: TypeError
+__________________ test_datetime_tz_invalid_construction[int] __________________
+
+bad = 3600
+
+    @pytest.mark.parametrize(
+        "bad",
+        ["UTC", 0, 3600, ["UTC"], datetime.timedelta(hours=1)],
+        ids=["str", "zero", "int", "list", "timedelta"],
+    )
+    def test_datetime_tz_invalid_construction(bad):
+        # a valid tz must be accepted, so the TypeError below is about the value
+>       click.DateTime(tz=datetime.timezone.utc)
+E       TypeError: DateTime.__init__() got an unexpected keyword argument 'tz'
+
+tests/test_feature_datetime_tz_param.py:120: TypeError
+_________________ test_datetime_tz_invalid_construction[list] __________________
+
+bad = ['UTC']
+
+    @pytest.mark.parametrize(
+        "bad",
+        ["UTC", 0, 3600, ["UTC"], datetime.timedelta(hours=1)],
+        ids=["str", "zero", "int", "list", "timedelta"],
+    )
+    def test_datetime_tz_invalid_construction(bad):
+        # a valid tz must be accepted, so the TypeError below is about the value
+>       click.DateTime(tz=datetime.timezone.utc)
+E       TypeError: DateTime.__init__() got an unexpected keyword argument 'tz'
+
+tests/test_feature_datetime_tz_param.py:120: TypeError
+_______________ test_datetime_tz_invalid_construction[timedelta] _______________
+
+bad = datetime.timedelta(seconds=3600)
+
+    @pytest.mark.parametrize(
+        "bad",
+        ["UTC", 0, 3600, ["UTC"], datetime.timedelta(hours=1)],
+        ids=["str", "zero", "int", "list", "timedelta"],
+    )
+    def test_datetime_tz_invalid_construction(bad):
+        # a valid tz must be accepted, so the TypeError below is about the value
+>       click.DateTime(tz=datetime.timezone.utc)
+E       TypeError: DateTime.__init__() got an unexpected keyword argument 'tz'
+
+tests/test_feature_datetime_tz_param.py:120: TypeError
+___________________ test_datetime_tz_info_dict_with_tz[utc] ____________________
+
+tz = datetime.timezone.utc
+
+    @pytest.mark.parametrize(
+        "tz",
+        [
+            datetime.timezone.utc,
+            datetime.timezone(datetime.timedelta(hours=2)),
+            datetime.timezone(datetime.timedelta(hours=-4)),
+        ],
+        ids=["utc", "plus2", "minus4"],
+    )
+    def test_datetime_tz_info_dict_with_tz(tz):
+>       info = click.DateTime(tz=tz).to_info_dict()
+               ^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: DateTime.__init__() got an unexpected keyword argument 'tz'
+
+tests/test_feature_datetime_tz_param.py:135: TypeError
+__________________ test_datetime_tz_info_dict_with_tz[plus2] ___________________
+
+tz = datetime.timezone(datetime.timedelta(seconds=7200))
+
+    @pytest.mark.parametrize(
+        "tz",
+        [
+            datetime.timezone.utc,
+            datetime.timezone(datetime.timedelta(hours=2)),
+            datetime.timezone(datetime.timedelta(hours=-4)),
+        ],
+        ids=["utc", "plus2", "minus4"],
+    )
+    def test_datetime_tz_info_dict_with_tz(tz):
+>       info = click.DateTime(tz=tz).to_info_dict()
+               ^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: DateTime.__init__() got an unexpected keyword argument 'tz'
+
+tests/test_feature_datetime_tz_param.py:135: TypeError
+__________________ test_datetime_tz_info_dict_with_tz[minus4] __________________
+
+tz = datetime.timezone(datetime.timedelta(days=-1, seconds=72000))
+
+    @pytest.mark.parametrize(
+        "tz",
+        [
+            datetime.timezone.utc,
+            datetime.timezone(datetime.timedelta(hours=2)),
+            datetime.timezone(datetime.timedelta(hours=-4)),
+        ],
+        ids=["utc", "plus2", "minus4"],
+    )
+    def test_datetime_tz_info_dict_with_tz(tz):
+>       info = click.DateTime(tz=tz).to_info_dict()
+               ^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: DateTime.__init__() got an unexpected keyword argument 'tz'
+
+tests/test_feature_datetime_tz_param.py:135: TypeError
+________________ test_datetime_tz_info_dict_without_tz[default] ________________
+
+formats = None
+
+    @pytest.mark.parametrize(
+        "formats",
+        [None, ["%Y-%m-%d"], ["%Y-%m-%d", "%H:%M"]],
+        ids=["default", "one", "two"],
+    )
+    def test_datetime_tz_info_dict_without_tz(formats):
+>       with_tz = click.DateTime(formats=formats, tz=datetime.timezone.utc)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: DateTime.__init__() got an unexpected keyword argument 'tz'
+
+tests/test_feature_datetime_tz_param.py:145: TypeError
+__________________ test_datetime_tz_info_dict_without_tz[one] __________________
+
+formats = ['%Y-%m-%d']
+
+    @pytest.mark.parametrize(
+        "formats",
+        [None, ["%Y-%m-%d"], ["%Y-%m-%d", "%H:%M"]],
+        ids=["default", "one", "two"],
+    )
+    def test_datetime_tz_info_dict_without_tz(formats):
+>       with_tz = click.DateTime(formats=formats, tz=datetime.timezone.utc)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: DateTime.__init__() got an unexpected keyword argument 'tz'
+
+tests/test_feature_datetime_tz_param.py:145: TypeError
+__________________ test_datetime_tz_info_dict_without_tz[two] __________________
+
+formats = ['%Y-%m-%d', '%H:%M']
+
+    @pytest.mark.parametrize(
+        "formats",
+        [None, ["%Y-%m-%d"], ["%Y-%m-%d", "%H:%M"]],
+        ids=["default", "one", "two"],
+    )
+    def test_datetime_tz_info_dict_without_tz(formats):
+>       with_tz = click.DateTime(formats=formats, tz=datetime.timezone.utc)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: DateTime.__init__() got an unexpected keyword argument 'tz'
+
+tests/test_feature_datetime_tz_param.py:145: TypeError
+=========================== short test summary info ============================
+FAILED tests/test_feature_datetime_tz_param.py::test_datetime_tz_parsed_string_utc[march]
+FAILED tests/test_feature_datetime_tz_param.py::test_datetime_tz_parsed_string_utc[newyears-eve]
+FAILED tests/test_feature_datetime_tz_param.py::test_datetime_tz_parsed_string_utc[july]
+FAILED tests/test_feature_datetime_tz_param.py::test_datetime_tz_parsed_string_custom_tz[plus2]
+FAILED tests/test_feature_datetime_tz_param.py::test_datetime_tz_parsed_string_custom_tz[minus5]
+FAILED tests/test_feature_datetime_tz_param.py::test_datetime_tz_parsed_string_custom_tz[plus9]
+FAILED tests/test_feature_datetime_tz_param.py::test_datetime_tz_naive_datetime_gets_tz[plus2]
+FAILED tests/test_feature_datetime_tz_param.py::test_datetime_tz_naive_datetime_gets_tz[minus7]
+FAILED tests/test_feature_datetime_tz_param.py::test_datetime_tz_naive_datetime_gets_tz[utc]
+FAILED tests/test_feature_datetime_tz_param.py::test_datetime_tz_aware_value_unchanged[plus5]
+FAILED tests/test_feature_datetime_tz_param.py::test_datetime_tz_aware_value_unchanged[minus3]
+FAILED tests/test_feature_datetime_tz_param.py::test_datetime_tz_aware_value_unchanged[zero]
+FAILED tests/test_feature_datetime_tz_param.py::test_datetime_tz_aware_datetime_object_unchanged
+FAILED tests/test_feature_datetime_tz_param.py::test_datetime_tz_valid_construction[utc]
+FAILED tests/test_feature_datetime_tz_param.py::test_datetime_tz_valid_construction[plus3]
+FAILED tests/test_feature_datetime_tz_param.py::test_datetime_tz_valid_construction[named]
+FAILED tests/test_feature_datetime_tz_param.py::test_datetime_tz_invalid_construction[str]
+FAILED tests/test_feature_datetime_tz_param.py::test_datetime_tz_invalid_construction[zero]
+FAILED tests/test_feature_datetime_tz_param.py::test_datetime_tz_invalid_construction[int]
+FAILED tests/test_feature_datetime_tz_param.py::test_datetime_tz_invalid_construction[list]
+FAILED tests/test_feature_datetime_tz_param.py::test_datetime_tz_invalid_construction[timedelta]
+FAILED tests/test_feature_datetime_tz_param.py::test_datetime_tz_info_dict_with_tz[utc]
+FAILED tests/test_feature_datetime_tz_param.py::test_datetime_tz_info_dict_with_tz[plus2]
+FAILED tests/test_feature_datetime_tz_param.py::test_datetime_tz_info_dict_with_tz[minus4]
+FAILED tests/test_feature_datetime_tz_param.py::test_datetime_tz_info_dict_without_tz[default]
+FAILED tests/test_feature_datetime_tz_param.py::test_datetime_tz_info_dict_without_tz[one]
+FAILED tests/test_feature_datetime_tz_param.py::test_datetime_tz_info_dict_without_tz[two]
+27 failed, 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 4.11s

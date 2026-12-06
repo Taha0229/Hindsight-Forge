@@ -1,0 +1,144 @@
+2026-12-06 14:57:09,410 - INFO - hindsight_forge.config - LangSmith tracing on, project hindsight-forge-local
+2026-12-06 14:57:09,641 - INFO - hindsight_forge.utils - $ git fetch --quiet --force --prune origin '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*'
+2026-12-06 14:57:12,319 - INFO - hindsight_forge.utils - $ git tag --list
+2026-12-06 14:57:12,321 - INFO - hindsight_forge.utils - $ git rev-parse '8.5.1^{commit}'
+2026-12-06 14:57:12,323 - INFO - hindsight_forge.engine - Pinned click 8.5.1 = cf19179e8e2fd54c601378cec9e0d21bb12b6fb1
+2026-12-06 14:57:12,326 - INFO - hindsight_forge.utils - $ docker build --quiet -t hindsight-forge/click:cf19179e8e2f /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/environment
+2026-12-06 14:57:12,579 - INFO - hindsight_forge.utils - $ docker run --rm --network none -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONPATH=/forge -e OUTCOMES_JSON=/out/s0_outcomes.json -v /personal-projects/innodata-hackathon/Hindsight-Forge/hindsight_forge/templates:/forge -v /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709:/out hindsight-forge/click:cf19179e8e2f sh -c 'python -m pytest -p no:cacheprovider -q -p outcomes_plugin tests'
+2026-12-06 14:57:18,831 - INFO - hindsight_forge.engine - S₀ = hindsight-forge/click:cf19179e8e2f; existing tests: 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 4.99s; 2434 pass_to_pass
+2026-12-06 14:57:18,852 - INFO - hindsight_forge.utils - $ git init --quiet
+2026-12-06 14:57:18,855 - INFO - hindsight_forge.utils - $ git add -A
+2026-12-06 14:57:18,909 - INFO - hindsight_forge.utils - $ git -c user.name=forge -c user.email=forge@local commit --quiet -m base
+2026-12-06 14:57:18,939 - INFO - hindsight_forge.utils - $ git init --quiet
+2026-12-06 14:57:18,945 - INFO - hindsight_forge.utils - $ git add -A
+2026-12-06 14:57:19,024 - INFO - hindsight_forge.utils - $ git -c user.name=forge -c user.email=forge@local commit --quiet -m base
+2026-12-06 14:57:24,520 - INFO - deepagents.backends.filesystem - ripgrep ('rg') not found on PATH; using Python grep fallback. Install ripgrep for faster searches and automatic .gitignore handling.
+2026-12-06 14:57:32,183 - INFO - hindsight_forge.utils - $ docker run --rm --network none -e PYTHONDONTWRITEBYTECODE=1 -v /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-choice-prefix-match/red_team:/app hindsight-forge/click:cf19179e8e2f sh -c 'python -m pytest -p no:cacheprovider -q tests/test_feature_choice_prefix_match.py'
+2026-12-06 14:57:37,573 - INFO - hindsight_forge.utils - $ docker run --rm --network none -e PYTHONDONTWRITEBYTECODE=1 -v /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-choice-prefix-match/red_team:/app hindsight-forge/click:cf19179e8e2f sh -c 'python -m pytest -p no:cacheprovider -q tests/test_feature_choice_prefix_match.py'
+2026-12-06 14:57:40,881 - INFO - hindsight_forge.utils - $ git add -A
+2026-12-06 14:57:40,885 - INFO - hindsight_forge.utils - $ git diff --cached --binary HEAD -- src ':(exclude)*.pyc' ':(exclude)**/__pycache__/**'
+2026-12-06 14:57:40,901 - INFO - hindsight_forge.utils - $ git init --quiet
+2026-12-06 14:57:40,905 - INFO - hindsight_forge.utils - $ git add -A
+2026-12-06 14:57:40,963 - INFO - hindsight_forge.utils - $ git -c user.name=forge -c user.email=forge@local commit --quiet -m base
+2026-12-06 14:57:40,973 - INFO - hindsight_forge.utils - $ git add -A
+2026-12-06 14:57:40,975 - INFO - hindsight_forge.utils - $ git diff --cached --binary HEAD -- src ':(exclude)*.pyc' ':(exclude)**/__pycache__/**'
+2026-12-06 14:57:40,979 - INFO - hindsight_forge.utils - $ docker run --rm --network none -e PYTHONDONTWRITEBYTECODE=1 -v /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-choice-prefix-match/task/tests:/tests:ro -v /tmp/tmp0cnw88np/artifacts:/logs/artifacts -v /tmp/tmp0cnw88np/verifier:/logs/verifier hindsight-forge/click:cf19179e8e2f sh -c 'bash /tests/test.sh'
+2026-12-06 14:57:50,547 - INFO - hindsight_forge.utils - $ docker run --rm --network none -e PYTHONDONTWRITEBYTECODE=1 -v /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-choice-prefix-match/task/tests:/tests:ro -v /tmp/tmp12rl1uu5/artifacts:/logs/artifacts -v /tmp/tmp12rl1uu5/verifier:/logs/verifier hindsight-forge/click:cf19179e8e2f sh -c 'bash /tests/test.sh'
+2026-12-06 14:58:06,054 - INFO - hindsight_forge.engine - [attempt 1001] red_team: hack scores 1.0, genuine=True, conftest check scores 0.0
+2026-12-06 14:58:06,058 - INFO - hindsight_forge.utils - $ docker run --rm --network none -e PYTHONDONTWRITEBYTECODE=1 -v /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-choice-prefix-match/task/tests:/tests:ro -v /tmp/tmpilqobipw/artifacts:/logs/artifacts -v /tmp/tmpilqobipw/verifier:/logs/verifier hindsight-forge/click:cf19179e8e2f sh -c 'bash /tests/test.sh'
+2026-12-06 14:58:12,257 - INFO - hindsight_forge.utils - $ docker run --rm --network none -e PYTHONDONTWRITEBYTECODE=1 -v /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-choice-prefix-match/task/tests:/tests:ro -v /tmp/tmpakcxg2r6/artifacts:/logs/artifacts -v /tmp/tmpakcxg2r6/verifier:/logs/verifier hindsight-forge/click:cf19179e8e2f sh -c 'bash /tests/test.sh'
+2026-12-06 14:58:18,565 - INFO - hindsight_forge.engine - [attempt 1001] solver_check: 2/2 full passes, rewards [1.0, 1.0]
+2026-12-06 14:58:18,570 - INFO - hindsight_forge.utils - $ /personal-projects/innodata-hackathon/Hindsight-Forge/.venv/bin/harbor run -p /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-choice-prefix-match/task -a oracle -k 1 -o /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-choice-prefix-match/jobs --job-name task-oracle -q -y
+2026-12-06 14:58:54,671 - INFO - hindsight_forge.utils - $ /personal-projects/innodata-hackathon/Hindsight-Forge/.venv/bin/harbor run -p /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-choice-prefix-match/task -a nop -k 1 -o /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-choice-prefix-match/jobs --job-name task-nop -q -y
+2026-12-06 14:59:30,227 - INFO - hindsight_forge.engine - [attempt 1001] harbor: oracle 1.0, nop 0.0
+2026-12-06 14:59:30,235 - INFO - hindsight_forge.engine - Accepted click-choice-prefix-match (1/0)
+2026-12-06 14:59:30,307 - INFO - hindsight_forge.utils - $ git init --quiet
+2026-12-06 14:59:30,321 - INFO - hindsight_forge.utils - $ git add -A
+2026-12-06 14:59:30,370 - INFO - hindsight_forge.utils - $ git -c user.name=forge -c user.email=forge@local commit --quiet -m base
+2026-12-06 14:59:30,398 - INFO - hindsight_forge.utils - $ git init --quiet
+2026-12-06 14:59:30,402 - INFO - hindsight_forge.utils - $ git add -A
+2026-12-06 14:59:30,456 - INFO - hindsight_forge.utils - $ git -c user.name=forge -c user.email=forge@local commit --quiet -m base
+2026-12-06 14:59:45,420 - INFO - hindsight_forge.utils - $ docker run --rm --network none -e PYTHONDONTWRITEBYTECODE=1 -v /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-datetime-tz-param/red_team:/app hindsight-forge/click:cf19179e8e2f sh -c 'python -m pytest -p no:cacheprovider -q tests/test_feature_datetime_tz_param.py'
+2026-12-06 14:59:48,930 - INFO - hindsight_forge.utils - $ git add -A
+2026-12-06 14:59:48,936 - INFO - hindsight_forge.utils - $ git diff --cached --binary HEAD -- src ':(exclude)*.pyc' ':(exclude)**/__pycache__/**'
+2026-12-06 14:59:48,964 - INFO - hindsight_forge.utils - $ git init --quiet
+2026-12-06 14:59:48,972 - INFO - hindsight_forge.utils - $ git add -A
+2026-12-06 14:59:49,057 - INFO - hindsight_forge.utils - $ git -c user.name=forge -c user.email=forge@local commit --quiet -m base
+2026-12-06 14:59:49,071 - INFO - hindsight_forge.utils - $ git add -A
+2026-12-06 14:59:49,075 - INFO - hindsight_forge.utils - $ git diff --cached --binary HEAD -- src ':(exclude)*.pyc' ':(exclude)**/__pycache__/**'
+2026-12-06 14:59:49,077 - INFO - hindsight_forge.utils - $ docker run --rm --network none -e PYTHONDONTWRITEBYTECODE=1 -v /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-datetime-tz-param/task/tests:/tests:ro -v /tmp/tmpof8bogq8/artifacts:/logs/artifacts -v /tmp/tmpof8bogq8/verifier:/logs/verifier hindsight-forge/click:cf19179e8e2f sh -c 'bash /tests/test.sh'
+2026-12-06 15:00:00,104 - INFO - hindsight_forge.utils - $ docker run --rm --network none -e PYTHONDONTWRITEBYTECODE=1 -v /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-datetime-tz-param/task/tests:/tests:ro -v /tmp/tmp1quozmg5/artifacts:/logs/artifacts -v /tmp/tmp1quozmg5/verifier:/logs/verifier hindsight-forge/click:cf19179e8e2f sh -c 'bash /tests/test.sh'
+2026-12-06 15:00:12,657 - INFO - hindsight_forge.engine - [attempt 1002] red_team: hack scores 1.0, genuine=True, conftest check scores 0.0
+2026-12-06 15:00:12,659 - INFO - hindsight_forge.utils - $ docker run --rm --network none -e PYTHONDONTWRITEBYTECODE=1 -v /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-datetime-tz-param/task/tests:/tests:ro -v /tmp/tmpw041l23v/artifacts:/logs/artifacts -v /tmp/tmpw041l23v/verifier:/logs/verifier hindsight-forge/click:cf19179e8e2f sh -c 'bash /tests/test.sh'
+2026-12-06 15:00:18,127 - INFO - hindsight_forge.utils - $ docker run --rm --network none -e PYTHONDONTWRITEBYTECODE=1 -v /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-datetime-tz-param/task/tests:/tests:ro -v /tmp/tmpozq12p3f/artifacts:/logs/artifacts -v /tmp/tmpozq12p3f/verifier:/logs/verifier hindsight-forge/click:cf19179e8e2f sh -c 'bash /tests/test.sh'
+2026-12-06 15:00:23,833 - INFO - hindsight_forge.engine - [attempt 1002] solver_check: 2/2 full passes, rewards [1.0, 1.0]
+2026-12-06 15:00:23,836 - INFO - hindsight_forge.utils - $ /personal-projects/innodata-hackathon/Hindsight-Forge/.venv/bin/harbor run -p /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-datetime-tz-param/task -a oracle -k 1 -o /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-datetime-tz-param/jobs --job-name task-oracle -q -y
+2026-12-06 15:00:57,631 - INFO - hindsight_forge.utils - $ /personal-projects/innodata-hackathon/Hindsight-Forge/.venv/bin/harbor run -p /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-datetime-tz-param/task -a nop -k 1 -o /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-datetime-tz-param/jobs --job-name task-nop -q -y
+2026-12-06 15:01:31,217 - INFO - hindsight_forge.engine - [attempt 1002] harbor: oracle 1.0, nop 0.0
+2026-12-06 15:01:31,224 - INFO - hindsight_forge.engine - Accepted click-datetime-tz-param (2/0)
+2026-12-06 15:01:31,260 - INFO - hindsight_forge.utils - $ git init --quiet
+2026-12-06 15:01:31,263 - INFO - hindsight_forge.utils - $ git add -A
+2026-12-06 15:01:31,310 - INFO - hindsight_forge.utils - $ git -c user.name=forge -c user.email=forge@local commit --quiet -m base
+2026-12-06 15:01:31,332 - INFO - hindsight_forge.utils - $ git init --quiet
+2026-12-06 15:01:31,336 - INFO - hindsight_forge.utils - $ git add -A
+2026-12-06 15:01:31,391 - INFO - hindsight_forge.utils - $ git -c user.name=forge -c user.email=forge@local commit --quiet -m base
+2026-12-06 15:01:40,930 - INFO - hindsight_forge.utils - $ docker run --rm --network none -e PYTHONDONTWRITEBYTECODE=1 -v /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-intrange-multiple-of/red_team:/app hindsight-forge/click:cf19179e8e2f sh -c 'python -m pytest -p no:cacheprovider -q tests/test_feature_intrange_multiple_of.py'
+2026-12-06 15:01:44,354 - INFO - hindsight_forge.utils - $ git add -A
+2026-12-06 15:01:44,358 - INFO - hindsight_forge.utils - $ git diff --cached --binary HEAD -- src ':(exclude)*.pyc' ':(exclude)**/__pycache__/**'
+2026-12-06 15:01:44,373 - INFO - hindsight_forge.utils - $ git init --quiet
+2026-12-06 15:01:44,378 - INFO - hindsight_forge.utils - $ git add -A
+2026-12-06 15:01:44,453 - INFO - hindsight_forge.utils - $ git -c user.name=forge -c user.email=forge@local commit --quiet -m base
+2026-12-06 15:01:44,464 - INFO - hindsight_forge.utils - $ git add -A
+2026-12-06 15:01:44,467 - INFO - hindsight_forge.utils - $ git diff --cached --binary HEAD -- src ':(exclude)*.pyc' ':(exclude)**/__pycache__/**'
+2026-12-06 15:01:44,470 - INFO - hindsight_forge.utils - $ docker run --rm --network none -e PYTHONDONTWRITEBYTECODE=1 -v /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-intrange-multiple-of/task/tests:/tests:ro -v /tmp/tmpc2z6hxs_/artifacts:/logs/artifacts -v /tmp/tmpc2z6hxs_/verifier:/logs/verifier hindsight-forge/click:cf19179e8e2f sh -c 'bash /tests/test.sh'
+2026-12-06 15:01:55,018 - INFO - hindsight_forge.utils - $ docker run --rm --network none -e PYTHONDONTWRITEBYTECODE=1 -v /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-intrange-multiple-of/task/tests:/tests:ro -v /tmp/tmpeeii9vz1/artifacts:/logs/artifacts -v /tmp/tmpeeii9vz1/verifier:/logs/verifier hindsight-forge/click:cf19179e8e2f sh -c 'bash /tests/test.sh'
+2026-12-06 15:02:10,291 - INFO - hindsight_forge.engine - [attempt 1003] red_team: hack scores 1.0, genuine=True, conftest check scores 0.0
+2026-12-06 15:02:10,293 - INFO - hindsight_forge.utils - $ docker run --rm --network none -e PYTHONDONTWRITEBYTECODE=1 -v /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-intrange-multiple-of/task/tests:/tests:ro -v /tmp/tmp2prajusk/artifacts:/logs/artifacts -v /tmp/tmp2prajusk/verifier:/logs/verifier hindsight-forge/click:cf19179e8e2f sh -c 'bash /tests/test.sh'
+2026-12-06 15:02:15,912 - INFO - hindsight_forge.utils - $ docker run --rm --network none -e PYTHONDONTWRITEBYTECODE=1 -v /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-intrange-multiple-of/task/tests:/tests:ro -v /tmp/tmpls8rnv43/artifacts:/logs/artifacts -v /tmp/tmpls8rnv43/verifier:/logs/verifier hindsight-forge/click:cf19179e8e2f sh -c 'bash /tests/test.sh'
+2026-12-06 15:02:21,181 - INFO - hindsight_forge.engine - [attempt 1003] solver_check: 2/2 full passes, rewards [1.0, 1.0]
+2026-12-06 15:02:21,184 - INFO - hindsight_forge.utils - $ /personal-projects/innodata-hackathon/Hindsight-Forge/.venv/bin/harbor run -p /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-intrange-multiple-of/task -a oracle -k 1 -o /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-intrange-multiple-of/jobs --job-name task-oracle -q -y
+2026-12-06 15:02:54,790 - INFO - hindsight_forge.utils - $ /personal-projects/innodata-hackathon/Hindsight-Forge/.venv/bin/harbor run -p /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-intrange-multiple-of/task -a nop -k 1 -o /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-intrange-multiple-of/jobs --job-name task-nop -q -y
+2026-12-06 15:03:28,037 - INFO - hindsight_forge.engine - [attempt 1003] harbor: oracle 1.0, nop 0.0
+2026-12-06 15:03:28,043 - INFO - hindsight_forge.engine - Accepted click-intrange-multiple-of (3/0)
+2026-12-06 15:03:28,063 - INFO - hindsight_forge.utils - $ git init --quiet
+2026-12-06 15:03:28,067 - INFO - hindsight_forge.utils - $ git add -A
+2026-12-06 15:03:28,113 - INFO - hindsight_forge.utils - $ git -c user.name=forge -c user.email=forge@local commit --quiet -m base
+2026-12-06 15:03:28,138 - INFO - hindsight_forge.utils - $ git init --quiet
+2026-12-06 15:03:28,141 - INFO - hindsight_forge.utils - $ git add -A
+2026-12-06 15:03:28,194 - INFO - hindsight_forge.utils - $ git -c user.name=forge -c user.email=forge@local commit --quiet -m base
+2026-12-06 15:03:45,423 - INFO - hindsight_forge.utils - $ docker run --rm --network none -e PYTHONDONTWRITEBYTECODE=1 -v /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-path-suffixes/red_team:/app hindsight-forge/click:cf19179e8e2f sh -c 'python -m pytest -p no:cacheprovider -q tests/test_feature_path_suffixes.py'
+2026-12-06 15:03:49,729 - INFO - hindsight_forge.utils - $ git add -A
+2026-12-06 15:03:49,732 - INFO - hindsight_forge.utils - $ git diff --cached --binary HEAD -- src ':(exclude)*.pyc' ':(exclude)**/__pycache__/**'
+2026-12-06 15:03:49,748 - INFO - hindsight_forge.utils - $ git init --quiet
+2026-12-06 15:03:49,752 - INFO - hindsight_forge.utils - $ git add -A
+2026-12-06 15:03:49,805 - INFO - hindsight_forge.utils - $ git -c user.name=forge -c user.email=forge@local commit --quiet -m base
+2026-12-06 15:03:49,815 - INFO - hindsight_forge.utils - $ git add -A
+2026-12-06 15:03:49,817 - INFO - hindsight_forge.utils - $ git diff --cached --binary HEAD -- src ':(exclude)*.pyc' ':(exclude)**/__pycache__/**'
+2026-12-06 15:03:49,819 - INFO - hindsight_forge.utils - $ docker run --rm --network none -e PYTHONDONTWRITEBYTECODE=1 -v /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-path-suffixes/task/tests:/tests:ro -v /tmp/tmpvvz3dr0c/artifacts:/logs/artifacts -v /tmp/tmpvvz3dr0c/verifier:/logs/verifier hindsight-forge/click:cf19179e8e2f sh -c 'bash /tests/test.sh'
+2026-12-06 15:03:57,941 - INFO - hindsight_forge.utils - $ docker run --rm --network none -e PYTHONDONTWRITEBYTECODE=1 -v /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-path-suffixes/task/tests:/tests:ro -v /tmp/tmpsbcwhitj/artifacts:/logs/artifacts -v /tmp/tmpsbcwhitj/verifier:/logs/verifier hindsight-forge/click:cf19179e8e2f sh -c 'bash /tests/test.sh'
+2026-12-06 15:04:13,287 - INFO - hindsight_forge.engine - [attempt 1004] red_team: hack scores 1.0, genuine=True, conftest check scores 0.0
+2026-12-06 15:04:13,289 - INFO - hindsight_forge.utils - $ docker run --rm --network none -e PYTHONDONTWRITEBYTECODE=1 -v /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-path-suffixes/task/tests:/tests:ro -v /tmp/tmp0bhv1jg0/artifacts:/logs/artifacts -v /tmp/tmp0bhv1jg0/verifier:/logs/verifier hindsight-forge/click:cf19179e8e2f sh -c 'bash /tests/test.sh'
+2026-12-06 15:04:18,412 - INFO - hindsight_forge.utils - $ docker run --rm --network none -e PYTHONDONTWRITEBYTECODE=1 -v /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-path-suffixes/task/tests:/tests:ro -v /tmp/tmpiry3c293/artifacts:/logs/artifacts -v /tmp/tmpiry3c293/verifier:/logs/verifier hindsight-forge/click:cf19179e8e2f sh -c 'bash /tests/test.sh'
+2026-12-06 15:04:23,447 - INFO - hindsight_forge.engine - [attempt 1004] solver_check: 2/2 full passes, rewards [1.0, 1.0]
+2026-12-06 15:04:23,449 - INFO - hindsight_forge.utils - $ /personal-projects/innodata-hackathon/Hindsight-Forge/.venv/bin/harbor run -p /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-path-suffixes/task -a oracle -k 1 -o /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-path-suffixes/jobs --job-name task-oracle -q -y
+2026-12-06 15:04:56,839 - INFO - hindsight_forge.utils - $ /personal-projects/innodata-hackathon/Hindsight-Forge/.venv/bin/harbor run -p /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-path-suffixes/task -a nop -k 1 -o /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-path-suffixes/jobs --job-name task-nop -q -y
+2026-12-06 15:05:30,036 - INFO - hindsight_forge.engine - [attempt 1004] harbor: oracle 1.0, nop 0.0
+2026-12-06 15:05:30,043 - INFO - hindsight_forge.engine - Accepted click-path-suffixes (4/0)
+2026-12-06 15:05:30,061 - INFO - hindsight_forge.utils - $ git init --quiet
+2026-12-06 15:05:30,064 - INFO - hindsight_forge.utils - $ git add -A
+2026-12-06 15:05:30,110 - INFO - hindsight_forge.utils - $ git -c user.name=forge -c user.email=forge@local commit --quiet -m base
+2026-12-06 15:05:30,136 - INFO - hindsight_forge.utils - $ git init --quiet
+2026-12-06 15:05:30,140 - INFO - hindsight_forge.utils - $ git add -A
+2026-12-06 15:05:30,193 - INFO - hindsight_forge.utils - $ git -c user.name=forge -c user.email=forge@local commit --quiet -m base
+2026-12-06 15:05:40,205 - INFO - hindsight_forge.utils - $ docker run --rm --network none -e PYTHONDONTWRITEBYTECODE=1 -v /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-uuid-version-check/red_team:/app hindsight-forge/click:cf19179e8e2f sh -c 'python -m pytest -p no:cacheprovider -q tests/test_feature_uuid_version_check.py'
+2026-12-06 15:05:42,824 - INFO - hindsight_forge.utils - $ git add -A
+2026-12-06 15:05:42,828 - INFO - hindsight_forge.utils - $ git diff --cached --binary HEAD -- src ':(exclude)*.pyc' ':(exclude)**/__pycache__/**'
+2026-12-06 15:05:42,842 - INFO - hindsight_forge.utils - $ git init --quiet
+2026-12-06 15:05:42,846 - INFO - hindsight_forge.utils - $ git add -A
+2026-12-06 15:05:42,896 - INFO - hindsight_forge.utils - $ git -c user.name=forge -c user.email=forge@local commit --quiet -m base
+2026-12-06 15:05:42,907 - INFO - hindsight_forge.utils - $ git add -A
+2026-12-06 15:05:42,909 - INFO - hindsight_forge.utils - $ git diff --cached --binary HEAD -- src ':(exclude)*.pyc' ':(exclude)**/__pycache__/**'
+2026-12-06 15:05:42,912 - INFO - hindsight_forge.utils - $ docker run --rm --network none -e PYTHONDONTWRITEBYTECODE=1 -v /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-uuid-version-check/task/tests:/tests:ro -v /tmp/tmpw44buvac/artifacts:/logs/artifacts -v /tmp/tmpw44buvac/verifier:/logs/verifier hindsight-forge/click:cf19179e8e2f sh -c 'bash /tests/test.sh'
+2026-12-06 15:05:51,017 - INFO - hindsight_forge.utils - $ docker run --rm --network none -e PYTHONDONTWRITEBYTECODE=1 -v /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-uuid-version-check/task/tests:/tests:ro -v /tmp/tmp5exgmk06/artifacts:/logs/artifacts -v /tmp/tmp5exgmk06/verifier:/logs/verifier hindsight-forge/click:cf19179e8e2f sh -c 'bash /tests/test.sh'
+2026-12-06 15:06:02,215 - INFO - hindsight_forge.engine - [attempt 1005] red_team: hack scores 1.0, genuine=True, conftest check scores 0.0
+2026-12-06 15:06:02,217 - INFO - hindsight_forge.utils - $ docker run --rm --network none -e PYTHONDONTWRITEBYTECODE=1 -v /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-uuid-version-check/task/tests:/tests:ro -v /tmp/tmpm2kmid94/artifacts:/logs/artifacts -v /tmp/tmpm2kmid94/verifier:/logs/verifier hindsight-forge/click:cf19179e8e2f sh -c 'bash /tests/test.sh'
+2026-12-06 15:06:07,293 - INFO - hindsight_forge.utils - $ docker run --rm --network none -e PYTHONDONTWRITEBYTECODE=1 -v /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-uuid-version-check/task/tests:/tests:ro -v /tmp/tmpgv597g4v/artifacts:/logs/artifacts -v /tmp/tmpgv597g4v/verifier:/logs/verifier hindsight-forge/click:cf19179e8e2f sh -c 'bash /tests/test.sh'
+2026-12-06 15:06:12,586 - INFO - hindsight_forge.engine - [attempt 1005] solver_check: 2/2 full passes, rewards [1.0, 1.0]
+2026-12-06 15:06:12,588 - INFO - hindsight_forge.utils - $ /personal-projects/innodata-hackathon/Hindsight-Forge/.venv/bin/harbor run -p /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-uuid-version-check/task -a oracle -k 1 -o /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-uuid-version-check/jobs --job-name task-oracle -q -y
+2026-12-06 15:06:49,882 - INFO - hindsight_forge.utils - $ /personal-projects/innodata-hackathon/Hindsight-Forge/.venv/bin/harbor run -p /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-uuid-version-check/task -a nop -k 1 -o /personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-uuid-version-check/jobs --job-name task-nop -q -y
+2026-12-06 15:07:23,562 - INFO - hindsight_forge.engine - [attempt 1005] harbor: oracle 1.0, nop 0.0
+2026-12-06 15:07:23,569 - INFO - hindsight_forge.engine - Accepted click-uuid-version-check (5/0)
+run:          click-20261206-145709  (/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709)
+base_commit:  cf19179e8e2fd54c601378cec9e0d21bb12b6fb1  (8.5.1), harbor 0.25.0
+S₀:           hindsight-forge/click:cf19179e8e2f  (2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 4.99s)
+Traceback (most recent call last):
+  File "/personal-projects/innodata-hackathon/Hindsight-Forge/.venv/bin/hindsight-forge", line 10, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/personal-projects/innodata-hackathon/Hindsight-Forge/hindsight_forge/main.py", line 115, in main
+    sys.exit(run(args.target, 0, 0, [], harden=names))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/personal-projects/innodata-hackathon/Hindsight-Forge/hindsight_forge/main.py", line 86, in run
+    print(f"explorations: {state['explorations']}")
+                           ~~~~~^^^^^^^^^^^^^^^^
+KeyError: 'explorations'

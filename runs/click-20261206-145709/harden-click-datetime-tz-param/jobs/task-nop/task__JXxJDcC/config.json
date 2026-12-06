@@ -1,0 +1,11 @@
+{
+    "task": {
+        "path": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-datetime-tz-param/task"
+    },
+    "trial_name": "task__JXxJDcC",
+    "trials_dir": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-datetime-tz-param/jobs/task-nop",
+    "agent": {
+        "name": "nop"
+    },
+    "job_id": "52d788e3-c172-4c9a-9f9d-db895128ad87"
+}

@@ -1,0 +1,15 @@
+{
+    "task": {
+        "path": "tasks/click-uuid-version-check"
+    },
+    "trial_name": "click-uuid-version-check__Pb6eKk2",
+    "trials_dir": "runs/harbor-probe/haiku-1",
+    "agent": {
+        "name": "claude-code",
+        "model_name": "anthropic/claude-haiku-5-5",
+        "kwargs": {
+            "disable_web_search": true
+        }
+    },
+    "job_id": "41e97200-5ff3-49ee-a7fa-45ff5a264080"
+}

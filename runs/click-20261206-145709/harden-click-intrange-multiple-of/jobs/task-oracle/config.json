@@ -1,0 +1,10 @@
+{
+    "job_name": "task-oracle",
+    "jobs_dir": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-intrange-multiple-of/jobs",
+    "quiet": true,
+    "tasks": [
+        {
+            "path": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-145709/harden-click-intrange-multiple-of/task"
+        }
+    ]
+}

@@ -1,0 +1,606 @@
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+................................x....................................... [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+FFFFFFFFFFFFFFFFFFFFFFFFFFFF............................................ [ 28%]
+........................................................................ [ 31%]
+........................................................................ [ 34%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 55%]
+........................................................................ [ 57%]
+........................................................................ [ 60%]
+................................................................ssssssss [ 63%]
+sssssssssssss..................ss....................................... [ 66%]
+........................................................................ [ 69%]
+........................................................................ [ 72%]
+...................................s.................................... [ 75%]
+........................................................................ [ 78%]
+........................................................................ [ 81%]
+........................................................................ [ 83%]
+........................................................................ [ 86%]
+........................................................................ [ 89%]
+........................................................................ [ 92%]
+........................................................................ [ 95%]
+........................................................................ [ 98%]
+.......................................                                  [100%]
+=================================== FAILURES ===================================
+___________________ test_prefix_match_unique_prefix_cli[sta] ___________________
+
+runner = <click.testing.CliRunner object at 0x7747216b7080>
+choices = ['start', 'stop', 'run'], given = 'sta', expected = 'start'
+
+    @pytest.mark.parametrize(
+        ("choices", "given", "expected"),
+        [
+            (["start", "stop", "run"], "sta", "start"),
+            (["start", "stop", "run"], "sto", "stop"),
+            (["start", "stop", "run"], "r", "run"),
+            (["alpha", "beta"], "al", "alpha"),
+        ],
+        ids=["sta", "sto", "r", "alpha"],
+    )
+    def test_prefix_match_unique_prefix_cli(runner, choices, given, expected):
+        @click.command()
+>       @click.option("--cmd", type=click.Choice(choices, prefix_match=True))
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Choice.__init__() got an unexpected keyword argument 'prefix_match'
+
+tests/test_feature_choice_prefix_match.py:18: TypeError
+___________________ test_prefix_match_unique_prefix_cli[sto] ___________________
+
+runner = <click.testing.CliRunner object at 0x77471c29e840>
+choices = ['start', 'stop', 'run'], given = 'sto', expected = 'stop'
+
+    @pytest.mark.parametrize(
+        ("choices", "given", "expected"),
+        [
+            (["start", "stop", "run"], "sta", "start"),
+            (["start", "stop", "run"], "sto", "stop"),
+            (["start", "stop", "run"], "r", "run"),
+            (["alpha", "beta"], "al", "alpha"),
+        ],
+        ids=["sta", "sto", "r", "alpha"],
+    )
+    def test_prefix_match_unique_prefix_cli(runner, choices, given, expected):
+        @click.command()
+>       @click.option("--cmd", type=click.Choice(choices, prefix_match=True))
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Choice.__init__() got an unexpected keyword argument 'prefix_match'
+
+tests/test_feature_choice_prefix_match.py:18: TypeError
+____________________ test_prefix_match_unique_prefix_cli[r] ____________________
+
+runner = <click.testing.CliRunner object at 0x77471c29ef60>
+choices = ['start', 'stop', 'run'], given = 'r', expected = 'run'
+
+    @pytest.mark.parametrize(
+        ("choices", "given", "expected"),
+        [
+            (["start", "stop", "run"], "sta", "start"),
+            (["start", "stop", "run"], "sto", "stop"),
+            (["start", "stop", "run"], "r", "run"),
+            (["alpha", "beta"], "al", "alpha"),
+        ],
+        ids=["sta", "sto", "r", "alpha"],
+    )
+    def test_prefix_match_unique_prefix_cli(runner, choices, given, expected):
+        @click.command()
+>       @click.option("--cmd", type=click.Choice(choices, prefix_match=True))
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Choice.__init__() got an unexpected keyword argument 'prefix_match'
+
+tests/test_feature_choice_prefix_match.py:18: TypeError
+__________________ test_prefix_match_unique_prefix_cli[alpha] __________________
+
+runner = <click.testing.CliRunner object at 0x77471c29f950>
+choices = ['alpha', 'beta'], given = 'al', expected = 'alpha'
+
+    @pytest.mark.parametrize(
+        ("choices", "given", "expected"),
+        [
+            (["start", "stop", "run"], "sta", "start"),
+            (["start", "stop", "run"], "sto", "stop"),
+            (["start", "stop", "run"], "r", "run"),
+            (["alpha", "beta"], "al", "alpha"),
+        ],
+        ids=["sta", "sto", "r", "alpha"],
+    )
+    def test_prefix_match_unique_prefix_cli(runner, choices, given, expected):
+        @click.command()
+>       @click.option("--cmd", type=click.Choice(choices, prefix_match=True))
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Choice.__init__() got an unexpected keyword argument 'prefix_match'
+
+tests/test_feature_choice_prefix_match.py:18: TypeError
+_____________________ test_prefix_match_ambiguous_cli[st] ______________________
+
+runner = <click.testing.CliRunner object at 0x77471c29f650>
+choices = ['start', 'stop', 'run'], given = 'st', mentioned = ['start', 'stop']
+
+    @pytest.mark.parametrize(
+        ("choices", "given", "mentioned"),
+        [
+            (["start", "stop", "run"], "st", ["start", "stop"]),
+            (["start", "stop"], "s", ["start", "stop"]),
+            (["alpha", "alpine", "beta"], "al", ["alpha", "alpine"]),
+        ],
+        ids=["st", "s", "al"],
+    )
+    def test_prefix_match_ambiguous_cli(runner, choices, given, mentioned):
+        @click.command()
+>       @click.option("--cmd", type=click.Choice(choices, prefix_match=True))
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Choice.__init__() got an unexpected keyword argument 'prefix_match'
+
+tests/test_feature_choice_prefix_match.py:38: TypeError
+______________________ test_prefix_match_ambiguous_cli[s] ______________________
+
+runner = <click.testing.CliRunner object at 0x77471c2a63f0>
+choices = ['start', 'stop'], given = 's', mentioned = ['start', 'stop']
+
+    @pytest.mark.parametrize(
+        ("choices", "given", "mentioned"),
+        [
+            (["start", "stop", "run"], "st", ["start", "stop"]),
+            (["start", "stop"], "s", ["start", "stop"]),
+            (["alpha", "alpine", "beta"], "al", ["alpha", "alpine"]),
+        ],
+        ids=["st", "s", "al"],
+    )
+    def test_prefix_match_ambiguous_cli(runner, choices, given, mentioned):
+        @click.command()
+>       @click.option("--cmd", type=click.Choice(choices, prefix_match=True))
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Choice.__init__() got an unexpected keyword argument 'prefix_match'
+
+tests/test_feature_choice_prefix_match.py:38: TypeError
+_____________________ test_prefix_match_ambiguous_cli[al] ______________________
+
+runner = <click.testing.CliRunner object at 0x77471c2a6240>
+choices = ['alpha', 'alpine', 'beta'], given = 'al'
+mentioned = ['alpha', 'alpine']
+
+    @pytest.mark.parametrize(
+        ("choices", "given", "mentioned"),
+        [
+            (["start", "stop", "run"], "st", ["start", "stop"]),
+            (["start", "stop"], "s", ["start", "stop"]),
+            (["alpha", "alpine", "beta"], "al", ["alpha", "alpine"]),
+        ],
+        ids=["st", "s", "al"],
+    )
+    def test_prefix_match_ambiguous_cli(runner, choices, given, mentioned):
+        @click.command()
+>       @click.option("--cmd", type=click.Choice(choices, prefix_match=True))
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Choice.__init__() got an unexpected keyword argument 'prefix_match'
+
+tests/test_feature_choice_prefix_match.py:38: TypeError
+__________________ test_prefix_match_ambiguous_convert_raises __________________
+
+    def test_prefix_match_ambiguous_convert_raises():
+>       t = click.Choice(["start", "stop", "run"], prefix_match=True)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Choice.__init__() got an unexpected keyword argument 'prefix_match'
+
+tests/test_feature_choice_prefix_match.py:50: TypeError
+_________________ test_prefix_match_exact_match_wins[st-exact] _________________
+
+choices = ['st', 'start'], given = 'st', expected = 'st'
+
+    @pytest.mark.parametrize(
+        ("choices", "given", "expected"),
+        [
+            (["st", "start"], "st", "st"),
+            (["st", "start"], "sta", "start"),
+            (["a", "ab", "abc"], "a", "a"),
+            (["a", "ab", "abc"], "ab", "ab"),
+            (["a", "ab", "abc"], "abc", "abc"),
+        ],
+        ids=["st-exact", "sta-prefix", "a-exact", "ab-exact", "abc-exact"],
+    )
+    def test_prefix_match_exact_match_wins(choices, given, expected):
+>       t = click.Choice(choices, prefix_match=True)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Choice.__init__() got an unexpected keyword argument 'prefix_match'
+
+tests/test_feature_choice_prefix_match.py:69: TypeError
+________________ test_prefix_match_exact_match_wins[sta-prefix] ________________
+
+choices = ['st', 'start'], given = 'sta', expected = 'start'
+
+    @pytest.mark.parametrize(
+        ("choices", "given", "expected"),
+        [
+            (["st", "start"], "st", "st"),
+            (["st", "start"], "sta", "start"),
+            (["a", "ab", "abc"], "a", "a"),
+            (["a", "ab", "abc"], "ab", "ab"),
+            (["a", "ab", "abc"], "abc", "abc"),
+        ],
+        ids=["st-exact", "sta-prefix", "a-exact", "ab-exact", "abc-exact"],
+    )
+    def test_prefix_match_exact_match_wins(choices, given, expected):
+>       t = click.Choice(choices, prefix_match=True)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Choice.__init__() got an unexpected keyword argument 'prefix_match'
+
+tests/test_feature_choice_prefix_match.py:69: TypeError
+_________________ test_prefix_match_exact_match_wins[a-exact] __________________
+
+choices = ['a', 'ab', 'abc'], given = 'a', expected = 'a'
+
+    @pytest.mark.parametrize(
+        ("choices", "given", "expected"),
+        [
+            (["st", "start"], "st", "st"),
+            (["st", "start"], "sta", "start"),
+            (["a", "ab", "abc"], "a", "a"),
+            (["a", "ab", "abc"], "ab", "ab"),
+            (["a", "ab", "abc"], "abc", "abc"),
+        ],
+        ids=["st-exact", "sta-prefix", "a-exact", "ab-exact", "abc-exact"],
+    )
+    def test_prefix_match_exact_match_wins(choices, given, expected):
+>       t = click.Choice(choices, prefix_match=True)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Choice.__init__() got an unexpected keyword argument 'prefix_match'
+
+tests/test_feature_choice_prefix_match.py:69: TypeError
+_________________ test_prefix_match_exact_match_wins[ab-exact] _________________
+
+choices = ['a', 'ab', 'abc'], given = 'ab', expected = 'ab'
+
+    @pytest.mark.parametrize(
+        ("choices", "given", "expected"),
+        [
+            (["st", "start"], "st", "st"),
+            (["st", "start"], "sta", "start"),
+            (["a", "ab", "abc"], "a", "a"),
+            (["a", "ab", "abc"], "ab", "ab"),
+            (["a", "ab", "abc"], "abc", "abc"),
+        ],
+        ids=["st-exact", "sta-prefix", "a-exact", "ab-exact", "abc-exact"],
+    )
+    def test_prefix_match_exact_match_wins(choices, given, expected):
+>       t = click.Choice(choices, prefix_match=True)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Choice.__init__() got an unexpected keyword argument 'prefix_match'
+
+tests/test_feature_choice_prefix_match.py:69: TypeError
+________________ test_prefix_match_exact_match_wins[abc-exact] _________________
+
+choices = ['a', 'ab', 'abc'], given = 'abc', expected = 'abc'
+
+    @pytest.mark.parametrize(
+        ("choices", "given", "expected"),
+        [
+            (["st", "start"], "st", "st"),
+            (["st", "start"], "sta", "start"),
+            (["a", "ab", "abc"], "a", "a"),
+            (["a", "ab", "abc"], "ab", "ab"),
+            (["a", "ab", "abc"], "abc", "abc"),
+        ],
+        ids=["st-exact", "sta-prefix", "a-exact", "ab-exact", "abc-exact"],
+    )
+    def test_prefix_match_exact_match_wins(choices, given, expected):
+>       t = click.Choice(choices, prefix_match=True)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Choice.__init__() got an unexpected keyword argument 'prefix_match'
+
+tests/test_feature_choice_prefix_match.py:69: TypeError
+____________________ test_prefix_match_case_insensitive[RU] ____________________
+
+given = 'RU', expected = 'Run'
+
+    @pytest.mark.parametrize(
+        ("given", "expected"),
+        [
+            ("RU", "Run"),
+            ("sta", "Start"),
+            ("STO", "Stop"),
+            ("sToP", "Stop"),
+        ],
+        ids=["RU", "sta", "STO", "sToP"],
+    )
+    def test_prefix_match_case_insensitive(given, expected):
+>       t = click.Choice(
+            ["Start", "Stop", "Run"], case_sensitive=False, prefix_match=True
+        )
+E       TypeError: Choice.__init__() got an unexpected keyword argument 'prefix_match'
+
+tests/test_feature_choice_prefix_match.py:84: TypeError
+___________________ test_prefix_match_case_insensitive[sta] ____________________
+
+given = 'sta', expected = 'Start'
+
+    @pytest.mark.parametrize(
+        ("given", "expected"),
+        [
+            ("RU", "Run"),
+            ("sta", "Start"),
+            ("STO", "Stop"),
+            ("sToP", "Stop"),
+        ],
+        ids=["RU", "sta", "STO", "sToP"],
+    )
+    def test_prefix_match_case_insensitive(given, expected):
+>       t = click.Choice(
+            ["Start", "Stop", "Run"], case_sensitive=False, prefix_match=True
+        )
+E       TypeError: Choice.__init__() got an unexpected keyword argument 'prefix_match'
+
+tests/test_feature_choice_prefix_match.py:84: TypeError
+___________________ test_prefix_match_case_insensitive[STO] ____________________
+
+given = 'STO', expected = 'Stop'
+
+    @pytest.mark.parametrize(
+        ("given", "expected"),
+        [
+            ("RU", "Run"),
+            ("sta", "Start"),
+            ("STO", "Stop"),
+            ("sToP", "Stop"),
+        ],
+        ids=["RU", "sta", "STO", "sToP"],
+    )
+    def test_prefix_match_case_insensitive(given, expected):
+>       t = click.Choice(
+            ["Start", "Stop", "Run"], case_sensitive=False, prefix_match=True
+        )
+E       TypeError: Choice.__init__() got an unexpected keyword argument 'prefix_match'
+
+tests/test_feature_choice_prefix_match.py:84: TypeError
+___________________ test_prefix_match_case_insensitive[sToP] ___________________
+
+given = 'sToP', expected = 'Stop'
+
+    @pytest.mark.parametrize(
+        ("given", "expected"),
+        [
+            ("RU", "Run"),
+            ("sta", "Start"),
+            ("STO", "Stop"),
+            ("sToP", "Stop"),
+        ],
+        ids=["RU", "sta", "STO", "sToP"],
+    )
+    def test_prefix_match_case_insensitive(given, expected):
+>       t = click.Choice(
+            ["Start", "Stop", "Run"], case_sensitive=False, prefix_match=True
+        )
+E       TypeError: Choice.__init__() got an unexpected keyword argument 'prefix_match'
+
+tests/test_feature_choice_prefix_match.py:84: TypeError
+_________________ test_prefix_match_case_insensitive_ambiguous _________________
+
+    def test_prefix_match_case_insensitive_ambiguous():
+>       t = click.Choice(
+            ["Start", "Stop", "Run"], case_sensitive=False, prefix_match=True
+        )
+E       TypeError: Choice.__init__() got an unexpected keyword argument 'prefix_match'
+
+tests/test_feature_choice_prefix_match.py:91: TypeError
+_____________ test_prefix_match_empty_string_rejected[start-stop] ______________
+
+choices = ['start', 'stop']
+
+    @pytest.mark.parametrize(
+        "choices",
+        [["start", "stop"], ["a", "b", "c"], ["alpha"]],
+        ids=["start-stop", "abc", "single"],
+    )
+    def test_prefix_match_empty_string_rejected(choices):
+>       t = click.Choice(choices, prefix_match=True)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Choice.__init__() got an unexpected keyword argument 'prefix_match'
+
+tests/test_feature_choice_prefix_match.py:104: TypeError
+_________________ test_prefix_match_empty_string_rejected[abc] _________________
+
+choices = ['a', 'b', 'c']
+
+    @pytest.mark.parametrize(
+        "choices",
+        [["start", "stop"], ["a", "b", "c"], ["alpha"]],
+        ids=["start-stop", "abc", "single"],
+    )
+    def test_prefix_match_empty_string_rejected(choices):
+>       t = click.Choice(choices, prefix_match=True)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Choice.__init__() got an unexpected keyword argument 'prefix_match'
+
+tests/test_feature_choice_prefix_match.py:104: TypeError
+_______________ test_prefix_match_empty_string_rejected[single] ________________
+
+choices = ['alpha']
+
+    @pytest.mark.parametrize(
+        "choices",
+        [["start", "stop"], ["a", "b", "c"], ["alpha"]],
+        ids=["start-stop", "abc", "single"],
+    )
+    def test_prefix_match_empty_string_rejected(choices):
+>       t = click.Choice(choices, prefix_match=True)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Choice.__init__() got an unexpected keyword argument 'prefix_match'
+
+tests/test_feature_choice_prefix_match.py:104: TypeError
+_____________________ test_prefix_rejected_by_default[sta] _____________________
+
+runner = <click.testing.CliRunner object at 0x77471bcfdbe0>
+choices = ['start', 'stop', 'run'], given = 'sta', expected = 'start'
+
+    @pytest.mark.parametrize(
+        ("choices", "given", "expected"),
+        [
+            (["start", "stop", "run"], "sta", "start"),
+            (["start", "stop", "run"], "r", "run"),
+            (["alpha", "beta"], "al", "alpha"),
+        ],
+        ids=["sta", "r", "al"],
+    )
+    def test_prefix_rejected_by_default(runner, choices, given, expected):
+        @click.command()
+        @click.option("--cmd", type=click.Choice(choices))
+        def default_cli(cmd):
+            click.echo(f"VALUE={cmd}")
+    
+        @click.command()
+>       @click.option("--cmd", type=click.Choice(choices, prefix_match=True))
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Choice.__init__() got an unexpected keyword argument 'prefix_match'
+
+tests/test_feature_choice_prefix_match.py:125: TypeError
+______________________ test_prefix_rejected_by_default[r] ______________________
+
+runner = <click.testing.CliRunner object at 0x77471c2a65d0>
+choices = ['start', 'stop', 'run'], given = 'r', expected = 'run'
+
+    @pytest.mark.parametrize(
+        ("choices", "given", "expected"),
+        [
+            (["start", "stop", "run"], "sta", "start"),
+            (["start", "stop", "run"], "r", "run"),
+            (["alpha", "beta"], "al", "alpha"),
+        ],
+        ids=["sta", "r", "al"],
+    )
+    def test_prefix_rejected_by_default(runner, choices, given, expected):
+        @click.command()
+        @click.option("--cmd", type=click.Choice(choices))
+        def default_cli(cmd):
+            click.echo(f"VALUE={cmd}")
+    
+        @click.command()
+>       @click.option("--cmd", type=click.Choice(choices, prefix_match=True))
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Choice.__init__() got an unexpected keyword argument 'prefix_match'
+
+tests/test_feature_choice_prefix_match.py:125: TypeError
+_____________________ test_prefix_rejected_by_default[al] ______________________
+
+runner = <click.testing.CliRunner object at 0x77471c2a5b80>
+choices = ['alpha', 'beta'], given = 'al', expected = 'alpha'
+
+    @pytest.mark.parametrize(
+        ("choices", "given", "expected"),
+        [
+            (["start", "stop", "run"], "sta", "start"),
+            (["start", "stop", "run"], "r", "run"),
+            (["alpha", "beta"], "al", "alpha"),
+        ],
+        ids=["sta", "r", "al"],
+    )
+    def test_prefix_rejected_by_default(runner, choices, given, expected):
+        @click.command()
+        @click.option("--cmd", type=click.Choice(choices))
+        def default_cli(cmd):
+            click.echo(f"VALUE={cmd}")
+    
+        @click.command()
+>       @click.option("--cmd", type=click.Choice(choices, prefix_match=True))
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Choice.__init__() got an unexpected keyword argument 'prefix_match'
+
+tests/test_feature_choice_prefix_match.py:125: TypeError
+__________________ test_prefix_rejected_when_explicitly_false __________________
+
+    def test_prefix_rejected_when_explicitly_false():
+>       t = click.Choice(["start", "stop"], prefix_match=False)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Choice.__init__() got an unexpected keyword argument 'prefix_match'
+
+tests/test_feature_choice_prefix_match.py:139: TypeError
+___________________ test_info_dict_prefix_match[start-stop] ____________________
+
+choices = ['start', 'stop']
+
+    @pytest.mark.parametrize(
+        "choices",
+        [["start", "stop"], ["a", "b"], ["x", "y", "z"]],
+        ids=["start-stop", "ab", "xyz"],
+    )
+    def test_info_dict_prefix_match(choices):
+>       assert click.Choice(choices, prefix_match=True).to_info_dict()[
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            "prefix_match"
+        ] is True
+E       TypeError: Choice.__init__() got an unexpected keyword argument 'prefix_match'
+
+tests/test_feature_choice_prefix_match.py:151: TypeError
+_______________________ test_info_dict_prefix_match[ab] ________________________
+
+choices = ['a', 'b']
+
+    @pytest.mark.parametrize(
+        "choices",
+        [["start", "stop"], ["a", "b"], ["x", "y", "z"]],
+        ids=["start-stop", "ab", "xyz"],
+    )
+    def test_info_dict_prefix_match(choices):
+>       assert click.Choice(choices, prefix_match=True).to_info_dict()[
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            "prefix_match"
+        ] is True
+E       TypeError: Choice.__init__() got an unexpected keyword argument 'prefix_match'
+
+tests/test_feature_choice_prefix_match.py:151: TypeError
+_______________________ test_info_dict_prefix_match[xyz] _______________________
+
+choices = ['x', 'y', 'z']
+
+    @pytest.mark.parametrize(
+        "choices",
+        [["start", "stop"], ["a", "b"], ["x", "y", "z"]],
+        ids=["start-stop", "ab", "xyz"],
+    )
+    def test_info_dict_prefix_match(choices):
+>       assert click.Choice(choices, prefix_match=True).to_info_dict()[
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            "prefix_match"
+        ] is True
+E       TypeError: Choice.__init__() got an unexpected keyword argument 'prefix_match'
+
+tests/test_feature_choice_prefix_match.py:151: TypeError
+=========================== short test summary info ============================
+FAILED tests/test_feature_choice_prefix_match.py::test_prefix_match_unique_prefix_cli[sta]
+FAILED tests/test_feature_choice_prefix_match.py::test_prefix_match_unique_prefix_cli[sto]
+FAILED tests/test_feature_choice_prefix_match.py::test_prefix_match_unique_prefix_cli[r]
+FAILED tests/test_feature_choice_prefix_match.py::test_prefix_match_unique_prefix_cli[alpha]
+FAILED tests/test_feature_choice_prefix_match.py::test_prefix_match_ambiguous_cli[st]
+FAILED tests/test_feature_choice_prefix_match.py::test_prefix_match_ambiguous_cli[s]
+FAILED tests/test_feature_choice_prefix_match.py::test_prefix_match_ambiguous_cli[al]
+FAILED tests/test_feature_choice_prefix_match.py::test_prefix_match_ambiguous_convert_raises
+FAILED tests/test_feature_choice_prefix_match.py::test_prefix_match_exact_match_wins[st-exact]
+FAILED tests/test_feature_choice_prefix_match.py::test_prefix_match_exact_match_wins[sta-prefix]
+FAILED tests/test_feature_choice_prefix_match.py::test_prefix_match_exact_match_wins[a-exact]
+FAILED tests/test_feature_choice_prefix_match.py::test_prefix_match_exact_match_wins[ab-exact]
+FAILED tests/test_feature_choice_prefix_match.py::test_prefix_match_exact_match_wins[abc-exact]
+FAILED tests/test_feature_choice_prefix_match.py::test_prefix_match_case_insensitive[RU]
+FAILED tests/test_feature_choice_prefix_match.py::test_prefix_match_case_insensitive[sta]
+FAILED tests/test_feature_choice_prefix_match.py::test_prefix_match_case_insensitive[STO]
+FAILED tests/test_feature_choice_prefix_match.py::test_prefix_match_case_insensitive[sToP]
+FAILED tests/test_feature_choice_prefix_match.py::test_prefix_match_case_insensitive_ambiguous
+FAILED tests/test_feature_choice_prefix_match.py::test_prefix_match_empty_string_rejected[start-stop]
+FAILED tests/test_feature_choice_prefix_match.py::test_prefix_match_empty_string_rejected[abc]
+FAILED tests/test_feature_choice_prefix_match.py::test_prefix_match_empty_string_rejected[single]
+FAILED tests/test_feature_choice_prefix_match.py::test_prefix_rejected_by_default[sta]
+FAILED tests/test_feature_choice_prefix_match.py::test_prefix_rejected_by_default[r]
+FAILED tests/test_feature_choice_prefix_match.py::test_prefix_rejected_by_default[al]
+FAILED tests/test_feature_choice_prefix_match.py::test_prefix_rejected_when_explicitly_false
+FAILED tests/test_feature_choice_prefix_match.py::test_info_dict_prefix_match[start-stop]
+FAILED tests/test_feature_choice_prefix_match.py::test_info_dict_prefix_match[ab]
+FAILED tests/test_feature_choice_prefix_match.py::test_info_dict_prefix_match[xyz]
+28 failed, 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 4.53s

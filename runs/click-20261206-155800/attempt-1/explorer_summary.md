@@ -1,0 +1,4 @@
+FEATURE: `ClickException` and `UsageError` now take an optional per-instance `exit_code`.
+INTERFACE: `click.ClickException("msg", exit_code=7)` and `click.UsageError("msg", ctx, exit_code=9)`. `exit_code` is keyword-only and defaults to `None`, which keeps the class default.
+FILES: src/click/exceptions.py
+SUMMARY: When `exit_code` is given, it replaces the class default (1 for `ClickException`, 2 for `UsageError`) on that instance. `Command.main` already reads `e.exit_code`, so the process exits with the chosen code. `0` is accepted. A value that isn't an `int`, including a `bool`, raises `TypeError` when the exception is constructed. The `exit_code` annotations changed from `ClassVar[int]` to `int`, so instances can set it. Subclasses such as `BadParameter` don't pass the new argument through, so they keep their class default. The full suite passes, including a scratch test for this that I didn't keep.

@@ -1,0 +1,4 @@
+FEATURE: `UUIDParameterType` now takes an optional `version` argument, so a parameter can accept only UUIDs of one version.
+INTERFACE: `click.types.UUIDParameterType(version=4)`, used as `type=` on an option or argument. `click.UUID` is unchanged and accepts any version.
+FILES: src/click/types.py
+SUMMARY: With `version` set, the converter parses the value as before. It then fails with a normal `BadParameter` ("'…' is not a version 4 UUID.") if the parsed UUID's version differs. This check also applies to values that are already `uuid.UUID` objects. Passing a version outside 1–8 raises `ValueError` when the type is constructed. `repr` becomes `UUID(version=4)` when a version is set, and plain `UUID` otherwise. The full suite passes (2435 passed). I added a scratch test for the version check and the constructor error, but it is not part of the repository's tests.

@@ -9,8 +9,28 @@ dist/
 .venv
 .env
 
-# Pipeline outputs (task packages are copied out of here when accepted)
-runs/
+# Run outputs: keep logs, run metadata and Harbor results; skip repo copies and caches
+runs/**
+!runs/**/
+!runs/*.log
+!runs/*/run.json
+!runs/*/run.log
+!runs/*/s0_tests.log
+!runs/*/dropped.jsonl
+!runs/*/*/explorer_summary.md
+!runs/*/*/jobs/**
+!runs/harbor-probe/**
+runs/cache/
+runs/tmp/
+runs/*/*/explorer/
+runs/*/*/s1/
+runs/*/*/red_team/
+runs/*/*/conftest_check/
+runs/*/*/solver-*/
+runs/*/*/task/
+
+# Harbor jobs from manual checks
+/jobs/
 
 # Working notes, kept local
 TODO.md

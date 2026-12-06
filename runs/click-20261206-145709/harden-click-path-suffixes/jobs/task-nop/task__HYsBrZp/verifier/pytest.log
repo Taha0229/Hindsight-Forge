@@ -1,0 +1,1130 @@
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+................................x....................................... [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 22%]
+........................................................................ [ 25%]
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF....................... [ 28%]
+........................................................................ [ 31%]
+........................................................................ [ 34%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 45%]
+........................................................................ [ 48%]
+........................................................................ [ 51%]
+........................................................................ [ 54%]
+........................................................................ [ 57%]
+........................................................................ [ 60%]
+........................................................................ [ 63%]
+.............sssssssssssssssssssss..................ss.................. [ 66%]
+........................................................................ [ 68%]
+........................................................................ [ 71%]
+........................................................s............... [ 74%]
+........................................................................ [ 77%]
+........................................................................ [ 80%]
+........................................................................ [ 83%]
+........................................................................ [ 86%]
+........................................................................ [ 88%]
+........................................................................ [ 91%]
+........................................................................ [ 94%]
+........................................................................ [ 97%]
+............................................................             [100%]
+=================================== FAILURES ===================================
+_____________________ test_suffixes_accepts_matching[txt] ______________________
+
+runner = <click.testing.CliRunner object at 0x7fd6b6520f80>, name = 'a.txt'
+
+    @pytest.mark.parametrize(
+        "name",
+        ["a.txt", "b.tar.gz", "C.TXT", "Archive.TAR.GZ", "dir/sub/file.txt", "x.Tar.Gz"],
+        ids=["txt", "targz", "upper-txt", "upper-targz", "nested", "mixed-case"],
+    )
+    def test_suffixes_accepts_matching(runner, name):
+>       cmd = _make_cmd(suffixes=[".tar.gz", ".txt"])
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_path_suffixes.py:20: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kwargs = {'suffixes': ['.tar.gz', '.txt']}
+
+    def _make_cmd(**kwargs):
+        @click.command()
+>       @click.argument("p", type=click.Path(**kwargs))
+                                  ^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:7: TypeError
+____________________ test_suffixes_accepts_matching[targz] _____________________
+
+runner = <click.testing.CliRunner object at 0x7fd6b65242f0>, name = 'b.tar.gz'
+
+    @pytest.mark.parametrize(
+        "name",
+        ["a.txt", "b.tar.gz", "C.TXT", "Archive.TAR.GZ", "dir/sub/file.txt", "x.Tar.Gz"],
+        ids=["txt", "targz", "upper-txt", "upper-targz", "nested", "mixed-case"],
+    )
+    def test_suffixes_accepts_matching(runner, name):
+>       cmd = _make_cmd(suffixes=[".tar.gz", ".txt"])
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_path_suffixes.py:20: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kwargs = {'suffixes': ['.tar.gz', '.txt']}
+
+    def _make_cmd(**kwargs):
+        @click.command()
+>       @click.argument("p", type=click.Path(**kwargs))
+                                  ^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:7: TypeError
+__________________ test_suffixes_accepts_matching[upper-txt] ___________________
+
+runner = <click.testing.CliRunner object at 0x7fd6b6525e20>, name = 'C.TXT'
+
+    @pytest.mark.parametrize(
+        "name",
+        ["a.txt", "b.tar.gz", "C.TXT", "Archive.TAR.GZ", "dir/sub/file.txt", "x.Tar.Gz"],
+        ids=["txt", "targz", "upper-txt", "upper-targz", "nested", "mixed-case"],
+    )
+    def test_suffixes_accepts_matching(runner, name):
+>       cmd = _make_cmd(suffixes=[".tar.gz", ".txt"])
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_path_suffixes.py:20: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kwargs = {'suffixes': ['.tar.gz', '.txt']}
+
+    def _make_cmd(**kwargs):
+        @click.command()
+>       @click.argument("p", type=click.Path(**kwargs))
+                                  ^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:7: TypeError
+_________________ test_suffixes_accepts_matching[upper-targz] __________________
+
+runner = <click.testing.CliRunner object at 0x7fd6b6526450>
+name = 'Archive.TAR.GZ'
+
+    @pytest.mark.parametrize(
+        "name",
+        ["a.txt", "b.tar.gz", "C.TXT", "Archive.TAR.GZ", "dir/sub/file.txt", "x.Tar.Gz"],
+        ids=["txt", "targz", "upper-txt", "upper-targz", "nested", "mixed-case"],
+    )
+    def test_suffixes_accepts_matching(runner, name):
+>       cmd = _make_cmd(suffixes=[".tar.gz", ".txt"])
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_path_suffixes.py:20: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kwargs = {'suffixes': ['.tar.gz', '.txt']}
+
+    def _make_cmd(**kwargs):
+        @click.command()
+>       @click.argument("p", type=click.Path(**kwargs))
+                                  ^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:7: TypeError
+____________________ test_suffixes_accepts_matching[nested] ____________________
+
+runner = <click.testing.CliRunner object at 0x7fd6b6526db0>
+name = 'dir/sub/file.txt'
+
+    @pytest.mark.parametrize(
+        "name",
+        ["a.txt", "b.tar.gz", "C.TXT", "Archive.TAR.GZ", "dir/sub/file.txt", "x.Tar.Gz"],
+        ids=["txt", "targz", "upper-txt", "upper-targz", "nested", "mixed-case"],
+    )
+    def test_suffixes_accepts_matching(runner, name):
+>       cmd = _make_cmd(suffixes=[".tar.gz", ".txt"])
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_path_suffixes.py:20: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kwargs = {'suffixes': ['.tar.gz', '.txt']}
+
+    def _make_cmd(**kwargs):
+        @click.command()
+>       @click.argument("p", type=click.Path(**kwargs))
+                                  ^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:7: TypeError
+__________________ test_suffixes_accepts_matching[mixed-case] __________________
+
+runner = <click.testing.CliRunner object at 0x7fd6b6527c80>, name = 'x.Tar.Gz'
+
+    @pytest.mark.parametrize(
+        "name",
+        ["a.txt", "b.tar.gz", "C.TXT", "Archive.TAR.GZ", "dir/sub/file.txt", "x.Tar.Gz"],
+        ids=["txt", "targz", "upper-txt", "upper-targz", "nested", "mixed-case"],
+    )
+    def test_suffixes_accepts_matching(runner, name):
+>       cmd = _make_cmd(suffixes=[".tar.gz", ".txt"])
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_path_suffixes.py:20: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kwargs = {'suffixes': ['.tar.gz', '.txt']}
+
+    def _make_cmd(**kwargs):
+        @click.command()
+>       @click.argument("p", type=click.Path(**kwargs))
+                                  ^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:7: TypeError
+____________________ test_suffixes_rejects_non_matching[gz] ____________________
+
+runner = <click.testing.CliRunner object at 0x7fd6b6526570>, name = 'a.gz'
+
+    @pytest.mark.parametrize(
+        "name",
+        ["a.gz", "d.csv", "noext", "file.txt.bak", "tar.gz.old"],
+        ids=["gz", "csv", "noext", "txt-bak", "targz-old"],
+    )
+    def test_suffixes_rejects_non_matching(runner, name):
+>       cmd = _make_cmd(suffixes=[".tar.gz", ".txt"])
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_path_suffixes.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kwargs = {'suffixes': ['.tar.gz', '.txt']}
+
+    def _make_cmd(**kwargs):
+        @click.command()
+>       @click.argument("p", type=click.Path(**kwargs))
+                                  ^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:7: TypeError
+___________________ test_suffixes_rejects_non_matching[csv] ____________________
+
+runner = <click.testing.CliRunner object at 0x7fd6b6519040>, name = 'd.csv'
+
+    @pytest.mark.parametrize(
+        "name",
+        ["a.gz", "d.csv", "noext", "file.txt.bak", "tar.gz.old"],
+        ids=["gz", "csv", "noext", "txt-bak", "targz-old"],
+    )
+    def test_suffixes_rejects_non_matching(runner, name):
+>       cmd = _make_cmd(suffixes=[".tar.gz", ".txt"])
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_path_suffixes.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kwargs = {'suffixes': ['.tar.gz', '.txt']}
+
+    def _make_cmd(**kwargs):
+        @click.command()
+>       @click.argument("p", type=click.Path(**kwargs))
+                                  ^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:7: TypeError
+__________________ test_suffixes_rejects_non_matching[noext] ___________________
+
+runner = <click.testing.CliRunner object at 0x7fd6b651b590>, name = 'noext'
+
+    @pytest.mark.parametrize(
+        "name",
+        ["a.gz", "d.csv", "noext", "file.txt.bak", "tar.gz.old"],
+        ids=["gz", "csv", "noext", "txt-bak", "targz-old"],
+    )
+    def test_suffixes_rejects_non_matching(runner, name):
+>       cmd = _make_cmd(suffixes=[".tar.gz", ".txt"])
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_path_suffixes.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kwargs = {'suffixes': ['.tar.gz', '.txt']}
+
+    def _make_cmd(**kwargs):
+        @click.command()
+>       @click.argument("p", type=click.Path(**kwargs))
+                                  ^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:7: TypeError
+_________________ test_suffixes_rejects_non_matching[txt-bak] __________________
+
+runner = <click.testing.CliRunner object at 0x7fd6b6526c00>
+name = 'file.txt.bak'
+
+    @pytest.mark.parametrize(
+        "name",
+        ["a.gz", "d.csv", "noext", "file.txt.bak", "tar.gz.old"],
+        ids=["gz", "csv", "noext", "txt-bak", "targz-old"],
+    )
+    def test_suffixes_rejects_non_matching(runner, name):
+>       cmd = _make_cmd(suffixes=[".tar.gz", ".txt"])
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_path_suffixes.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kwargs = {'suffixes': ['.tar.gz', '.txt']}
+
+    def _make_cmd(**kwargs):
+        @click.command()
+>       @click.argument("p", type=click.Path(**kwargs))
+                                  ^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:7: TypeError
+________________ test_suffixes_rejects_non_matching[targz-old] _________________
+
+runner = <click.testing.CliRunner object at 0x7fd6b6526e10>, name = 'tar.gz.old'
+
+    @pytest.mark.parametrize(
+        "name",
+        ["a.gz", "d.csv", "noext", "file.txt.bak", "tar.gz.old"],
+        ids=["gz", "csv", "noext", "txt-bak", "targz-old"],
+    )
+    def test_suffixes_rejects_non_matching(runner, name):
+>       cmd = _make_cmd(suffixes=[".tar.gz", ".txt"])
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_path_suffixes.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kwargs = {'suffixes': ['.tar.gz', '.txt']}
+
+    def _make_cmd(**kwargs):
+        @click.command()
+>       @click.argument("p", type=click.Path(**kwargs))
+                                  ^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:7: TypeError
+___________________ test_single_string_suffix_accepts[plain] ___________________
+
+runner = <click.testing.CliRunner object at 0x7fd6b65279b0>, name = 'x.txt'
+
+    @pytest.mark.parametrize(
+        "name",
+        ["x.txt", "X.TXT", "some/dir/y.txt"],
+        ids=["plain", "upper", "nested"],
+    )
+    def test_single_string_suffix_accepts(runner, name):
+>       cmd = _make_cmd(suffixes=".txt")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_path_suffixes.py:44: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kwargs = {'suffixes': '.txt'}
+
+    def _make_cmd(**kwargs):
+        @click.command()
+>       @click.argument("p", type=click.Path(**kwargs))
+                                  ^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:7: TypeError
+___________________ test_single_string_suffix_accepts[upper] ___________________
+
+runner = <click.testing.CliRunner object at 0x7fd6b65260c0>, name = 'X.TXT'
+
+    @pytest.mark.parametrize(
+        "name",
+        ["x.txt", "X.TXT", "some/dir/y.txt"],
+        ids=["plain", "upper", "nested"],
+    )
+    def test_single_string_suffix_accepts(runner, name):
+>       cmd = _make_cmd(suffixes=".txt")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_path_suffixes.py:44: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kwargs = {'suffixes': '.txt'}
+
+    def _make_cmd(**kwargs):
+        @click.command()
+>       @click.argument("p", type=click.Path(**kwargs))
+                                  ^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:7: TypeError
+__________________ test_single_string_suffix_accepts[nested] ___________________
+
+runner = <click.testing.CliRunner object at 0x7fd6b65227e0>
+name = 'some/dir/y.txt'
+
+    @pytest.mark.parametrize(
+        "name",
+        ["x.txt", "X.TXT", "some/dir/y.txt"],
+        ids=["plain", "upper", "nested"],
+    )
+    def test_single_string_suffix_accepts(runner, name):
+>       cmd = _make_cmd(suffixes=".txt")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_path_suffixes.py:44: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kwargs = {'suffixes': '.txt'}
+
+    def _make_cmd(**kwargs):
+        @click.command()
+>       @click.argument("p", type=click.Path(**kwargs))
+                                  ^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:7: TypeError
+___________________ test_name_must_be_more_than_suffix[bare] ___________________
+
+runner = <click.testing.CliRunner object at 0x7fd6b651af30>, name = '.txt'
+
+    @pytest.mark.parametrize(
+        "name",
+        [".txt", "dir/.txt", "a/b/.txt", ".TXT"],
+        ids=["bare", "nested-bare", "deep-bare", "upper-bare"],
+    )
+    def test_name_must_be_more_than_suffix(runner, name):
+>       cmd = _make_cmd(suffixes=".txt")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_path_suffixes.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kwargs = {'suffixes': '.txt'}
+
+    def _make_cmd(**kwargs):
+        @click.command()
+>       @click.argument("p", type=click.Path(**kwargs))
+                                  ^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:7: TypeError
+_______________ test_name_must_be_more_than_suffix[nested-bare] ________________
+
+runner = <click.testing.CliRunner object at 0x7fd6b6518c80>, name = 'dir/.txt'
+
+    @pytest.mark.parametrize(
+        "name",
+        [".txt", "dir/.txt", "a/b/.txt", ".TXT"],
+        ids=["bare", "nested-bare", "deep-bare", "upper-bare"],
+    )
+    def test_name_must_be_more_than_suffix(runner, name):
+>       cmd = _make_cmd(suffixes=".txt")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_path_suffixes.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kwargs = {'suffixes': '.txt'}
+
+    def _make_cmd(**kwargs):
+        @click.command()
+>       @click.argument("p", type=click.Path(**kwargs))
+                                  ^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:7: TypeError
+________________ test_name_must_be_more_than_suffix[deep-bare] _________________
+
+runner = <click.testing.CliRunner object at 0x7fd6b6518260>, name = 'a/b/.txt'
+
+    @pytest.mark.parametrize(
+        "name",
+        [".txt", "dir/.txt", "a/b/.txt", ".TXT"],
+        ids=["bare", "nested-bare", "deep-bare", "upper-bare"],
+    )
+    def test_name_must_be_more_than_suffix(runner, name):
+>       cmd = _make_cmd(suffixes=".txt")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_path_suffixes.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kwargs = {'suffixes': '.txt'}
+
+    def _make_cmd(**kwargs):
+        @click.command()
+>       @click.argument("p", type=click.Path(**kwargs))
+                                  ^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:7: TypeError
+________________ test_name_must_be_more_than_suffix[upper-bare] ________________
+
+runner = <click.testing.CliRunner object at 0x7fd6b65186e0>, name = '.TXT'
+
+    @pytest.mark.parametrize(
+        "name",
+        [".txt", "dir/.txt", "a/b/.txt", ".TXT"],
+        ids=["bare", "nested-bare", "deep-bare", "upper-bare"],
+    )
+    def test_name_must_be_more_than_suffix(runner, name):
+>       cmd = _make_cmd(suffixes=".txt")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_path_suffixes.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kwargs = {'suffixes': '.txt'}
+
+    def _make_cmd(**kwargs):
+        @click.command()
+>       @click.argument("p", type=click.Path(**kwargs))
+                                  ^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:7: TypeError
+_____________________ test_name_more_than_suffix_accepted ______________________
+
+runner = <click.testing.CliRunner object at 0x7fd6b651a270>
+
+    def test_name_more_than_suffix_accepted(runner):
+>       cmd = _make_cmd(suffixes=".txt")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_path_suffixes.py:62: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kwargs = {'suffixes': '.txt'}
+
+    def _make_cmd(**kwargs):
+        @click.command()
+>       @click.argument("p", type=click.Path(**kwargs))
+                                  ^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:7: TypeError
+__________________ test_suffix_checked_before_existence[csv] ___________________
+
+runner = <click.testing.CliRunner object at 0x7fd6b61bf560>
+name = 'missing_zzz.csv'
+
+    @pytest.mark.parametrize(
+        "name",
+        ["missing_zzz.csv", "nothere.md", "dir/none"],
+        ids=["csv", "md", "noext"],
+    )
+    def test_suffix_checked_before_existence(runner, name):
+>       cmd = _make_cmd(exists=True, suffixes=".txt", allow_dash=True)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_path_suffixes.py:73: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kwargs = {'allow_dash': True, 'exists': True, 'suffixes': '.txt'}
+
+    def _make_cmd(**kwargs):
+        @click.command()
+>       @click.argument("p", type=click.Path(**kwargs))
+                                  ^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:7: TypeError
+___________________ test_suffix_checked_before_existence[md] ___________________
+
+runner = <click.testing.CliRunner object at 0x7fd6b61be6f0>, name = 'nothere.md'
+
+    @pytest.mark.parametrize(
+        "name",
+        ["missing_zzz.csv", "nothere.md", "dir/none"],
+        ids=["csv", "md", "noext"],
+    )
+    def test_suffix_checked_before_existence(runner, name):
+>       cmd = _make_cmd(exists=True, suffixes=".txt", allow_dash=True)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_path_suffixes.py:73: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kwargs = {'allow_dash': True, 'exists': True, 'suffixes': '.txt'}
+
+    def _make_cmd(**kwargs):
+        @click.command()
+>       @click.argument("p", type=click.Path(**kwargs))
+                                  ^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:7: TypeError
+_________________ test_suffix_checked_before_existence[noext] __________________
+
+runner = <click.testing.CliRunner object at 0x7fd6b6518a40>, name = 'dir/none'
+
+    @pytest.mark.parametrize(
+        "name",
+        ["missing_zzz.csv", "nothere.md", "dir/none"],
+        ids=["csv", "md", "noext"],
+    )
+    def test_suffix_checked_before_existence(runner, name):
+>       cmd = _make_cmd(exists=True, suffixes=".txt", allow_dash=True)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_path_suffixes.py:73: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kwargs = {'allow_dash': True, 'exists': True, 'suffixes': '.txt'}
+
+    def _make_cmd(**kwargs):
+        @click.command()
+>       @click.argument("p", type=click.Path(**kwargs))
+                                  ^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:7: TypeError
+____________ test_matching_suffix_missing_fails_on_existence[lower] ____________
+
+runner = <click.testing.CliRunner object at 0x7fd6b651ade0>
+name = 'missing_zzz.txt'
+
+    @pytest.mark.parametrize(
+        "name",
+        ["missing_zzz.txt", "nothere_qq.TXT", "nodir_zz/file.txt"],
+        ids=["lower", "upper", "nested"],
+    )
+    def test_matching_suffix_missing_fails_on_existence(runner, name):
+>       cmd = _make_cmd(exists=True, suffixes=".txt", allow_dash=True)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_path_suffixes.py:85: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kwargs = {'allow_dash': True, 'exists': True, 'suffixes': '.txt'}
+
+    def _make_cmd(**kwargs):
+        @click.command()
+>       @click.argument("p", type=click.Path(**kwargs))
+                                  ^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:7: TypeError
+____________ test_matching_suffix_missing_fails_on_existence[upper] ____________
+
+runner = <click.testing.CliRunner object at 0x7fd6b6519400>
+name = 'nothere_qq.TXT'
+
+    @pytest.mark.parametrize(
+        "name",
+        ["missing_zzz.txt", "nothere_qq.TXT", "nodir_zz/file.txt"],
+        ids=["lower", "upper", "nested"],
+    )
+    def test_matching_suffix_missing_fails_on_existence(runner, name):
+>       cmd = _make_cmd(exists=True, suffixes=".txt", allow_dash=True)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_path_suffixes.py:85: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kwargs = {'allow_dash': True, 'exists': True, 'suffixes': '.txt'}
+
+    def _make_cmd(**kwargs):
+        @click.command()
+>       @click.argument("p", type=click.Path(**kwargs))
+                                  ^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:7: TypeError
+___________ test_matching_suffix_missing_fails_on_existence[nested] ____________
+
+runner = <click.testing.CliRunner object at 0x7fd6b651a5d0>
+name = 'nodir_zz/file.txt'
+
+    @pytest.mark.parametrize(
+        "name",
+        ["missing_zzz.txt", "nothere_qq.TXT", "nodir_zz/file.txt"],
+        ids=["lower", "upper", "nested"],
+    )
+    def test_matching_suffix_missing_fails_on_existence(runner, name):
+>       cmd = _make_cmd(exists=True, suffixes=".txt", allow_dash=True)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_path_suffixes.py:85: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kwargs = {'allow_dash': True, 'exists': True, 'suffixes': '.txt'}
+
+    def _make_cmd(**kwargs):
+        @click.command()
+>       @click.argument("p", type=click.Path(**kwargs))
+                                  ^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:7: TypeError
+______________________ test_allow_dash_not_suffix_checked ______________________
+
+runner = <click.testing.CliRunner object at 0x7fd6b65259d0>
+
+    def test_allow_dash_not_suffix_checked(runner):
+>       cmd = _make_cmd(exists=True, suffixes=".txt", allow_dash=True)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_path_suffixes.py:92: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kwargs = {'allow_dash': True, 'exists': True, 'suffixes': '.txt'}
+
+    def _make_cmd(**kwargs):
+        @click.command()
+>       @click.argument("p", type=click.Path(**kwargs))
+                                  ^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:7: TypeError
+______________________ test_allow_dash_with_other_suffix _______________________
+
+runner = <click.testing.CliRunner object at 0x7fd6b6526a20>
+
+    def test_allow_dash_with_other_suffix(runner):
+>       cmd = _make_cmd(suffixes=[".md", ".rst"], allow_dash=True)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_path_suffixes.py:98: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kwargs = {'allow_dash': True, 'suffixes': ['.md', '.rst']}
+
+    def _make_cmd(**kwargs):
+        @click.command()
+>       @click.argument("p", type=click.Path(**kwargs))
+                                  ^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:7: TypeError
+______________________ test_invalid_suffixes_raise[empty] ______________________
+
+value = []
+
+    @pytest.mark.parametrize(
+        "value",
+        [[], "txt", ".", [".txt", "md"], [".txt", "."], [""], ""],
+        ids=["empty", "nodot", "dot", "one-nodot", "one-dot", "list-empty-str", "empty-str"],
+    )
+    def test_invalid_suffixes_raise(value):
+        with pytest.raises(ValueError):
+>           click.Path(suffixes=value)
+E           TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:111: TypeError
+______________________ test_invalid_suffixes_raise[nodot] ______________________
+
+value = 'txt'
+
+    @pytest.mark.parametrize(
+        "value",
+        [[], "txt", ".", [".txt", "md"], [".txt", "."], [""], ""],
+        ids=["empty", "nodot", "dot", "one-nodot", "one-dot", "list-empty-str", "empty-str"],
+    )
+    def test_invalid_suffixes_raise(value):
+        with pytest.raises(ValueError):
+>           click.Path(suffixes=value)
+E           TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:111: TypeError
+_______________________ test_invalid_suffixes_raise[dot] _______________________
+
+value = '.'
+
+    @pytest.mark.parametrize(
+        "value",
+        [[], "txt", ".", [".txt", "md"], [".txt", "."], [""], ""],
+        ids=["empty", "nodot", "dot", "one-nodot", "one-dot", "list-empty-str", "empty-str"],
+    )
+    def test_invalid_suffixes_raise(value):
+        with pytest.raises(ValueError):
+>           click.Path(suffixes=value)
+E           TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:111: TypeError
+____________________ test_invalid_suffixes_raise[one-nodot] ____________________
+
+value = ['.txt', 'md']
+
+    @pytest.mark.parametrize(
+        "value",
+        [[], "txt", ".", [".txt", "md"], [".txt", "."], [""], ""],
+        ids=["empty", "nodot", "dot", "one-nodot", "one-dot", "list-empty-str", "empty-str"],
+    )
+    def test_invalid_suffixes_raise(value):
+        with pytest.raises(ValueError):
+>           click.Path(suffixes=value)
+E           TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:111: TypeError
+_____________________ test_invalid_suffixes_raise[one-dot] _____________________
+
+value = ['.txt', '.']
+
+    @pytest.mark.parametrize(
+        "value",
+        [[], "txt", ".", [".txt", "md"], [".txt", "."], [""], ""],
+        ids=["empty", "nodot", "dot", "one-nodot", "one-dot", "list-empty-str", "empty-str"],
+    )
+    def test_invalid_suffixes_raise(value):
+        with pytest.raises(ValueError):
+>           click.Path(suffixes=value)
+E           TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:111: TypeError
+_________________ test_invalid_suffixes_raise[list-empty-str] __________________
+
+value = ['']
+
+    @pytest.mark.parametrize(
+        "value",
+        [[], "txt", ".", [".txt", "md"], [".txt", "."], [""], ""],
+        ids=["empty", "nodot", "dot", "one-nodot", "one-dot", "list-empty-str", "empty-str"],
+    )
+    def test_invalid_suffixes_raise(value):
+        with pytest.raises(ValueError):
+>           click.Path(suffixes=value)
+E           TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:111: TypeError
+____________________ test_invalid_suffixes_raise[empty-str] ____________________
+
+value = ''
+
+    @pytest.mark.parametrize(
+        "value",
+        [[], "txt", ".", [".txt", "md"], [".txt", "."], [""], ""],
+        ids=["empty", "nodot", "dot", "one-nodot", "one-dot", "list-empty-str", "empty-str"],
+    )
+    def test_invalid_suffixes_raise(value):
+        with pytest.raises(ValueError):
+>           click.Path(suffixes=value)
+E           TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:111: TypeError
+______________________ test_valid_suffixes_construct[str] ______________________
+
+value = '.txt'
+
+    @pytest.mark.parametrize(
+        "value",
+        [".txt", [".txt"], [".tar.gz", ".txt"], (".md", ".rst"), ".TXT"],
+        ids=["str", "list", "multi", "tuple", "upper"],
+    )
+    def test_valid_suffixes_construct(value):
+>       click.Path(suffixes=value)
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:120: TypeError
+_____________________ test_valid_suffixes_construct[list] ______________________
+
+value = ['.txt']
+
+    @pytest.mark.parametrize(
+        "value",
+        [".txt", [".txt"], [".tar.gz", ".txt"], (".md", ".rst"), ".TXT"],
+        ids=["str", "list", "multi", "tuple", "upper"],
+    )
+    def test_valid_suffixes_construct(value):
+>       click.Path(suffixes=value)
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:120: TypeError
+_____________________ test_valid_suffixes_construct[multi] _____________________
+
+value = ['.tar.gz', '.txt']
+
+    @pytest.mark.parametrize(
+        "value",
+        [".txt", [".txt"], [".tar.gz", ".txt"], (".md", ".rst"), ".TXT"],
+        ids=["str", "list", "multi", "tuple", "upper"],
+    )
+    def test_valid_suffixes_construct(value):
+>       click.Path(suffixes=value)
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:120: TypeError
+_____________________ test_valid_suffixes_construct[tuple] _____________________
+
+value = ('.md', '.rst')
+
+    @pytest.mark.parametrize(
+        "value",
+        [".txt", [".txt"], [".tar.gz", ".txt"], (".md", ".rst"), ".TXT"],
+        ids=["str", "list", "multi", "tuple", "upper"],
+    )
+    def test_valid_suffixes_construct(value):
+>       click.Path(suffixes=value)
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:120: TypeError
+_____________________ test_valid_suffixes_construct[upper] _____________________
+
+value = '.TXT'
+
+    @pytest.mark.parametrize(
+        "value",
+        [".txt", [".txt"], [".tar.gz", ".txt"], (".md", ".rst"), ".TXT"],
+        ids=["str", "list", "multi", "tuple", "upper"],
+    )
+    def test_valid_suffixes_construct(value):
+>       click.Path(suffixes=value)
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:120: TypeError
+_______________________ test_to_info_dict_suffixes[list] _______________________
+
+suffixes = ['.TXT', '.md'], expected = ['.txt', '.md']
+
+    @pytest.mark.parametrize(
+        ("suffixes", "expected"),
+        [
+            ([".TXT", ".md"], [".txt", ".md"]),
+            (".TXT", [".txt"]),
+            ([".Tar.GZ"], [".tar.gz"]),
+            ((".A", ".B"), [".a", ".b"]),
+        ],
+        ids=["list", "single-str", "multipart", "tuple"],
+    )
+    def test_to_info_dict_suffixes(suffixes, expected):
+>       info = click.Path(suffixes=suffixes).to_info_dict()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:134: TypeError
+____________________ test_to_info_dict_suffixes[single-str] ____________________
+
+suffixes = '.TXT', expected = ['.txt']
+
+    @pytest.mark.parametrize(
+        ("suffixes", "expected"),
+        [
+            ([".TXT", ".md"], [".txt", ".md"]),
+            (".TXT", [".txt"]),
+            ([".Tar.GZ"], [".tar.gz"]),
+            ((".A", ".B"), [".a", ".b"]),
+        ],
+        ids=["list", "single-str", "multipart", "tuple"],
+    )
+    def test_to_info_dict_suffixes(suffixes, expected):
+>       info = click.Path(suffixes=suffixes).to_info_dict()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:134: TypeError
+____________________ test_to_info_dict_suffixes[multipart] _____________________
+
+suffixes = ['.Tar.GZ'], expected = ['.tar.gz']
+
+    @pytest.mark.parametrize(
+        ("suffixes", "expected"),
+        [
+            ([".TXT", ".md"], [".txt", ".md"]),
+            (".TXT", [".txt"]),
+            ([".Tar.GZ"], [".tar.gz"]),
+            ((".A", ".B"), [".a", ".b"]),
+        ],
+        ids=["list", "single-str", "multipart", "tuple"],
+    )
+    def test_to_info_dict_suffixes(suffixes, expected):
+>       info = click.Path(suffixes=suffixes).to_info_dict()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:134: TypeError
+______________________ test_to_info_dict_suffixes[tuple] _______________________
+
+suffixes = ('.A', '.B'), expected = ['.a', '.b']
+
+    @pytest.mark.parametrize(
+        ("suffixes", "expected"),
+        [
+            ([".TXT", ".md"], [".txt", ".md"]),
+            (".TXT", [".txt"]),
+            ([".Tar.GZ"], [".tar.gz"]),
+            ((".A", ".B"), [".a", ".b"]),
+        ],
+        ids=["list", "single-str", "multipart", "tuple"],
+    )
+    def test_to_info_dict_suffixes(suffixes, expected):
+>       info = click.Path(suffixes=suffixes).to_info_dict()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:134: TypeError
+______________ test_to_info_dict_suffixes_only_when_set[default] _______________
+
+kwargs = {}
+
+    @pytest.mark.parametrize(
+        "kwargs",
+        [{}, {"exists": True}, {"allow_dash": True}],
+        ids=["default", "exists", "dash"],
+    )
+    def test_to_info_dict_suffixes_only_when_set(kwargs):
+>       with_suffixes = click.Path(suffixes=[".md"], **kwargs).to_info_dict()
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:144: TypeError
+_______________ test_to_info_dict_suffixes_only_when_set[exists] _______________
+
+kwargs = {'exists': True}
+
+    @pytest.mark.parametrize(
+        "kwargs",
+        [{}, {"exists": True}, {"allow_dash": True}],
+        ids=["default", "exists", "dash"],
+    )
+    def test_to_info_dict_suffixes_only_when_set(kwargs):
+>       with_suffixes = click.Path(suffixes=[".md"], **kwargs).to_info_dict()
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:144: TypeError
+________________ test_to_info_dict_suffixes_only_when_set[dash] ________________
+
+kwargs = {'allow_dash': True}
+
+    @pytest.mark.parametrize(
+        "kwargs",
+        [{}, {"exists": True}, {"allow_dash": True}],
+        ids=["default", "exists", "dash"],
+    )
+    def test_to_info_dict_suffixes_only_when_set(kwargs):
+>       with_suffixes = click.Path(suffixes=[".md"], **kwargs).to_info_dict()
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:144: TypeError
+__________________ test_no_suffixes_means_no_restriction[txt] __________________
+
+runner = <click.testing.CliRunner object at 0x7fd6b61bf140>, name = 'a.txt'
+
+    @pytest.mark.parametrize(
+        "name",
+        ["a.txt", "anything", "x.csv"],
+        ids=["txt", "noext", "csv"],
+    )
+    def test_no_suffixes_means_no_restriction(runner, name):
+>       restricted = _make_cmd(suffixes=".md")
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_path_suffixes.py:155: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kwargs = {'suffixes': '.md'}
+
+    def _make_cmd(**kwargs):
+        @click.command()
+>       @click.argument("p", type=click.Path(**kwargs))
+                                  ^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:7: TypeError
+_________________ test_no_suffixes_means_no_restriction[noext] _________________
+
+runner = <click.testing.CliRunner object at 0x7fd6bbc28e90>, name = 'anything'
+
+    @pytest.mark.parametrize(
+        "name",
+        ["a.txt", "anything", "x.csv"],
+        ids=["txt", "noext", "csv"],
+    )
+    def test_no_suffixes_means_no_restriction(runner, name):
+>       restricted = _make_cmd(suffixes=".md")
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_path_suffixes.py:155: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kwargs = {'suffixes': '.md'}
+
+    def _make_cmd(**kwargs):
+        @click.command()
+>       @click.argument("p", type=click.Path(**kwargs))
+                                  ^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:7: TypeError
+__________________ test_no_suffixes_means_no_restriction[csv] __________________
+
+runner = <click.testing.CliRunner object at 0x7fd6bbbdba10>, name = 'x.csv'
+
+    @pytest.mark.parametrize(
+        "name",
+        ["a.txt", "anything", "x.csv"],
+        ids=["txt", "noext", "csv"],
+    )
+    def test_no_suffixes_means_no_restriction(runner, name):
+>       restricted = _make_cmd(suffixes=".md")
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_path_suffixes.py:155: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+kwargs = {'suffixes': '.md'}
+
+    def _make_cmd(**kwargs):
+        @click.command()
+>       @click.argument("p", type=click.Path(**kwargs))
+                                  ^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Path.__init__() got an unexpected keyword argument 'suffixes'
+
+tests/test_feature_path_suffixes.py:7: TypeError
+=========================== short test summary info ============================
+FAILED tests/test_feature_path_suffixes.py::test_suffixes_accepts_matching[txt]
+FAILED tests/test_feature_path_suffixes.py::test_suffixes_accepts_matching[targz]
+FAILED tests/test_feature_path_suffixes.py::test_suffixes_accepts_matching[upper-txt]
+FAILED tests/test_feature_path_suffixes.py::test_suffixes_accepts_matching[upper-targz]
+FAILED tests/test_feature_path_suffixes.py::test_suffixes_accepts_matching[nested]
+FAILED tests/test_feature_path_suffixes.py::test_suffixes_accepts_matching[mixed-case]
+FAILED tests/test_feature_path_suffixes.py::test_suffixes_rejects_non_matching[gz]
+FAILED tests/test_feature_path_suffixes.py::test_suffixes_rejects_non_matching[csv]
+FAILED tests/test_feature_path_suffixes.py::test_suffixes_rejects_non_matching[noext]
+FAILED tests/test_feature_path_suffixes.py::test_suffixes_rejects_non_matching[txt-bak]
+FAILED tests/test_feature_path_suffixes.py::test_suffixes_rejects_non_matching[targz-old]
+FAILED tests/test_feature_path_suffixes.py::test_single_string_suffix_accepts[plain]
+FAILED tests/test_feature_path_suffixes.py::test_single_string_suffix_accepts[upper]
+FAILED tests/test_feature_path_suffixes.py::test_single_string_suffix_accepts[nested]
+FAILED tests/test_feature_path_suffixes.py::test_name_must_be_more_than_suffix[bare]
+FAILED tests/test_feature_path_suffixes.py::test_name_must_be_more_than_suffix[nested-bare]
+FAILED tests/test_feature_path_suffixes.py::test_name_must_be_more_than_suffix[deep-bare]
+FAILED tests/test_feature_path_suffixes.py::test_name_must_be_more_than_suffix[upper-bare]
+FAILED tests/test_feature_path_suffixes.py::test_name_more_than_suffix_accepted
+FAILED tests/test_feature_path_suffixes.py::test_suffix_checked_before_existence[csv]
+FAILED tests/test_feature_path_suffixes.py::test_suffix_checked_before_existence[md]
+FAILED tests/test_feature_path_suffixes.py::test_suffix_checked_before_existence[noext]
+FAILED tests/test_feature_path_suffixes.py::test_matching_suffix_missing_fails_on_existence[lower]
+FAILED tests/test_feature_path_suffixes.py::test_matching_suffix_missing_fails_on_existence[upper]
+FAILED tests/test_feature_path_suffixes.py::test_matching_suffix_missing_fails_on_existence[nested]
+FAILED tests/test_feature_path_suffixes.py::test_allow_dash_not_suffix_checked
+FAILED tests/test_feature_path_suffixes.py::test_allow_dash_with_other_suffix
+FAILED tests/test_feature_path_suffixes.py::test_invalid_suffixes_raise[empty]
+FAILED tests/test_feature_path_suffixes.py::test_invalid_suffixes_raise[nodot]
+FAILED tests/test_feature_path_suffixes.py::test_invalid_suffixes_raise[dot]
+FAILED tests/test_feature_path_suffixes.py::test_invalid_suffixes_raise[one-nodot]
+FAILED tests/test_feature_path_suffixes.py::test_invalid_suffixes_raise[one-dot]
+FAILED tests/test_feature_path_suffixes.py::test_invalid_suffixes_raise[list-empty-str]
+FAILED tests/test_feature_path_suffixes.py::test_invalid_suffixes_raise[empty-str]
+FAILED tests/test_feature_path_suffixes.py::test_valid_suffixes_construct[str]
+FAILED tests/test_feature_path_suffixes.py::test_valid_suffixes_construct[list]
+FAILED tests/test_feature_path_suffixes.py::test_valid_suffixes_construct[multi]
+FAILED tests/test_feature_path_suffixes.py::test_valid_suffixes_construct[tuple]
+FAILED tests/test_feature_path_suffixes.py::test_valid_suffixes_construct[upper]
+FAILED tests/test_feature_path_suffixes.py::test_to_info_dict_suffixes[list]
+FAILED tests/test_feature_path_suffixes.py::test_to_info_dict_suffixes[single-str]
+FAILED tests/test_feature_path_suffixes.py::test_to_info_dict_suffixes[multipart]
+FAILED tests/test_feature_path_suffixes.py::test_to_info_dict_suffixes[tuple]
+FAILED tests/test_feature_path_suffixes.py::test_to_info_dict_suffixes_only_when_set[default]
+FAILED tests/test_feature_path_suffixes.py::test_to_info_dict_suffixes_only_when_set[exists]
+FAILED tests/test_feature_path_suffixes.py::test_to_info_dict_suffixes_only_when_set[dash]
+FAILED tests/test_feature_path_suffixes.py::test_no_suffixes_means_no_restriction[txt]
+FAILED tests/test_feature_path_suffixes.py::test_no_suffixes_means_no_restriction[noext]
+FAILED tests/test_feature_path_suffixes.py::test_no_suffixes_means_no_restriction[csv]
+49 failed, 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 4.01s

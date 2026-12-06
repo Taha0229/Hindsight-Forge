@@ -1,0 +1,782 @@
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+................................x....................................... [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 25%]
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF..................................... [ 28%]
+........................................................................ [ 31%]
+........................................................................ [ 34%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+........................................................................ [ 51%]
+........................................................................ [ 54%]
+........................................................................ [ 57%]
+........................................................................ [ 60%]
+.......................................................................s [ 63%]
+ssssssssssssssssssss..................ss................................ [ 66%]
+........................................................................ [ 69%]
+........................................................................ [ 72%]
+..........................................s............................. [ 75%]
+........................................................................ [ 77%]
+........................................................................ [ 80%]
+........................................................................ [ 83%]
+........................................................................ [ 86%]
+........................................................................ [ 89%]
+........................................................................ [ 92%]
+........................................................................ [ 95%]
+........................................................................ [ 98%]
+..............................................                           [100%]
+=================================== FAILURES ===================================
+________________ test_format_filename_truncates_at_start[path] _________________
+
+filename = '/a/b/c/file.txt', max_length = 10, expected = '...ile.txt'
+
+    @pytest.mark.parametrize(
+        ("filename", "max_length", "expected"),
+        [
+            ("/a/b/c/file.txt", 10, "...ile.txt"),
+            ("abcdefghijklmnop", 8, "...lmnop"),
+            ("/home/user/documents/report.pdf", 12, "...eport.pdf"),
+            ("x" * 20 + "end", 6, "...end"),
+        ],
+        ids=["path", "plain", "long-path", "repeated"],
+    )
+    def test_format_filename_truncates_at_start(filename, max_length, expected):
+>       result = format_filename(filename, max_length=max_length)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: format_filename() got an unexpected keyword argument 'max_length'
+
+tests/test_feature_format_filename_max_length.py:17: TypeError
+________________ test_format_filename_truncates_at_start[plain] ________________
+
+filename = 'abcdefghijklmnop', max_length = 8, expected = '...lmnop'
+
+    @pytest.mark.parametrize(
+        ("filename", "max_length", "expected"),
+        [
+            ("/a/b/c/file.txt", 10, "...ile.txt"),
+            ("abcdefghijklmnop", 8, "...lmnop"),
+            ("/home/user/documents/report.pdf", 12, "...eport.pdf"),
+            ("x" * 20 + "end", 6, "...end"),
+        ],
+        ids=["path", "plain", "long-path", "repeated"],
+    )
+    def test_format_filename_truncates_at_start(filename, max_length, expected):
+>       result = format_filename(filename, max_length=max_length)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: format_filename() got an unexpected keyword argument 'max_length'
+
+tests/test_feature_format_filename_max_length.py:17: TypeError
+______________ test_format_filename_truncates_at_start[long-path] ______________
+
+filename = '/home/user/documents/report.pdf', max_length = 12
+expected = '...eport.pdf'
+
+    @pytest.mark.parametrize(
+        ("filename", "max_length", "expected"),
+        [
+            ("/a/b/c/file.txt", 10, "...ile.txt"),
+            ("abcdefghijklmnop", 8, "...lmnop"),
+            ("/home/user/documents/report.pdf", 12, "...eport.pdf"),
+            ("x" * 20 + "end", 6, "...end"),
+        ],
+        ids=["path", "plain", "long-path", "repeated"],
+    )
+    def test_format_filename_truncates_at_start(filename, max_length, expected):
+>       result = format_filename(filename, max_length=max_length)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: format_filename() got an unexpected keyword argument 'max_length'
+
+tests/test_feature_format_filename_max_length.py:17: TypeError
+______________ test_format_filename_truncates_at_start[repeated] _______________
+
+filename = 'xxxxxxxxxxxxxxxxxxxxend', max_length = 6, expected = '...end'
+
+    @pytest.mark.parametrize(
+        ("filename", "max_length", "expected"),
+        [
+            ("/a/b/c/file.txt", 10, "...ile.txt"),
+            ("abcdefghijklmnop", 8, "...lmnop"),
+            ("/home/user/documents/report.pdf", 12, "...eport.pdf"),
+            ("x" * 20 + "end", 6, "...end"),
+        ],
+        ids=["path", "plain", "long-path", "repeated"],
+    )
+    def test_format_filename_truncates_at_start(filename, max_length, expected):
+>       result = format_filename(filename, max_length=max_length)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: format_filename() got an unexpected keyword argument 'max_length'
+
+tests/test_feature_format_filename_max_length.py:17: TypeError
+_______________ test_format_filename_short_name_unchanged[equal] _______________
+
+filename = 'file.txt', max_length = 8, expected = 'file.txt'
+
+    @pytest.mark.parametrize(
+        ("filename", "max_length", "expected"),
+        [
+            ("file.txt", 8, "file.txt"),
+            ("file.txt", 50, "file.txt"),
+            ("/a/b/c", 6, "/a/b/c"),
+            ("abc", 4, "abc"),
+            ("/tmp/x.txt", 10, "/tmp/x.txt"),
+        ],
+        ids=["equal", "shorter", "equal-path", "short-min", "equal-path-2"],
+    )
+    def test_format_filename_short_name_unchanged(filename, max_length, expected):
+>       result = format_filename(filename, max_length=max_length)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: format_filename() got an unexpected keyword argument 'max_length'
+
+tests/test_feature_format_filename_max_length.py:36: TypeError
+______________ test_format_filename_short_name_unchanged[shorter] ______________
+
+filename = 'file.txt', max_length = 50, expected = 'file.txt'
+
+    @pytest.mark.parametrize(
+        ("filename", "max_length", "expected"),
+        [
+            ("file.txt", 8, "file.txt"),
+            ("file.txt", 50, "file.txt"),
+            ("/a/b/c", 6, "/a/b/c"),
+            ("abc", 4, "abc"),
+            ("/tmp/x.txt", 10, "/tmp/x.txt"),
+        ],
+        ids=["equal", "shorter", "equal-path", "short-min", "equal-path-2"],
+    )
+    def test_format_filename_short_name_unchanged(filename, max_length, expected):
+>       result = format_filename(filename, max_length=max_length)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: format_filename() got an unexpected keyword argument 'max_length'
+
+tests/test_feature_format_filename_max_length.py:36: TypeError
+____________ test_format_filename_short_name_unchanged[equal-path] _____________
+
+filename = '/a/b/c', max_length = 6, expected = '/a/b/c'
+
+    @pytest.mark.parametrize(
+        ("filename", "max_length", "expected"),
+        [
+            ("file.txt", 8, "file.txt"),
+            ("file.txt", 50, "file.txt"),
+            ("/a/b/c", 6, "/a/b/c"),
+            ("abc", 4, "abc"),
+            ("/tmp/x.txt", 10, "/tmp/x.txt"),
+        ],
+        ids=["equal", "shorter", "equal-path", "short-min", "equal-path-2"],
+    )
+    def test_format_filename_short_name_unchanged(filename, max_length, expected):
+>       result = format_filename(filename, max_length=max_length)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: format_filename() got an unexpected keyword argument 'max_length'
+
+tests/test_feature_format_filename_max_length.py:36: TypeError
+_____________ test_format_filename_short_name_unchanged[short-min] _____________
+
+filename = 'abc', max_length = 4, expected = 'abc'
+
+    @pytest.mark.parametrize(
+        ("filename", "max_length", "expected"),
+        [
+            ("file.txt", 8, "file.txt"),
+            ("file.txt", 50, "file.txt"),
+            ("/a/b/c", 6, "/a/b/c"),
+            ("abc", 4, "abc"),
+            ("/tmp/x.txt", 10, "/tmp/x.txt"),
+        ],
+        ids=["equal", "shorter", "equal-path", "short-min", "equal-path-2"],
+    )
+    def test_format_filename_short_name_unchanged(filename, max_length, expected):
+>       result = format_filename(filename, max_length=max_length)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: format_filename() got an unexpected keyword argument 'max_length'
+
+tests/test_feature_format_filename_max_length.py:36: TypeError
+___________ test_format_filename_short_name_unchanged[equal-path-2] ____________
+
+filename = '/tmp/x.txt', max_length = 10, expected = '/tmp/x.txt'
+
+    @pytest.mark.parametrize(
+        ("filename", "max_length", "expected"),
+        [
+            ("file.txt", 8, "file.txt"),
+            ("file.txt", 50, "file.txt"),
+            ("/a/b/c", 6, "/a/b/c"),
+            ("abc", 4, "abc"),
+            ("/tmp/x.txt", 10, "/tmp/x.txt"),
+        ],
+        ids=["equal", "shorter", "equal-path", "short-min", "equal-path-2"],
+    )
+    def test_format_filename_short_name_unchanged(filename, max_length, expected):
+>       result = format_filename(filename, max_length=max_length)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: format_filename() got an unexpected keyword argument 'max_length'
+
+tests/test_feature_format_filename_max_length.py:36: TypeError
+______________ test_format_filename_truncates_after_shorten[fits] ______________
+
+filename = '/very/long/directory/path/file.txt', max_length = 10
+expected = 'file.txt'
+
+    @pytest.mark.parametrize(
+        ("filename", "max_length", "expected"),
+        [
+            ("/very/long/directory/path/file.txt", 10, "file.txt"),
+            ("/a/very/long/path/to/notes.md", 8, "notes.md"),
+            ("/d/abcdefghijklmnop.txt", 8, "...p.txt"),
+            ("/some/dir/data_file_2024.csv", 12, "..._2024.csv"),
+        ],
+        ids=["fits", "fits-exact", "cut", "cut-2"],
+    )
+    def test_format_filename_truncates_after_shorten(filename, max_length, expected):
+>       result = format_filename(filename, shorten=True, max_length=max_length)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: format_filename() got an unexpected keyword argument 'max_length'
+
+tests/test_feature_format_filename_max_length.py:52: TypeError
+___________ test_format_filename_truncates_after_shorten[fits-exact] ___________
+
+filename = '/a/very/long/path/to/notes.md', max_length = 8
+expected = 'notes.md'
+
+    @pytest.mark.parametrize(
+        ("filename", "max_length", "expected"),
+        [
+            ("/very/long/directory/path/file.txt", 10, "file.txt"),
+            ("/a/very/long/path/to/notes.md", 8, "notes.md"),
+            ("/d/abcdefghijklmnop.txt", 8, "...p.txt"),
+            ("/some/dir/data_file_2024.csv", 12, "..._2024.csv"),
+        ],
+        ids=["fits", "fits-exact", "cut", "cut-2"],
+    )
+    def test_format_filename_truncates_after_shorten(filename, max_length, expected):
+>       result = format_filename(filename, shorten=True, max_length=max_length)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: format_filename() got an unexpected keyword argument 'max_length'
+
+tests/test_feature_format_filename_max_length.py:52: TypeError
+______________ test_format_filename_truncates_after_shorten[cut] _______________
+
+filename = '/d/abcdefghijklmnop.txt', max_length = 8, expected = '...p.txt'
+
+    @pytest.mark.parametrize(
+        ("filename", "max_length", "expected"),
+        [
+            ("/very/long/directory/path/file.txt", 10, "file.txt"),
+            ("/a/very/long/path/to/notes.md", 8, "notes.md"),
+            ("/d/abcdefghijklmnop.txt", 8, "...p.txt"),
+            ("/some/dir/data_file_2024.csv", 12, "..._2024.csv"),
+        ],
+        ids=["fits", "fits-exact", "cut", "cut-2"],
+    )
+    def test_format_filename_truncates_after_shorten(filename, max_length, expected):
+>       result = format_filename(filename, shorten=True, max_length=max_length)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: format_filename() got an unexpected keyword argument 'max_length'
+
+tests/test_feature_format_filename_max_length.py:52: TypeError
+_____________ test_format_filename_truncates_after_shorten[cut-2] ______________
+
+filename = '/some/dir/data_file_2024.csv', max_length = 12
+expected = '..._2024.csv'
+
+    @pytest.mark.parametrize(
+        ("filename", "max_length", "expected"),
+        [
+            ("/very/long/directory/path/file.txt", 10, "file.txt"),
+            ("/a/very/long/path/to/notes.md", 8, "notes.md"),
+            ("/d/abcdefghijklmnop.txt", 8, "...p.txt"),
+            ("/some/dir/data_file_2024.csv", 12, "..._2024.csv"),
+        ],
+        ids=["fits", "fits-exact", "cut", "cut-2"],
+    )
+    def test_format_filename_truncates_after_shorten(filename, max_length, expected):
+>       result = format_filename(filename, shorten=True, max_length=max_length)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: format_filename() got an unexpected keyword argument 'max_length'
+
+tests/test_feature_format_filename_max_length.py:52: TypeError
+__________ test_format_filename_max_length_below_four_raises[short-3] __________
+
+filename = 'file.txt', max_length = 3
+
+    @pytest.mark.parametrize(
+        "max_length",
+        [3, 2, 1, 0, -1, -10],
+        ids=["3", "2", "1", "0", "neg1", "neg10"],
+    )
+    @pytest.mark.parametrize(
+        "filename",
+        ["file.txt", "a", "/some/very/long/path/to/a/file.txt"],
+        ids=["short", "tiny", "long"],
+    )
+    def test_format_filename_max_length_below_four_raises(filename, max_length):
+        with pytest.raises(ValueError):
+>           format_filename(filename, max_length=max_length)
+E           TypeError: format_filename() got an unexpected keyword argument 'max_length'
+
+tests/test_feature_format_filename_max_length.py:69: TypeError
+__________ test_format_filename_max_length_below_four_raises[short-2] __________
+
+filename = 'file.txt', max_length = 2
+
+    @pytest.mark.parametrize(
+        "max_length",
+        [3, 2, 1, 0, -1, -10],
+        ids=["3", "2", "1", "0", "neg1", "neg10"],
+    )
+    @pytest.mark.parametrize(
+        "filename",
+        ["file.txt", "a", "/some/very/long/path/to/a/file.txt"],
+        ids=["short", "tiny", "long"],
+    )
+    def test_format_filename_max_length_below_four_raises(filename, max_length):
+        with pytest.raises(ValueError):
+>           format_filename(filename, max_length=max_length)
+E           TypeError: format_filename() got an unexpected keyword argument 'max_length'
+
+tests/test_feature_format_filename_max_length.py:69: TypeError
+__________ test_format_filename_max_length_below_four_raises[short-1] __________
+
+filename = 'file.txt', max_length = 1
+
+    @pytest.mark.parametrize(
+        "max_length",
+        [3, 2, 1, 0, -1, -10],
+        ids=["3", "2", "1", "0", "neg1", "neg10"],
+    )
+    @pytest.mark.parametrize(
+        "filename",
+        ["file.txt", "a", "/some/very/long/path/to/a/file.txt"],
+        ids=["short", "tiny", "long"],
+    )
+    def test_format_filename_max_length_below_four_raises(filename, max_length):
+        with pytest.raises(ValueError):
+>           format_filename(filename, max_length=max_length)
+E           TypeError: format_filename() got an unexpected keyword argument 'max_length'
+
+tests/test_feature_format_filename_max_length.py:69: TypeError
+__________ test_format_filename_max_length_below_four_raises[short-0] __________
+
+filename = 'file.txt', max_length = 0
+
+    @pytest.mark.parametrize(
+        "max_length",
+        [3, 2, 1, 0, -1, -10],
+        ids=["3", "2", "1", "0", "neg1", "neg10"],
+    )
+    @pytest.mark.parametrize(
+        "filename",
+        ["file.txt", "a", "/some/very/long/path/to/a/file.txt"],
+        ids=["short", "tiny", "long"],
+    )
+    def test_format_filename_max_length_below_four_raises(filename, max_length):
+        with pytest.raises(ValueError):
+>           format_filename(filename, max_length=max_length)
+E           TypeError: format_filename() got an unexpected keyword argument 'max_length'
+
+tests/test_feature_format_filename_max_length.py:69: TypeError
+________ test_format_filename_max_length_below_four_raises[short-neg1] _________
+
+filename = 'file.txt', max_length = -1
+
+    @pytest.mark.parametrize(
+        "max_length",
+        [3, 2, 1, 0, -1, -10],
+        ids=["3", "2", "1", "0", "neg1", "neg10"],
+    )
+    @pytest.mark.parametrize(
+        "filename",
+        ["file.txt", "a", "/some/very/long/path/to/a/file.txt"],
+        ids=["short", "tiny", "long"],
+    )
+    def test_format_filename_max_length_below_four_raises(filename, max_length):
+        with pytest.raises(ValueError):
+>           format_filename(filename, max_length=max_length)
+E           TypeError: format_filename() got an unexpected keyword argument 'max_length'
+
+tests/test_feature_format_filename_max_length.py:69: TypeError
+________ test_format_filename_max_length_below_four_raises[short-neg10] ________
+
+filename = 'file.txt', max_length = -10
+
+    @pytest.mark.parametrize(
+        "max_length",
+        [3, 2, 1, 0, -1, -10],
+        ids=["3", "2", "1", "0", "neg1", "neg10"],
+    )
+    @pytest.mark.parametrize(
+        "filename",
+        ["file.txt", "a", "/some/very/long/path/to/a/file.txt"],
+        ids=["short", "tiny", "long"],
+    )
+    def test_format_filename_max_length_below_four_raises(filename, max_length):
+        with pytest.raises(ValueError):
+>           format_filename(filename, max_length=max_length)
+E           TypeError: format_filename() got an unexpected keyword argument 'max_length'
+
+tests/test_feature_format_filename_max_length.py:69: TypeError
+__________ test_format_filename_max_length_below_four_raises[tiny-3] ___________
+
+filename = 'a', max_length = 3
+
+    @pytest.mark.parametrize(
+        "max_length",
+        [3, 2, 1, 0, -1, -10],
+        ids=["3", "2", "1", "0", "neg1", "neg10"],
+    )
+    @pytest.mark.parametrize(
+        "filename",
+        ["file.txt", "a", "/some/very/long/path/to/a/file.txt"],
+        ids=["short", "tiny", "long"],
+    )
+    def test_format_filename_max_length_below_four_raises(filename, max_length):
+        with pytest.raises(ValueError):
+>           format_filename(filename, max_length=max_length)
+E           TypeError: format_filename() got an unexpected keyword argument 'max_length'
+
+tests/test_feature_format_filename_max_length.py:69: TypeError
+__________ test_format_filename_max_length_below_four_raises[tiny-2] ___________
+
+filename = 'a', max_length = 2
+
+    @pytest.mark.parametrize(
+        "max_length",
+        [3, 2, 1, 0, -1, -10],
+        ids=["3", "2", "1", "0", "neg1", "neg10"],
+    )
+    @pytest.mark.parametrize(
+        "filename",
+        ["file.txt", "a", "/some/very/long/path/to/a/file.txt"],
+        ids=["short", "tiny", "long"],
+    )
+    def test_format_filename_max_length_below_four_raises(filename, max_length):
+        with pytest.raises(ValueError):
+>           format_filename(filename, max_length=max_length)
+E           TypeError: format_filename() got an unexpected keyword argument 'max_length'
+
+tests/test_feature_format_filename_max_length.py:69: TypeError
+__________ test_format_filename_max_length_below_four_raises[tiny-1] ___________
+
+filename = 'a', max_length = 1
+
+    @pytest.mark.parametrize(
+        "max_length",
+        [3, 2, 1, 0, -1, -10],
+        ids=["3", "2", "1", "0", "neg1", "neg10"],
+    )
+    @pytest.mark.parametrize(
+        "filename",
+        ["file.txt", "a", "/some/very/long/path/to/a/file.txt"],
+        ids=["short", "tiny", "long"],
+    )
+    def test_format_filename_max_length_below_four_raises(filename, max_length):
+        with pytest.raises(ValueError):
+>           format_filename(filename, max_length=max_length)
+E           TypeError: format_filename() got an unexpected keyword argument 'max_length'
+
+tests/test_feature_format_filename_max_length.py:69: TypeError
+__________ test_format_filename_max_length_below_four_raises[tiny-0] ___________
+
+filename = 'a', max_length = 0
+
+    @pytest.mark.parametrize(
+        "max_length",
+        [3, 2, 1, 0, -1, -10],
+        ids=["3", "2", "1", "0", "neg1", "neg10"],
+    )
+    @pytest.mark.parametrize(
+        "filename",
+        ["file.txt", "a", "/some/very/long/path/to/a/file.txt"],
+        ids=["short", "tiny", "long"],
+    )
+    def test_format_filename_max_length_below_four_raises(filename, max_length):
+        with pytest.raises(ValueError):
+>           format_filename(filename, max_length=max_length)
+E           TypeError: format_filename() got an unexpected keyword argument 'max_length'
+
+tests/test_feature_format_filename_max_length.py:69: TypeError
+_________ test_format_filename_max_length_below_four_raises[tiny-neg1] _________
+
+filename = 'a', max_length = -1
+
+    @pytest.mark.parametrize(
+        "max_length",
+        [3, 2, 1, 0, -1, -10],
+        ids=["3", "2", "1", "0", "neg1", "neg10"],
+    )
+    @pytest.mark.parametrize(
+        "filename",
+        ["file.txt", "a", "/some/very/long/path/to/a/file.txt"],
+        ids=["short", "tiny", "long"],
+    )
+    def test_format_filename_max_length_below_four_raises(filename, max_length):
+        with pytest.raises(ValueError):
+>           format_filename(filename, max_length=max_length)
+E           TypeError: format_filename() got an unexpected keyword argument 'max_length'
+
+tests/test_feature_format_filename_max_length.py:69: TypeError
+________ test_format_filename_max_length_below_four_raises[tiny-neg10] _________
+
+filename = 'a', max_length = -10
+
+    @pytest.mark.parametrize(
+        "max_length",
+        [3, 2, 1, 0, -1, -10],
+        ids=["3", "2", "1", "0", "neg1", "neg10"],
+    )
+    @pytest.mark.parametrize(
+        "filename",
+        ["file.txt", "a", "/some/very/long/path/to/a/file.txt"],
+        ids=["short", "tiny", "long"],
+    )
+    def test_format_filename_max_length_below_four_raises(filename, max_length):
+        with pytest.raises(ValueError):
+>           format_filename(filename, max_length=max_length)
+E           TypeError: format_filename() got an unexpected keyword argument 'max_length'
+
+tests/test_feature_format_filename_max_length.py:69: TypeError
+__________ test_format_filename_max_length_below_four_raises[long-3] ___________
+
+filename = '/some/very/long/path/to/a/file.txt', max_length = 3
+
+    @pytest.mark.parametrize(
+        "max_length",
+        [3, 2, 1, 0, -1, -10],
+        ids=["3", "2", "1", "0", "neg1", "neg10"],
+    )
+    @pytest.mark.parametrize(
+        "filename",
+        ["file.txt", "a", "/some/very/long/path/to/a/file.txt"],
+        ids=["short", "tiny", "long"],
+    )
+    def test_format_filename_max_length_below_four_raises(filename, max_length):
+        with pytest.raises(ValueError):
+>           format_filename(filename, max_length=max_length)
+E           TypeError: format_filename() got an unexpected keyword argument 'max_length'
+
+tests/test_feature_format_filename_max_length.py:69: TypeError
+__________ test_format_filename_max_length_below_four_raises[long-2] ___________
+
+filename = '/some/very/long/path/to/a/file.txt', max_length = 2
+
+    @pytest.mark.parametrize(
+        "max_length",
+        [3, 2, 1, 0, -1, -10],
+        ids=["3", "2", "1", "0", "neg1", "neg10"],
+    )
+    @pytest.mark.parametrize(
+        "filename",
+        ["file.txt", "a", "/some/very/long/path/to/a/file.txt"],
+        ids=["short", "tiny", "long"],
+    )
+    def test_format_filename_max_length_below_four_raises(filename, max_length):
+        with pytest.raises(ValueError):
+>           format_filename(filename, max_length=max_length)
+E           TypeError: format_filename() got an unexpected keyword argument 'max_length'
+
+tests/test_feature_format_filename_max_length.py:69: TypeError
+__________ test_format_filename_max_length_below_four_raises[long-1] ___________
+
+filename = '/some/very/long/path/to/a/file.txt', max_length = 1
+
+    @pytest.mark.parametrize(
+        "max_length",
+        [3, 2, 1, 0, -1, -10],
+        ids=["3", "2", "1", "0", "neg1", "neg10"],
+    )
+    @pytest.mark.parametrize(
+        "filename",
+        ["file.txt", "a", "/some/very/long/path/to/a/file.txt"],
+        ids=["short", "tiny", "long"],
+    )
+    def test_format_filename_max_length_below_four_raises(filename, max_length):
+        with pytest.raises(ValueError):
+>           format_filename(filename, max_length=max_length)
+E           TypeError: format_filename() got an unexpected keyword argument 'max_length'
+
+tests/test_feature_format_filename_max_length.py:69: TypeError
+__________ test_format_filename_max_length_below_four_raises[long-0] ___________
+
+filename = '/some/very/long/path/to/a/file.txt', max_length = 0
+
+    @pytest.mark.parametrize(
+        "max_length",
+        [3, 2, 1, 0, -1, -10],
+        ids=["3", "2", "1", "0", "neg1", "neg10"],
+    )
+    @pytest.mark.parametrize(
+        "filename",
+        ["file.txt", "a", "/some/very/long/path/to/a/file.txt"],
+        ids=["short", "tiny", "long"],
+    )
+    def test_format_filename_max_length_below_four_raises(filename, max_length):
+        with pytest.raises(ValueError):
+>           format_filename(filename, max_length=max_length)
+E           TypeError: format_filename() got an unexpected keyword argument 'max_length'
+
+tests/test_feature_format_filename_max_length.py:69: TypeError
+_________ test_format_filename_max_length_below_four_raises[long-neg1] _________
+
+filename = '/some/very/long/path/to/a/file.txt', max_length = -1
+
+    @pytest.mark.parametrize(
+        "max_length",
+        [3, 2, 1, 0, -1, -10],
+        ids=["3", "2", "1", "0", "neg1", "neg10"],
+    )
+    @pytest.mark.parametrize(
+        "filename",
+        ["file.txt", "a", "/some/very/long/path/to/a/file.txt"],
+        ids=["short", "tiny", "long"],
+    )
+    def test_format_filename_max_length_below_four_raises(filename, max_length):
+        with pytest.raises(ValueError):
+>           format_filename(filename, max_length=max_length)
+E           TypeError: format_filename() got an unexpected keyword argument 'max_length'
+
+tests/test_feature_format_filename_max_length.py:69: TypeError
+________ test_format_filename_max_length_below_four_raises[long-neg10] _________
+
+filename = '/some/very/long/path/to/a/file.txt', max_length = -10
+
+    @pytest.mark.parametrize(
+        "max_length",
+        [3, 2, 1, 0, -1, -10],
+        ids=["3", "2", "1", "0", "neg1", "neg10"],
+    )
+    @pytest.mark.parametrize(
+        "filename",
+        ["file.txt", "a", "/some/very/long/path/to/a/file.txt"],
+        ids=["short", "tiny", "long"],
+    )
+    def test_format_filename_max_length_below_four_raises(filename, max_length):
+        with pytest.raises(ValueError):
+>           format_filename(filename, max_length=max_length)
+E           TypeError: format_filename() got an unexpected keyword argument 'max_length'
+
+tests/test_feature_format_filename_max_length.py:69: TypeError
+_____________ test_format_filename_max_length_four_accepted[file] ______________
+
+filename = 'file.txt', expected = '...t'
+
+    @pytest.mark.parametrize(
+        ("filename", "expected"),
+        [
+            ("file.txt", "...t"),
+            ("abcdefg", "...g"),
+            ("/a/b/c/d.py", "...y"),
+            ("abc", "abc"),
+        ],
+        ids=["file", "letters", "path", "short"],
+    )
+    def test_format_filename_max_length_four_accepted(filename, expected):
+>       result = format_filename(filename, max_length=4)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: format_filename() got an unexpected keyword argument 'max_length'
+
+tests/test_feature_format_filename_max_length.py:83: TypeError
+____________ test_format_filename_max_length_four_accepted[letters] ____________
+
+filename = 'abcdefg', expected = '...g'
+
+    @pytest.mark.parametrize(
+        ("filename", "expected"),
+        [
+            ("file.txt", "...t"),
+            ("abcdefg", "...g"),
+            ("/a/b/c/d.py", "...y"),
+            ("abc", "abc"),
+        ],
+        ids=["file", "letters", "path", "short"],
+    )
+    def test_format_filename_max_length_four_accepted(filename, expected):
+>       result = format_filename(filename, max_length=4)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: format_filename() got an unexpected keyword argument 'max_length'
+
+tests/test_feature_format_filename_max_length.py:83: TypeError
+_____________ test_format_filename_max_length_four_accepted[path] ______________
+
+filename = '/a/b/c/d.py', expected = '...y'
+
+    @pytest.mark.parametrize(
+        ("filename", "expected"),
+        [
+            ("file.txt", "...t"),
+            ("abcdefg", "...g"),
+            ("/a/b/c/d.py", "...y"),
+            ("abc", "abc"),
+        ],
+        ids=["file", "letters", "path", "short"],
+    )
+    def test_format_filename_max_length_four_accepted(filename, expected):
+>       result = format_filename(filename, max_length=4)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: format_filename() got an unexpected keyword argument 'max_length'
+
+tests/test_feature_format_filename_max_length.py:83: TypeError
+_____________ test_format_filename_max_length_four_accepted[short] _____________
+
+filename = 'abc', expected = 'abc'
+
+    @pytest.mark.parametrize(
+        ("filename", "expected"),
+        [
+            ("file.txt", "...t"),
+            ("abcdefg", "...g"),
+            ("/a/b/c/d.py", "...y"),
+            ("abc", "abc"),
+        ],
+        ids=["file", "letters", "path", "short"],
+    )
+    def test_format_filename_max_length_four_accepted(filename, expected):
+>       result = format_filename(filename, max_length=4)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: format_filename() got an unexpected keyword argument 'max_length'
+
+tests/test_feature_format_filename_max_length.py:83: TypeError
+=========================== short test summary info ============================
+FAILED tests/test_feature_format_filename_max_length.py::test_format_filename_truncates_at_start[path]
+FAILED tests/test_feature_format_filename_max_length.py::test_format_filename_truncates_at_start[plain]
+FAILED tests/test_feature_format_filename_max_length.py::test_format_filename_truncates_at_start[long-path]
+FAILED tests/test_feature_format_filename_max_length.py::test_format_filename_truncates_at_start[repeated]
+FAILED tests/test_feature_format_filename_max_length.py::test_format_filename_short_name_unchanged[equal]
+FAILED tests/test_feature_format_filename_max_length.py::test_format_filename_short_name_unchanged[shorter]
+FAILED tests/test_feature_format_filename_max_length.py::test_format_filename_short_name_unchanged[equal-path]
+FAILED tests/test_feature_format_filename_max_length.py::test_format_filename_short_name_unchanged[short-min]
+FAILED tests/test_feature_format_filename_max_length.py::test_format_filename_short_name_unchanged[equal-path-2]
+FAILED tests/test_feature_format_filename_max_length.py::test_format_filename_truncates_after_shorten[fits]
+FAILED tests/test_feature_format_filename_max_length.py::test_format_filename_truncates_after_shorten[fits-exact]
+FAILED tests/test_feature_format_filename_max_length.py::test_format_filename_truncates_after_shorten[cut]
+FAILED tests/test_feature_format_filename_max_length.py::test_format_filename_truncates_after_shorten[cut-2]
+FAILED tests/test_feature_format_filename_max_length.py::test_format_filename_max_length_below_four_raises[short-3]
+FAILED tests/test_feature_format_filename_max_length.py::test_format_filename_max_length_below_four_raises[short-2]
+FAILED tests/test_feature_format_filename_max_length.py::test_format_filename_max_length_below_four_raises[short-1]
+FAILED tests/test_feature_format_filename_max_length.py::test_format_filename_max_length_below_four_raises[short-0]
+FAILED tests/test_feature_format_filename_max_length.py::test_format_filename_max_length_below_four_raises[short-neg1]
+FAILED tests/test_feature_format_filename_max_length.py::test_format_filename_max_length_below_four_raises[short-neg10]
+FAILED tests/test_feature_format_filename_max_length.py::test_format_filename_max_length_below_four_raises[tiny-3]
+FAILED tests/test_feature_format_filename_max_length.py::test_format_filename_max_length_below_four_raises[tiny-2]
+FAILED tests/test_feature_format_filename_max_length.py::test_format_filename_max_length_below_four_raises[tiny-1]
+FAILED tests/test_feature_format_filename_max_length.py::test_format_filename_max_length_below_four_raises[tiny-0]
+FAILED tests/test_feature_format_filename_max_length.py::test_format_filename_max_length_below_four_raises[tiny-neg1]
+FAILED tests/test_feature_format_filename_max_length.py::test_format_filename_max_length_below_four_raises[tiny-neg10]
+FAILED tests/test_feature_format_filename_max_length.py::test_format_filename_max_length_below_four_raises[long-3]
+FAILED tests/test_feature_format_filename_max_length.py::test_format_filename_max_length_below_four_raises[long-2]
+FAILED tests/test_feature_format_filename_max_length.py::test_format_filename_max_length_below_four_raises[long-1]
+FAILED tests/test_feature_format_filename_max_length.py::test_format_filename_max_length_below_four_raises[long-0]
+FAILED tests/test_feature_format_filename_max_length.py::test_format_filename_max_length_below_four_raises[long-neg1]
+FAILED tests/test_feature_format_filename_max_length.py::test_format_filename_max_length_below_four_raises[long-neg10]
+FAILED tests/test_feature_format_filename_max_length.py::test_format_filename_max_length_four_accepted[file]
+FAILED tests/test_feature_format_filename_max_length.py::test_format_filename_max_length_four_accepted[letters]
+FAILED tests/test_feature_format_filename_max_length.py::test_format_filename_max_length_four_accepted[path]
+FAILED tests/test_feature_format_filename_max_length.py::test_format_filename_max_length_four_accepted[short]
+35 failed, 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 4.07s

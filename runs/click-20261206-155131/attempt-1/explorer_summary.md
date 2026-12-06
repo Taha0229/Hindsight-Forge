@@ -1,0 +1,4 @@
+FEATURE: `click.utils.format_filename` now takes an optional `max_length` that truncates long names for display.
+INTERFACE: `format_filename(filename, shorten=False, max_length=None)`. For example, `format_filename("/a/b/c/file.txt", max_length=10)` returns `"...ile.txt"`.
+FILES: src/click/utils.py
+SUMMARY: With `max_length` set, a formatted name longer than that is cut at the start. The last `max_length - 3` characters are kept and prefixed with `...`, so the result is never longer than `max_length`. Truncation happens after `shorten` and after bytes and surrogates are decoded, so the length counts the characters actually displayed. A `max_length` below 4 raises `ValueError`, because the result would be only `...`. The default `None` leaves behaviour unchanged. A scratch test of these cases passed, and so did the full suite. I deleted none of the scratch file, so `tests/test_scratch_ff.py` is still there and will be discarded.

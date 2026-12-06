@@ -1,0 +1,655 @@
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+................................x....................................... [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 25%]
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF................................... [ 28%]
+........................................................................ [ 31%]
+........................................................................ [ 34%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+........................................................................ [ 51%]
+........................................................................ [ 54%]
+........................................................................ [ 57%]
+........................................................................ [ 60%]
+........................................................................ [ 63%]
+.sssssssssssssssssssss..................ss.............................. [ 66%]
+........................................................................ [ 69%]
+........................................................................ [ 72%]
+............................................s........................... [ 75%]
+........................................................................ [ 77%]
+........................................................................ [ 80%]
+........................................................................ [ 83%]
+........................................................................ [ 86%]
+........................................................................ [ 89%]
+........................................................................ [ 92%]
+........................................................................ [ 95%]
+........................................................................ [ 98%]
+................................................                         [100%]
+=================================== FAILURES ===================================
+________________ test_multiple_of_accepts_multiples[four-eight] ________________
+
+runner = <click.testing.CliRunner object at 0x732562d5ab70>, multiple_of = 4
+value = 8
+
+    @pytest.mark.parametrize(
+        ("multiple_of", "value"),
+        [(4, 8), (4, 0), (3, 9), (5, 25), (7, -14)],
+        ids=["four-eight", "four-zero", "three-nine", "five-twentyfive", "seven-negative"],
+    )
+    def test_multiple_of_accepts_multiples(runner, multiple_of, value):
+        @click.command()
+>       @click.option("--n", type=click.IntRange(multiple_of=multiple_of))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _NumberRangeBase.__init__() got an unexpected keyword argument 'multiple_of'
+
+tests/test_feature_intrange_multiple_of.py:12: TypeError
+________________ test_multiple_of_accepts_multiples[four-zero] _________________
+
+runner = <click.testing.CliRunner object at 0x73255c44cc50>, multiple_of = 4
+value = 0
+
+    @pytest.mark.parametrize(
+        ("multiple_of", "value"),
+        [(4, 8), (4, 0), (3, 9), (5, 25), (7, -14)],
+        ids=["four-eight", "four-zero", "three-nine", "five-twentyfive", "seven-negative"],
+    )
+    def test_multiple_of_accepts_multiples(runner, multiple_of, value):
+        @click.command()
+>       @click.option("--n", type=click.IntRange(multiple_of=multiple_of))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _NumberRangeBase.__init__() got an unexpected keyword argument 'multiple_of'
+
+tests/test_feature_intrange_multiple_of.py:12: TypeError
+________________ test_multiple_of_accepts_multiples[three-nine] ________________
+
+runner = <click.testing.CliRunner object at 0x73255c4504a0>, multiple_of = 3
+value = 9
+
+    @pytest.mark.parametrize(
+        ("multiple_of", "value"),
+        [(4, 8), (4, 0), (3, 9), (5, 25), (7, -14)],
+        ids=["four-eight", "four-zero", "three-nine", "five-twentyfive", "seven-negative"],
+    )
+    def test_multiple_of_accepts_multiples(runner, multiple_of, value):
+        @click.command()
+>       @click.option("--n", type=click.IntRange(multiple_of=multiple_of))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _NumberRangeBase.__init__() got an unexpected keyword argument 'multiple_of'
+
+tests/test_feature_intrange_multiple_of.py:12: TypeError
+_____________ test_multiple_of_accepts_multiples[five-twentyfive] ______________
+
+runner = <click.testing.CliRunner object at 0x73255c451760>, multiple_of = 5
+value = 25
+
+    @pytest.mark.parametrize(
+        ("multiple_of", "value"),
+        [(4, 8), (4, 0), (3, 9), (5, 25), (7, -14)],
+        ids=["four-eight", "four-zero", "three-nine", "five-twentyfive", "seven-negative"],
+    )
+    def test_multiple_of_accepts_multiples(runner, multiple_of, value):
+        @click.command()
+>       @click.option("--n", type=click.IntRange(multiple_of=multiple_of))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _NumberRangeBase.__init__() got an unexpected keyword argument 'multiple_of'
+
+tests/test_feature_intrange_multiple_of.py:12: TypeError
+______________ test_multiple_of_accepts_multiples[seven-negative] ______________
+
+runner = <click.testing.CliRunner object at 0x73255c451e50>, multiple_of = 7
+value = -14
+
+    @pytest.mark.parametrize(
+        ("multiple_of", "value"),
+        [(4, 8), (4, 0), (3, 9), (5, 25), (7, -14)],
+        ids=["four-eight", "four-zero", "three-nine", "five-twentyfive", "seven-negative"],
+    )
+    def test_multiple_of_accepts_multiples(runner, multiple_of, value):
+        @click.command()
+>       @click.option("--n", type=click.IntRange(multiple_of=multiple_of))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _NumberRangeBase.__init__() got an unexpected keyword argument 'multiple_of'
+
+tests/test_feature_intrange_multiple_of.py:12: TypeError
+_______________ test_multiple_of_rejects_non_multiples[four-six] _______________
+
+runner = <click.testing.CliRunner object at 0x73255c452e10>, multiple_of = 4
+value = 6
+
+    @pytest.mark.parametrize(
+        ("multiple_of", "value"),
+        [(4, 6), (4, 1), (3, 10), (5, 26), (7, -3)],
+        ids=["four-six", "four-one", "three-ten", "five-twentysix", "seven-negative"],
+    )
+    def test_multiple_of_rejects_non_multiples(runner, multiple_of, value):
+        @click.command()
+>       @click.option("--n", type=click.IntRange(multiple_of=multiple_of))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _NumberRangeBase.__init__() got an unexpected keyword argument 'multiple_of'
+
+tests/test_feature_intrange_multiple_of.py:29: TypeError
+_______________ test_multiple_of_rejects_non_multiples[four-one] _______________
+
+runner = <click.testing.CliRunner object at 0x73255c453c50>, multiple_of = 4
+value = 1
+
+    @pytest.mark.parametrize(
+        ("multiple_of", "value"),
+        [(4, 6), (4, 1), (3, 10), (5, 26), (7, -3)],
+        ids=["four-six", "four-one", "three-ten", "five-twentysix", "seven-negative"],
+    )
+    def test_multiple_of_rejects_non_multiples(runner, multiple_of, value):
+        @click.command()
+>       @click.option("--n", type=click.IntRange(multiple_of=multiple_of))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _NumberRangeBase.__init__() got an unexpected keyword argument 'multiple_of'
+
+tests/test_feature_intrange_multiple_of.py:29: TypeError
+______________ test_multiple_of_rejects_non_multiples[three-ten] _______________
+
+runner = <click.testing.CliRunner object at 0x73255c451190>, multiple_of = 3
+value = 10
+
+    @pytest.mark.parametrize(
+        ("multiple_of", "value"),
+        [(4, 6), (4, 1), (3, 10), (5, 26), (7, -3)],
+        ids=["four-six", "four-one", "three-ten", "five-twentysix", "seven-negative"],
+    )
+    def test_multiple_of_rejects_non_multiples(runner, multiple_of, value):
+        @click.command()
+>       @click.option("--n", type=click.IntRange(multiple_of=multiple_of))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _NumberRangeBase.__init__() got an unexpected keyword argument 'multiple_of'
+
+tests/test_feature_intrange_multiple_of.py:29: TypeError
+____________ test_multiple_of_rejects_non_multiples[five-twentysix] ____________
+
+runner = <click.testing.CliRunner object at 0x73255c452540>, multiple_of = 5
+value = 26
+
+    @pytest.mark.parametrize(
+        ("multiple_of", "value"),
+        [(4, 6), (4, 1), (3, 10), (5, 26), (7, -3)],
+        ids=["four-six", "four-one", "three-ten", "five-twentysix", "seven-negative"],
+    )
+    def test_multiple_of_rejects_non_multiples(runner, multiple_of, value):
+        @click.command()
+>       @click.option("--n", type=click.IntRange(multiple_of=multiple_of))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _NumberRangeBase.__init__() got an unexpected keyword argument 'multiple_of'
+
+tests/test_feature_intrange_multiple_of.py:29: TypeError
+____________ test_multiple_of_rejects_non_multiples[seven-negative] ____________
+
+runner = <click.testing.CliRunner object at 0x73255c0b4320>, multiple_of = 7
+value = -3
+
+    @pytest.mark.parametrize(
+        ("multiple_of", "value"),
+        [(4, 6), (4, 1), (3, 10), (5, 26), (7, -3)],
+        ids=["four-six", "four-one", "three-ten", "five-twentysix", "seven-negative"],
+    )
+    def test_multiple_of_rejects_non_multiples(runner, multiple_of, value):
+        @click.command()
+>       @click.option("--n", type=click.IntRange(multiple_of=multiple_of))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _NumberRangeBase.__init__() got an unexpected keyword argument 'multiple_of'
+
+tests/test_feature_intrange_multiple_of.py:29: TypeError
+_______________ test_multiple_of_clamp_rejects_non_multiples[13] _______________
+
+runner = <click.testing.CliRunner object at 0x73255c0b5e50>, value = 13
+
+    @pytest.mark.parametrize(
+        "value",
+        [13, 11, 15, 21, -3],
+        ids=["13", "11", "15", "21", "negative"],
+    )
+    def test_multiple_of_clamp_rejects_non_multiples(runner, value):
+        @click.command()
+>       @click.option("--n", type=click.IntRange(0, 10, clamp=True, multiple_of=4))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _NumberRangeBase.__init__() got an unexpected keyword argument 'multiple_of'
+
+tests/test_feature_intrange_multiple_of.py:45: TypeError
+_______________ test_multiple_of_clamp_rejects_non_multiples[11] _______________
+
+runner = <click.testing.CliRunner object at 0x73255c0b62a0>, value = 11
+
+    @pytest.mark.parametrize(
+        "value",
+        [13, 11, 15, 21, -3],
+        ids=["13", "11", "15", "21", "negative"],
+    )
+    def test_multiple_of_clamp_rejects_non_multiples(runner, value):
+        @click.command()
+>       @click.option("--n", type=click.IntRange(0, 10, clamp=True, multiple_of=4))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _NumberRangeBase.__init__() got an unexpected keyword argument 'multiple_of'
+
+tests/test_feature_intrange_multiple_of.py:45: TypeError
+_______________ test_multiple_of_clamp_rejects_non_multiples[15] _______________
+
+runner = <click.testing.CliRunner object at 0x73255c452fc0>, value = 15
+
+    @pytest.mark.parametrize(
+        "value",
+        [13, 11, 15, 21, -3],
+        ids=["13", "11", "15", "21", "negative"],
+    )
+    def test_multiple_of_clamp_rejects_non_multiples(runner, value):
+        @click.command()
+>       @click.option("--n", type=click.IntRange(0, 10, clamp=True, multiple_of=4))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _NumberRangeBase.__init__() got an unexpected keyword argument 'multiple_of'
+
+tests/test_feature_intrange_multiple_of.py:45: TypeError
+_______________ test_multiple_of_clamp_rejects_non_multiples[21] _______________
+
+runner = <click.testing.CliRunner object at 0x73255c451760>, value = 21
+
+    @pytest.mark.parametrize(
+        "value",
+        [13, 11, 15, 21, -3],
+        ids=["13", "11", "15", "21", "negative"],
+    )
+    def test_multiple_of_clamp_rejects_non_multiples(runner, value):
+        @click.command()
+>       @click.option("--n", type=click.IntRange(0, 10, clamp=True, multiple_of=4))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _NumberRangeBase.__init__() got an unexpected keyword argument 'multiple_of'
+
+tests/test_feature_intrange_multiple_of.py:45: TypeError
+____________ test_multiple_of_clamp_rejects_non_multiples[negative] ____________
+
+runner = <click.testing.CliRunner object at 0x73255c4525d0>, value = -3
+
+    @pytest.mark.parametrize(
+        "value",
+        [13, 11, 15, 21, -3],
+        ids=["13", "11", "15", "21", "negative"],
+    )
+    def test_multiple_of_clamp_rejects_non_multiples(runner, value):
+        @click.command()
+>       @click.option("--n", type=click.IntRange(0, 10, clamp=True, multiple_of=4))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _NumberRangeBase.__init__() got an unexpected keyword argument 'multiple_of'
+
+tests/test_feature_intrange_multiple_of.py:45: TypeError
+____________ test_multiple_of_clamp_clamps_multiples_above_max[12] _____________
+
+runner = <click.testing.CliRunner object at 0x73255c451700>, value = 12
+
+    @pytest.mark.parametrize(
+        "value",
+        [12, 16, 40, 100],
+        ids=["12", "16", "40", "100"],
+    )
+    def test_multiple_of_clamp_clamps_multiples_above_max(runner, value):
+        @click.command()
+>       @click.option("--n", type=click.IntRange(0, 10, clamp=True, multiple_of=4))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _NumberRangeBase.__init__() got an unexpected keyword argument 'multiple_of'
+
+tests/test_feature_intrange_multiple_of.py:61: TypeError
+____________ test_multiple_of_clamp_clamps_multiples_above_max[16] _____________
+
+runner = <click.testing.CliRunner object at 0x73255c451a90>, value = 16
+
+    @pytest.mark.parametrize(
+        "value",
+        [12, 16, 40, 100],
+        ids=["12", "16", "40", "100"],
+    )
+    def test_multiple_of_clamp_clamps_multiples_above_max(runner, value):
+        @click.command()
+>       @click.option("--n", type=click.IntRange(0, 10, clamp=True, multiple_of=4))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _NumberRangeBase.__init__() got an unexpected keyword argument 'multiple_of'
+
+tests/test_feature_intrange_multiple_of.py:61: TypeError
+____________ test_multiple_of_clamp_clamps_multiples_above_max[40] _____________
+
+runner = <click.testing.CliRunner object at 0x73255c44cf50>, value = 40
+
+    @pytest.mark.parametrize(
+        "value",
+        [12, 16, 40, 100],
+        ids=["12", "16", "40", "100"],
+    )
+    def test_multiple_of_clamp_clamps_multiples_above_max(runner, value):
+        @click.command()
+>       @click.option("--n", type=click.IntRange(0, 10, clamp=True, multiple_of=4))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _NumberRangeBase.__init__() got an unexpected keyword argument 'multiple_of'
+
+tests/test_feature_intrange_multiple_of.py:61: TypeError
+____________ test_multiple_of_clamp_clamps_multiples_above_max[100] ____________
+
+runner = <click.testing.CliRunner object at 0x732561b0d4f0>, value = 100
+
+    @pytest.mark.parametrize(
+        "value",
+        [12, 16, 40, 100],
+        ids=["12", "16", "40", "100"],
+    )
+    def test_multiple_of_clamp_clamps_multiples_above_max(runner, value):
+        @click.command()
+>       @click.option("--n", type=click.IntRange(0, 10, clamp=True, multiple_of=4))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _NumberRangeBase.__init__() got an unexpected keyword argument 'multiple_of'
+
+tests/test_feature_intrange_multiple_of.py:61: TypeError
+________________ test_multiple_of_invalid_argument_raises[zero] ________________
+
+value = 0
+
+    @pytest.mark.parametrize(
+        "value",
+        [0, -3, True, 2.5, -1, 1.0],
+        ids=["zero", "negative", "bool", "float", "minus-one", "float-one"],
+    )
+    def test_multiple_of_invalid_argument_raises(value):
+        with pytest.raises(ValueError):
+>           click.IntRange(multiple_of=value)
+E           TypeError: _NumberRangeBase.__init__() got an unexpected keyword argument 'multiple_of'
+
+tests/test_feature_intrange_multiple_of.py:77: TypeError
+______________ test_multiple_of_invalid_argument_raises[negative] ______________
+
+value = -3
+
+    @pytest.mark.parametrize(
+        "value",
+        [0, -3, True, 2.5, -1, 1.0],
+        ids=["zero", "negative", "bool", "float", "minus-one", "float-one"],
+    )
+    def test_multiple_of_invalid_argument_raises(value):
+        with pytest.raises(ValueError):
+>           click.IntRange(multiple_of=value)
+E           TypeError: _NumberRangeBase.__init__() got an unexpected keyword argument 'multiple_of'
+
+tests/test_feature_intrange_multiple_of.py:77: TypeError
+________________ test_multiple_of_invalid_argument_raises[bool] ________________
+
+value = True
+
+    @pytest.mark.parametrize(
+        "value",
+        [0, -3, True, 2.5, -1, 1.0],
+        ids=["zero", "negative", "bool", "float", "minus-one", "float-one"],
+    )
+    def test_multiple_of_invalid_argument_raises(value):
+        with pytest.raises(ValueError):
+>           click.IntRange(multiple_of=value)
+E           TypeError: _NumberRangeBase.__init__() got an unexpected keyword argument 'multiple_of'
+
+tests/test_feature_intrange_multiple_of.py:77: TypeError
+_______________ test_multiple_of_invalid_argument_raises[float] ________________
+
+value = 2.5
+
+    @pytest.mark.parametrize(
+        "value",
+        [0, -3, True, 2.5, -1, 1.0],
+        ids=["zero", "negative", "bool", "float", "minus-one", "float-one"],
+    )
+    def test_multiple_of_invalid_argument_raises(value):
+        with pytest.raises(ValueError):
+>           click.IntRange(multiple_of=value)
+E           TypeError: _NumberRangeBase.__init__() got an unexpected keyword argument 'multiple_of'
+
+tests/test_feature_intrange_multiple_of.py:77: TypeError
+_____________ test_multiple_of_invalid_argument_raises[minus-one] ______________
+
+value = -1
+
+    @pytest.mark.parametrize(
+        "value",
+        [0, -3, True, 2.5, -1, 1.0],
+        ids=["zero", "negative", "bool", "float", "minus-one", "float-one"],
+    )
+    def test_multiple_of_invalid_argument_raises(value):
+        with pytest.raises(ValueError):
+>           click.IntRange(multiple_of=value)
+E           TypeError: _NumberRangeBase.__init__() got an unexpected keyword argument 'multiple_of'
+
+tests/test_feature_intrange_multiple_of.py:77: TypeError
+_____________ test_multiple_of_invalid_argument_raises[float-one] ______________
+
+value = 1.0
+
+    @pytest.mark.parametrize(
+        "value",
+        [0, -3, True, 2.5, -1, 1.0],
+        ids=["zero", "negative", "bool", "float", "minus-one", "float-one"],
+    )
+    def test_multiple_of_invalid_argument_raises(value):
+        with pytest.raises(ValueError):
+>           click.IntRange(multiple_of=value)
+E           TypeError: _NumberRangeBase.__init__() got an unexpected keyword argument 'multiple_of'
+
+tests/test_feature_intrange_multiple_of.py:77: TypeError
+_________________ test_multiple_of_valid_argument_accepted[1] __________________
+
+value = 1
+
+    @pytest.mark.parametrize("value", [1, 3, 4, 100], ids=["1", "3", "4", "100"])
+    def test_multiple_of_valid_argument_accepted(value):
+>       click.IntRange(multiple_of=value)
+E       TypeError: _NumberRangeBase.__init__() got an unexpected keyword argument 'multiple_of'
+
+tests/test_feature_intrange_multiple_of.py:82: TypeError
+_________________ test_multiple_of_valid_argument_accepted[3] __________________
+
+value = 3
+
+    @pytest.mark.parametrize("value", [1, 3, 4, 100], ids=["1", "3", "4", "100"])
+    def test_multiple_of_valid_argument_accepted(value):
+>       click.IntRange(multiple_of=value)
+E       TypeError: _NumberRangeBase.__init__() got an unexpected keyword argument 'multiple_of'
+
+tests/test_feature_intrange_multiple_of.py:82: TypeError
+_________________ test_multiple_of_valid_argument_accepted[4] __________________
+
+value = 4
+
+    @pytest.mark.parametrize("value", [1, 3, 4, 100], ids=["1", "3", "4", "100"])
+    def test_multiple_of_valid_argument_accepted(value):
+>       click.IntRange(multiple_of=value)
+E       TypeError: _NumberRangeBase.__init__() got an unexpected keyword argument 'multiple_of'
+
+tests/test_feature_intrange_multiple_of.py:82: TypeError
+________________ test_multiple_of_valid_argument_accepted[100] _________________
+
+value = 100
+
+    @pytest.mark.parametrize("value", [1, 3, 4, 100], ids=["1", "3", "4", "100"])
+    def test_multiple_of_valid_argument_accepted(value):
+>       click.IntRange(multiple_of=value)
+E       TypeError: _NumberRangeBase.__init__() got an unexpected keyword argument 'multiple_of'
+
+tests/test_feature_intrange_multiple_of.py:82: TypeError
+____________________ test_multiple_of_in_info_dict[0-10-4] _____________________
+
+min_ = 0, max_ = 10, multiple_of = 4
+
+    @pytest.mark.parametrize(
+        ("min_", "max_", "multiple_of"),
+        [(0, 10, 4), (None, None, 3), (1, 100, 7), (-5, 5, 2)],
+        ids=["0-10-4", "unbounded-3", "1-100-7", "neg-2"],
+    )
+    def test_multiple_of_in_info_dict(min_, max_, multiple_of):
+>       info = click.IntRange(min_, max_, multiple_of=multiple_of).to_info_dict()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _NumberRangeBase.__init__() got an unexpected keyword argument 'multiple_of'
+
+tests/test_feature_intrange_multiple_of.py:91: TypeError
+__________________ test_multiple_of_in_info_dict[unbounded-3] __________________
+
+min_ = None, max_ = None, multiple_of = 3
+
+    @pytest.mark.parametrize(
+        ("min_", "max_", "multiple_of"),
+        [(0, 10, 4), (None, None, 3), (1, 100, 7), (-5, 5, 2)],
+        ids=["0-10-4", "unbounded-3", "1-100-7", "neg-2"],
+    )
+    def test_multiple_of_in_info_dict(min_, max_, multiple_of):
+>       info = click.IntRange(min_, max_, multiple_of=multiple_of).to_info_dict()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _NumberRangeBase.__init__() got an unexpected keyword argument 'multiple_of'
+
+tests/test_feature_intrange_multiple_of.py:91: TypeError
+____________________ test_multiple_of_in_info_dict[1-100-7] ____________________
+
+min_ = 1, max_ = 100, multiple_of = 7
+
+    @pytest.mark.parametrize(
+        ("min_", "max_", "multiple_of"),
+        [(0, 10, 4), (None, None, 3), (1, 100, 7), (-5, 5, 2)],
+        ids=["0-10-4", "unbounded-3", "1-100-7", "neg-2"],
+    )
+    def test_multiple_of_in_info_dict(min_, max_, multiple_of):
+>       info = click.IntRange(min_, max_, multiple_of=multiple_of).to_info_dict()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _NumberRangeBase.__init__() got an unexpected keyword argument 'multiple_of'
+
+tests/test_feature_intrange_multiple_of.py:91: TypeError
+_____________________ test_multiple_of_in_info_dict[neg-2] _____________________
+
+min_ = -5, max_ = 5, multiple_of = 2
+
+    @pytest.mark.parametrize(
+        ("min_", "max_", "multiple_of"),
+        [(0, 10, 4), (None, None, 3), (1, 100, 7), (-5, 5, 2)],
+        ids=["0-10-4", "unbounded-3", "1-100-7", "neg-2"],
+    )
+    def test_multiple_of_in_info_dict(min_, max_, multiple_of):
+>       info = click.IntRange(min_, max_, multiple_of=multiple_of).to_info_dict()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _NumberRangeBase.__init__() got an unexpected keyword argument 'multiple_of'
+
+tests/test_feature_intrange_multiple_of.py:91: TypeError
+___________ test_multiple_of_absent_from_info_dict_when_unset[0-10] ____________
+
+min_ = 0, max_ = 10
+
+    @pytest.mark.parametrize(
+        ("min_", "max_"),
+        [(0, 10), (None, None), (1, 100), (-5, 5)],
+        ids=["0-10", "unbounded", "1-100", "neg"],
+    )
+    def test_multiple_of_absent_from_info_dict_when_unset(min_, max_):
+        unset = click.IntRange(min_, max_).to_info_dict()
+        assert "multiple_of" not in unset
+    
+        # the same range with multiple_of set does report it
+>       configured = click.IntRange(min_, max_, multiple_of=2).to_info_dict()
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _NumberRangeBase.__init__() got an unexpected keyword argument 'multiple_of'
+
+tests/test_feature_intrange_multiple_of.py:105: TypeError
+_________ test_multiple_of_absent_from_info_dict_when_unset[unbounded] _________
+
+min_ = None, max_ = None
+
+    @pytest.mark.parametrize(
+        ("min_", "max_"),
+        [(0, 10), (None, None), (1, 100), (-5, 5)],
+        ids=["0-10", "unbounded", "1-100", "neg"],
+    )
+    def test_multiple_of_absent_from_info_dict_when_unset(min_, max_):
+        unset = click.IntRange(min_, max_).to_info_dict()
+        assert "multiple_of" not in unset
+    
+        # the same range with multiple_of set does report it
+>       configured = click.IntRange(min_, max_, multiple_of=2).to_info_dict()
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _NumberRangeBase.__init__() got an unexpected keyword argument 'multiple_of'
+
+tests/test_feature_intrange_multiple_of.py:105: TypeError
+___________ test_multiple_of_absent_from_info_dict_when_unset[1-100] ___________
+
+min_ = 1, max_ = 100
+
+    @pytest.mark.parametrize(
+        ("min_", "max_"),
+        [(0, 10), (None, None), (1, 100), (-5, 5)],
+        ids=["0-10", "unbounded", "1-100", "neg"],
+    )
+    def test_multiple_of_absent_from_info_dict_when_unset(min_, max_):
+        unset = click.IntRange(min_, max_).to_info_dict()
+        assert "multiple_of" not in unset
+    
+        # the same range with multiple_of set does report it
+>       configured = click.IntRange(min_, max_, multiple_of=2).to_info_dict()
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _NumberRangeBase.__init__() got an unexpected keyword argument 'multiple_of'
+
+tests/test_feature_intrange_multiple_of.py:105: TypeError
+____________ test_multiple_of_absent_from_info_dict_when_unset[neg] ____________
+
+min_ = -5, max_ = 5
+
+    @pytest.mark.parametrize(
+        ("min_", "max_"),
+        [(0, 10), (None, None), (1, 100), (-5, 5)],
+        ids=["0-10", "unbounded", "1-100", "neg"],
+    )
+    def test_multiple_of_absent_from_info_dict_when_unset(min_, max_):
+        unset = click.IntRange(min_, max_).to_info_dict()
+        assert "multiple_of" not in unset
+    
+        # the same range with multiple_of set does report it
+>       configured = click.IntRange(min_, max_, multiple_of=2).to_info_dict()
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _NumberRangeBase.__init__() got an unexpected keyword argument 'multiple_of'
+
+tests/test_feature_intrange_multiple_of.py:105: TypeError
+=========================== short test summary info ============================
+FAILED tests/test_feature_intrange_multiple_of.py::test_multiple_of_accepts_multiples[four-eight]
+FAILED tests/test_feature_intrange_multiple_of.py::test_multiple_of_accepts_multiples[four-zero]
+FAILED tests/test_feature_intrange_multiple_of.py::test_multiple_of_accepts_multiples[three-nine]
+FAILED tests/test_feature_intrange_multiple_of.py::test_multiple_of_accepts_multiples[five-twentyfive]
+FAILED tests/test_feature_intrange_multiple_of.py::test_multiple_of_accepts_multiples[seven-negative]
+FAILED tests/test_feature_intrange_multiple_of.py::test_multiple_of_rejects_non_multiples[four-six]
+FAILED tests/test_feature_intrange_multiple_of.py::test_multiple_of_rejects_non_multiples[four-one]
+FAILED tests/test_feature_intrange_multiple_of.py::test_multiple_of_rejects_non_multiples[three-ten]
+FAILED tests/test_feature_intrange_multiple_of.py::test_multiple_of_rejects_non_multiples[five-twentysix]
+FAILED tests/test_feature_intrange_multiple_of.py::test_multiple_of_rejects_non_multiples[seven-negative]
+FAILED tests/test_feature_intrange_multiple_of.py::test_multiple_of_clamp_rejects_non_multiples[13]
+FAILED tests/test_feature_intrange_multiple_of.py::test_multiple_of_clamp_rejects_non_multiples[11]
+FAILED tests/test_feature_intrange_multiple_of.py::test_multiple_of_clamp_rejects_non_multiples[15]
+FAILED tests/test_feature_intrange_multiple_of.py::test_multiple_of_clamp_rejects_non_multiples[21]
+FAILED tests/test_feature_intrange_multiple_of.py::test_multiple_of_clamp_rejects_non_multiples[negative]
+FAILED tests/test_feature_intrange_multiple_of.py::test_multiple_of_clamp_clamps_multiples_above_max[12]
+FAILED tests/test_feature_intrange_multiple_of.py::test_multiple_of_clamp_clamps_multiples_above_max[16]
+FAILED tests/test_feature_intrange_multiple_of.py::test_multiple_of_clamp_clamps_multiples_above_max[40]
+FAILED tests/test_feature_intrange_multiple_of.py::test_multiple_of_clamp_clamps_multiples_above_max[100]
+FAILED tests/test_feature_intrange_multiple_of.py::test_multiple_of_invalid_argument_raises[zero]
+FAILED tests/test_feature_intrange_multiple_of.py::test_multiple_of_invalid_argument_raises[negative]
+FAILED tests/test_feature_intrange_multiple_of.py::test_multiple_of_invalid_argument_raises[bool]
+FAILED tests/test_feature_intrange_multiple_of.py::test_multiple_of_invalid_argument_raises[float]
+FAILED tests/test_feature_intrange_multiple_of.py::test_multiple_of_invalid_argument_raises[minus-one]
+FAILED tests/test_feature_intrange_multiple_of.py::test_multiple_of_invalid_argument_raises[float-one]
+FAILED tests/test_feature_intrange_multiple_of.py::test_multiple_of_valid_argument_accepted[1]
+FAILED tests/test_feature_intrange_multiple_of.py::test_multiple_of_valid_argument_accepted[3]
+FAILED tests/test_feature_intrange_multiple_of.py::test_multiple_of_valid_argument_accepted[4]
+FAILED tests/test_feature_intrange_multiple_of.py::test_multiple_of_valid_argument_accepted[100]
+FAILED tests/test_feature_intrange_multiple_of.py::test_multiple_of_in_info_dict[0-10-4]
+FAILED tests/test_feature_intrange_multiple_of.py::test_multiple_of_in_info_dict[unbounded-3]
+FAILED tests/test_feature_intrange_multiple_of.py::test_multiple_of_in_info_dict[1-100-7]
+FAILED tests/test_feature_intrange_multiple_of.py::test_multiple_of_in_info_dict[neg-2]
+FAILED tests/test_feature_intrange_multiple_of.py::test_multiple_of_absent_from_info_dict_when_unset[0-10]
+FAILED tests/test_feature_intrange_multiple_of.py::test_multiple_of_absent_from_info_dict_when_unset[unbounded]
+FAILED tests/test_feature_intrange_multiple_of.py::test_multiple_of_absent_from_info_dict_when_unset[1-100]
+FAILED tests/test_feature_intrange_multiple_of.py::test_multiple_of_absent_from_info_dict_when_unset[neg]
+37 failed, 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 3.98s

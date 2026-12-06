@@ -1,0 +1,701 @@
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+................................x....................................... [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+FFFFFFFFFFFFFFFFFFFFFFF................................................. [ 29%]
+........................................................................ [ 31%]
+........................................................................ [ 34%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 60%]
+...........................................................sssssssssssss [ 63%]
+ssssssss..................ss............................................ [ 66%]
+........................................................................ [ 69%]
+........................................................................ [ 72%]
+..............................s......................................... [ 75%]
+........................................................................ [ 78%]
+........................................................................ [ 81%]
+........................................................................ [ 84%]
+........................................................................ [ 87%]
+........................................................................ [ 89%]
+........................................................................ [ 92%]
+........................................................................ [ 95%]
+........................................................................ [ 98%]
+..................................                                       [100%]
+=================================== FAILURES ===================================
+__________________ test_write_dl_sort_case_insensitive[mixed] __________________
+
+rows = [('b', 'one'), ('A', 'two'), ('c', 'three')]
+expected = ['two', 'one', 'three']
+
+    @pytest.mark.parametrize(
+        ("rows", "expected"),
+        [
+            ([("b", "one"), ("A", "two"), ("c", "three")], ["two", "one", "three"]),
+            (
+                [("Zeta", "zz"), ("alpha", "aa"), ("Mid", "mm"), ("beta", "bb")],
+                ["aa", "bb", "mm", "zz"],
+            ),
+            ([("B", "bb"), ("a", "aa"), ("C", "cc")], ["aa", "bb", "cc"]),
+            ([("--zed", "last"), ("--Alpha", "first")], ["first", "last"]),
+        ],
+        ids=["mixed", "words", "upper-first", "options"],
+    )
+    def test_write_dl_sort_case_insensitive(rows, expected):
+        f = HelpFormatter(width=80)
+>       f.write_dl(rows, sort=True)
+E       TypeError: HelpFormatter.write_dl() got an unexpected keyword argument 'sort'
+
+tests/test_feature_write_dl_sort.py:25: TypeError
+__________________ test_write_dl_sort_case_insensitive[words] __________________
+
+rows = [('Zeta', 'zz'), ('alpha', 'aa'), ('Mid', 'mm'), ('beta', 'bb')]
+expected = ['aa', 'bb', 'mm', 'zz']
+
+    @pytest.mark.parametrize(
+        ("rows", "expected"),
+        [
+            ([("b", "one"), ("A", "two"), ("c", "three")], ["two", "one", "three"]),
+            (
+                [("Zeta", "zz"), ("alpha", "aa"), ("Mid", "mm"), ("beta", "bb")],
+                ["aa", "bb", "mm", "zz"],
+            ),
+            ([("B", "bb"), ("a", "aa"), ("C", "cc")], ["aa", "bb", "cc"]),
+            ([("--zed", "last"), ("--Alpha", "first")], ["first", "last"]),
+        ],
+        ids=["mixed", "words", "upper-first", "options"],
+    )
+    def test_write_dl_sort_case_insensitive(rows, expected):
+        f = HelpFormatter(width=80)
+>       f.write_dl(rows, sort=True)
+E       TypeError: HelpFormatter.write_dl() got an unexpected keyword argument 'sort'
+
+tests/test_feature_write_dl_sort.py:25: TypeError
+_______________ test_write_dl_sort_case_insensitive[upper-first] _______________
+
+rows = [('B', 'bb'), ('a', 'aa'), ('C', 'cc')], expected = ['aa', 'bb', 'cc']
+
+    @pytest.mark.parametrize(
+        ("rows", "expected"),
+        [
+            ([("b", "one"), ("A", "two"), ("c", "three")], ["two", "one", "three"]),
+            (
+                [("Zeta", "zz"), ("alpha", "aa"), ("Mid", "mm"), ("beta", "bb")],
+                ["aa", "bb", "mm", "zz"],
+            ),
+            ([("B", "bb"), ("a", "aa"), ("C", "cc")], ["aa", "bb", "cc"]),
+            ([("--zed", "last"), ("--Alpha", "first")], ["first", "last"]),
+        ],
+        ids=["mixed", "words", "upper-first", "options"],
+    )
+    def test_write_dl_sort_case_insensitive(rows, expected):
+        f = HelpFormatter(width=80)
+>       f.write_dl(rows, sort=True)
+E       TypeError: HelpFormatter.write_dl() got an unexpected keyword argument 'sort'
+
+tests/test_feature_write_dl_sort.py:25: TypeError
+_________________ test_write_dl_sort_case_insensitive[options] _________________
+
+rows = [('--zed', 'last'), ('--Alpha', 'first')], expected = ['first', 'last']
+
+    @pytest.mark.parametrize(
+        ("rows", "expected"),
+        [
+            ([("b", "one"), ("A", "two"), ("c", "three")], ["two", "one", "three"]),
+            (
+                [("Zeta", "zz"), ("alpha", "aa"), ("Mid", "mm"), ("beta", "bb")],
+                ["aa", "bb", "mm", "zz"],
+            ),
+            ([("B", "bb"), ("a", "aa"), ("C", "cc")], ["aa", "bb", "cc"]),
+            ([("--zed", "last"), ("--Alpha", "first")], ["first", "last"]),
+        ],
+        ids=["mixed", "words", "upper-first", "options"],
+    )
+    def test_write_dl_sort_case_insensitive(rows, expected):
+        f = HelpFormatter(width=80)
+>       f.write_dl(rows, sort=True)
+E       TypeError: HelpFormatter.write_dl() got an unexpected keyword argument 'sort'
+
+tests/test_feature_write_dl_sort.py:25: TypeError
+_________________ test_write_dl_sort_ignores_ansi[one-styled] __________________
+
+rows = [('c', 'three'), ('\x1b[1mB\x1b[0m', 'two'), ('a', 'one')]
+expected = ['one', 'two', 'three']
+
+    @pytest.mark.parametrize(
+        ("rows", "expected"),
+        [
+            (
+                [("c", "three"), ("\x1b[1mB\x1b[0m", "two"), ("a", "one")],
+                ["one", "two", "three"],
+            ),
+            (
+                [("\x1b[31mz\x1b[0m", "zed"), ("m", "em"), ("\x1b[1mA\x1b[0m", "ay")],
+                ["ay", "em", "zed"],
+            ),
+            (
+                [
+                    ("b", "bee"),
+                    ("\x1b[4mc\x1b[0m", "cee"),
+                    ("A", "ay"),
+                    ("\x1b[32mD\x1b[0m", "dee"),
+                ],
+                ["ay", "bee", "cee", "dee"],
+            ),
+        ],
+        ids=["one-styled", "two-styled", "many-styled"],
+    )
+    def test_write_dl_sort_ignores_ansi(rows, expected):
+        f = HelpFormatter(width=80)
+>       f.write_dl(rows, sort=True)
+E       TypeError: HelpFormatter.write_dl() got an unexpected keyword argument 'sort'
+
+tests/test_feature_write_dl_sort.py:54: TypeError
+_________________ test_write_dl_sort_ignores_ansi[two-styled] __________________
+
+rows = [('\x1b[31mz\x1b[0m', 'zed'), ('m', 'em'), ('\x1b[1mA\x1b[0m', 'ay')]
+expected = ['ay', 'em', 'zed']
+
+    @pytest.mark.parametrize(
+        ("rows", "expected"),
+        [
+            (
+                [("c", "three"), ("\x1b[1mB\x1b[0m", "two"), ("a", "one")],
+                ["one", "two", "three"],
+            ),
+            (
+                [("\x1b[31mz\x1b[0m", "zed"), ("m", "em"), ("\x1b[1mA\x1b[0m", "ay")],
+                ["ay", "em", "zed"],
+            ),
+            (
+                [
+                    ("b", "bee"),
+                    ("\x1b[4mc\x1b[0m", "cee"),
+                    ("A", "ay"),
+                    ("\x1b[32mD\x1b[0m", "dee"),
+                ],
+                ["ay", "bee", "cee", "dee"],
+            ),
+        ],
+        ids=["one-styled", "two-styled", "many-styled"],
+    )
+    def test_write_dl_sort_ignores_ansi(rows, expected):
+        f = HelpFormatter(width=80)
+>       f.write_dl(rows, sort=True)
+E       TypeError: HelpFormatter.write_dl() got an unexpected keyword argument 'sort'
+
+tests/test_feature_write_dl_sort.py:54: TypeError
+_________________ test_write_dl_sort_ignores_ansi[many-styled] _________________
+
+rows = [('b', 'bee'), ('\x1b[4mc\x1b[0m', 'cee'), ('A', 'ay'), ('\x1b[32mD\x1b[0m', 'dee')]
+expected = ['ay', 'bee', 'cee', 'dee']
+
+    @pytest.mark.parametrize(
+        ("rows", "expected"),
+        [
+            (
+                [("c", "three"), ("\x1b[1mB\x1b[0m", "two"), ("a", "one")],
+                ["one", "two", "three"],
+            ),
+            (
+                [("\x1b[31mz\x1b[0m", "zed"), ("m", "em"), ("\x1b[1mA\x1b[0m", "ay")],
+                ["ay", "em", "zed"],
+            ),
+            (
+                [
+                    ("b", "bee"),
+                    ("\x1b[4mc\x1b[0m", "cee"),
+                    ("A", "ay"),
+                    ("\x1b[32mD\x1b[0m", "dee"),
+                ],
+                ["ay", "bee", "cee", "dee"],
+            ),
+        ],
+        ids=["one-styled", "two-styled", "many-styled"],
+    )
+    def test_write_dl_sort_ignores_ansi(rows, expected):
+        f = HelpFormatter(width=80)
+>       f.write_dl(rows, sort=True)
+E       TypeError: HelpFormatter.write_dl() got an unexpected keyword argument 'sort'
+
+tests/test_feature_write_dl_sort.py:54: TypeError
+___________________ test_write_dl_sort_is_stable[two-groups] ___________________
+
+rows = [('a', 'first'), ('B', 'x'), ('A', 'second'), ('b', 'y')]
+expected = ['first', 'second', 'x', 'y']
+
+    @pytest.mark.parametrize(
+        ("rows", "expected"),
+        [
+            (
+                [("a", "first"), ("B", "x"), ("A", "second"), ("b", "y")],
+                ["first", "second", "x", "y"],
+            ),
+            (
+                [("B", "b1"), ("a", "a1"), ("b", "b2"), ("A", "a2"), ("B", "b3")],
+                ["a1", "a2", "b1", "b2", "b3"],
+            ),
+            (
+                [("x", "x1"), ("X", "x2"), ("a", "a1")],
+                ["a1", "x1", "x2"],
+            ),
+            (
+                [("Q", "q1"), ("q", "q2"), ("Q", "q3")],
+                ["q1", "q2", "q3"],
+            ),
+            (
+                [("\x1b[1ma\x1b[0m", "s1"), ("A", "s2"), ("a", "s3")],
+                ["s1", "s2", "s3"],
+            ),
+        ],
+        ids=["two-groups", "three-b", "x-group", "all-equal", "ansi-equal"],
+    )
+    def test_write_dl_sort_is_stable(rows, expected):
+        f = HelpFormatter(width=80)
+>       f.write_dl(rows, sort=True)
+E       TypeError: HelpFormatter.write_dl() got an unexpected keyword argument 'sort'
+
+tests/test_feature_write_dl_sort.py:86: TypeError
+____________________ test_write_dl_sort_is_stable[three-b] _____________________
+
+rows = [('B', 'b1'), ('a', 'a1'), ('b', 'b2'), ('A', 'a2'), ('B', 'b3')]
+expected = ['a1', 'a2', 'b1', 'b2', 'b3']
+
+    @pytest.mark.parametrize(
+        ("rows", "expected"),
+        [
+            (
+                [("a", "first"), ("B", "x"), ("A", "second"), ("b", "y")],
+                ["first", "second", "x", "y"],
+            ),
+            (
+                [("B", "b1"), ("a", "a1"), ("b", "b2"), ("A", "a2"), ("B", "b3")],
+                ["a1", "a2", "b1", "b2", "b3"],
+            ),
+            (
+                [("x", "x1"), ("X", "x2"), ("a", "a1")],
+                ["a1", "x1", "x2"],
+            ),
+            (
+                [("Q", "q1"), ("q", "q2"), ("Q", "q3")],
+                ["q1", "q2", "q3"],
+            ),
+            (
+                [("\x1b[1ma\x1b[0m", "s1"), ("A", "s2"), ("a", "s3")],
+                ["s1", "s2", "s3"],
+            ),
+        ],
+        ids=["two-groups", "three-b", "x-group", "all-equal", "ansi-equal"],
+    )
+    def test_write_dl_sort_is_stable(rows, expected):
+        f = HelpFormatter(width=80)
+>       f.write_dl(rows, sort=True)
+E       TypeError: HelpFormatter.write_dl() got an unexpected keyword argument 'sort'
+
+tests/test_feature_write_dl_sort.py:86: TypeError
+____________________ test_write_dl_sort_is_stable[x-group] _____________________
+
+rows = [('x', 'x1'), ('X', 'x2'), ('a', 'a1')], expected = ['a1', 'x1', 'x2']
+
+    @pytest.mark.parametrize(
+        ("rows", "expected"),
+        [
+            (
+                [("a", "first"), ("B", "x"), ("A", "second"), ("b", "y")],
+                ["first", "second", "x", "y"],
+            ),
+            (
+                [("B", "b1"), ("a", "a1"), ("b", "b2"), ("A", "a2"), ("B", "b3")],
+                ["a1", "a2", "b1", "b2", "b3"],
+            ),
+            (
+                [("x", "x1"), ("X", "x2"), ("a", "a1")],
+                ["a1", "x1", "x2"],
+            ),
+            (
+                [("Q", "q1"), ("q", "q2"), ("Q", "q3")],
+                ["q1", "q2", "q3"],
+            ),
+            (
+                [("\x1b[1ma\x1b[0m", "s1"), ("A", "s2"), ("a", "s3")],
+                ["s1", "s2", "s3"],
+            ),
+        ],
+        ids=["two-groups", "three-b", "x-group", "all-equal", "ansi-equal"],
+    )
+    def test_write_dl_sort_is_stable(rows, expected):
+        f = HelpFormatter(width=80)
+>       f.write_dl(rows, sort=True)
+E       TypeError: HelpFormatter.write_dl() got an unexpected keyword argument 'sort'
+
+tests/test_feature_write_dl_sort.py:86: TypeError
+___________________ test_write_dl_sort_is_stable[all-equal] ____________________
+
+rows = [('Q', 'q1'), ('q', 'q2'), ('Q', 'q3')], expected = ['q1', 'q2', 'q3']
+
+    @pytest.mark.parametrize(
+        ("rows", "expected"),
+        [
+            (
+                [("a", "first"), ("B", "x"), ("A", "second"), ("b", "y")],
+                ["first", "second", "x", "y"],
+            ),
+            (
+                [("B", "b1"), ("a", "a1"), ("b", "b2"), ("A", "a2"), ("B", "b3")],
+                ["a1", "a2", "b1", "b2", "b3"],
+            ),
+            (
+                [("x", "x1"), ("X", "x2"), ("a", "a1")],
+                ["a1", "x1", "x2"],
+            ),
+            (
+                [("Q", "q1"), ("q", "q2"), ("Q", "q3")],
+                ["q1", "q2", "q3"],
+            ),
+            (
+                [("\x1b[1ma\x1b[0m", "s1"), ("A", "s2"), ("a", "s3")],
+                ["s1", "s2", "s3"],
+            ),
+        ],
+        ids=["two-groups", "three-b", "x-group", "all-equal", "ansi-equal"],
+    )
+    def test_write_dl_sort_is_stable(rows, expected):
+        f = HelpFormatter(width=80)
+>       f.write_dl(rows, sort=True)
+E       TypeError: HelpFormatter.write_dl() got an unexpected keyword argument 'sort'
+
+tests/test_feature_write_dl_sort.py:86: TypeError
+___________________ test_write_dl_sort_is_stable[ansi-equal] ___________________
+
+rows = [('\x1b[1ma\x1b[0m', 's1'), ('A', 's2'), ('a', 's3')]
+expected = ['s1', 's2', 's3']
+
+    @pytest.mark.parametrize(
+        ("rows", "expected"),
+        [
+            (
+                [("a", "first"), ("B", "x"), ("A", "second"), ("b", "y")],
+                ["first", "second", "x", "y"],
+            ),
+            (
+                [("B", "b1"), ("a", "a1"), ("b", "b2"), ("A", "a2"), ("B", "b3")],
+                ["a1", "a2", "b1", "b2", "b3"],
+            ),
+            (
+                [("x", "x1"), ("X", "x2"), ("a", "a1")],
+                ["a1", "x1", "x2"],
+            ),
+            (
+                [("Q", "q1"), ("q", "q2"), ("Q", "q3")],
+                ["q1", "q2", "q3"],
+            ),
+            (
+                [("\x1b[1ma\x1b[0m", "s1"), ("A", "s2"), ("a", "s3")],
+                ["s1", "s2", "s3"],
+            ),
+        ],
+        ids=["two-groups", "three-b", "x-group", "all-equal", "ansi-equal"],
+    )
+    def test_write_dl_sort_is_stable(rows, expected):
+        f = HelpFormatter(width=80)
+>       f.write_dl(rows, sort=True)
+E       TypeError: HelpFormatter.write_dl() got an unexpected keyword argument 'sort'
+
+tests/test_feature_write_dl_sort.py:86: TypeError
+_ test_write_dl_sort_equal_terms_keep_input_order_not_description_order[two-equal] _
+
+rows = [('a', 'zulu'), ('A', 'alpha')], expected = ['zulu', 'alpha']
+
+    @pytest.mark.parametrize(
+        ("rows", "expected"),
+        [
+            ([("a", "zulu"), ("A", "alpha")], ["zulu", "alpha"]),
+            (
+                [("b", "y"), ("c", "m"), ("B", "x"), ("a", "q"), ("B", "c")],
+                ["q", "y", "x", "c", "m"],
+            ),
+            (
+                [("\x1b[1mk\x1b[0m", "second"), ("K", "first"), ("k", "third")],
+                ["second", "first", "third"],
+            ),
+            (
+                [("Q", "zz"), ("q", "mm"), ("Q", "aa"), ("p", "yy")],
+                ["yy", "zz", "mm", "aa"],
+            ),
+        ],
+        ids=["two-equal", "mixed-groups", "ansi-equal", "three-equal"],
+    )
+    def test_write_dl_sort_equal_terms_keep_input_order_not_description_order(
+        rows, expected
+    ):
+        f = HelpFormatter(width=80)
+>       f.write_dl(rows, sort=True)
+E       TypeError: HelpFormatter.write_dl() got an unexpected keyword argument 'sort'
+
+tests/test_feature_write_dl_sort.py:113: TypeError
+_ test_write_dl_sort_equal_terms_keep_input_order_not_description_order[mixed-groups] _
+
+rows = [('b', 'y'), ('c', 'm'), ('B', 'x'), ('a', 'q'), ('B', 'c')]
+expected = ['q', 'y', 'x', 'c', 'm']
+
+    @pytest.mark.parametrize(
+        ("rows", "expected"),
+        [
+            ([("a", "zulu"), ("A", "alpha")], ["zulu", "alpha"]),
+            (
+                [("b", "y"), ("c", "m"), ("B", "x"), ("a", "q"), ("B", "c")],
+                ["q", "y", "x", "c", "m"],
+            ),
+            (
+                [("\x1b[1mk\x1b[0m", "second"), ("K", "first"), ("k", "third")],
+                ["second", "first", "third"],
+            ),
+            (
+                [("Q", "zz"), ("q", "mm"), ("Q", "aa"), ("p", "yy")],
+                ["yy", "zz", "mm", "aa"],
+            ),
+        ],
+        ids=["two-equal", "mixed-groups", "ansi-equal", "three-equal"],
+    )
+    def test_write_dl_sort_equal_terms_keep_input_order_not_description_order(
+        rows, expected
+    ):
+        f = HelpFormatter(width=80)
+>       f.write_dl(rows, sort=True)
+E       TypeError: HelpFormatter.write_dl() got an unexpected keyword argument 'sort'
+
+tests/test_feature_write_dl_sort.py:113: TypeError
+_ test_write_dl_sort_equal_terms_keep_input_order_not_description_order[ansi-equal] _
+
+rows = [('\x1b[1mk\x1b[0m', 'second'), ('K', 'first'), ('k', 'third')]
+expected = ['second', 'first', 'third']
+
+    @pytest.mark.parametrize(
+        ("rows", "expected"),
+        [
+            ([("a", "zulu"), ("A", "alpha")], ["zulu", "alpha"]),
+            (
+                [("b", "y"), ("c", "m"), ("B", "x"), ("a", "q"), ("B", "c")],
+                ["q", "y", "x", "c", "m"],
+            ),
+            (
+                [("\x1b[1mk\x1b[0m", "second"), ("K", "first"), ("k", "third")],
+                ["second", "first", "third"],
+            ),
+            (
+                [("Q", "zz"), ("q", "mm"), ("Q", "aa"), ("p", "yy")],
+                ["yy", "zz", "mm", "aa"],
+            ),
+        ],
+        ids=["two-equal", "mixed-groups", "ansi-equal", "three-equal"],
+    )
+    def test_write_dl_sort_equal_terms_keep_input_order_not_description_order(
+        rows, expected
+    ):
+        f = HelpFormatter(width=80)
+>       f.write_dl(rows, sort=True)
+E       TypeError: HelpFormatter.write_dl() got an unexpected keyword argument 'sort'
+
+tests/test_feature_write_dl_sort.py:113: TypeError
+_ test_write_dl_sort_equal_terms_keep_input_order_not_description_order[three-equal] _
+
+rows = [('Q', 'zz'), ('q', 'mm'), ('Q', 'aa'), ('p', 'yy')]
+expected = ['yy', 'zz', 'mm', 'aa']
+
+    @pytest.mark.parametrize(
+        ("rows", "expected"),
+        [
+            ([("a", "zulu"), ("A", "alpha")], ["zulu", "alpha"]),
+            (
+                [("b", "y"), ("c", "m"), ("B", "x"), ("a", "q"), ("B", "c")],
+                ["q", "y", "x", "c", "m"],
+            ),
+            (
+                [("\x1b[1mk\x1b[0m", "second"), ("K", "first"), ("k", "third")],
+                ["second", "first", "third"],
+            ),
+            (
+                [("Q", "zz"), ("q", "mm"), ("Q", "aa"), ("p", "yy")],
+                ["yy", "zz", "mm", "aa"],
+            ),
+        ],
+        ids=["two-equal", "mixed-groups", "ansi-equal", "three-equal"],
+    )
+    def test_write_dl_sort_equal_terms_keep_input_order_not_description_order(
+        rows, expected
+    ):
+        f = HelpFormatter(width=80)
+>       f.write_dl(rows, sort=True)
+E       TypeError: HelpFormatter.write_dl() got an unexpected keyword argument 'sort'
+
+tests/test_feature_write_dl_sort.py:113: TypeError
+__________ test_write_dl_sort_generator_equal_terms_keep_input_order ___________
+
+    def test_write_dl_sort_generator_equal_terms_keep_input_order():
+        data = [("M", "z2"), ("m", "a1"), ("b", "k0")]
+        f = HelpFormatter(width=80)
+>       f.write_dl((r for r in data), sort=True)
+E       TypeError: HelpFormatter.write_dl() got an unexpected keyword argument 'sort'
+
+tests/test_feature_write_dl_sort.py:120: TypeError
+_______________ test_write_dl_sort_accepts_generator[lowercase] ________________
+
+data = [('z', 'last'), ('m', 'mid'), ('d', 'early')]
+expected = ['early', 'mid', 'last']
+
+    @pytest.mark.parametrize(
+        ("data", "expected"),
+        [
+            ([("z", "last"), ("m", "mid"), ("d", "early")], ["early", "mid", "last"]),
+            ([("C", "cc"), ("a", "aa"), ("B", "bb")], ["aa", "bb", "cc"]),
+            (
+                [("b", "b1"), ("\x1b[1mA\x1b[0m", "a1"), ("B", "b2"), ("a", "a2")],
+                ["a1", "a2", "b1", "b2"],
+            ),
+        ],
+        ids=["lowercase", "mixed-case", "ansi-and-ties"],
+    )
+    def test_write_dl_sort_accepts_generator(data, expected):
+        f = HelpFormatter(width=80)
+>       f.write_dl((r for r in data), sort=True)
+E       TypeError: HelpFormatter.write_dl() got an unexpected keyword argument 'sort'
+
+tests/test_feature_write_dl_sort.py:138: TypeError
+_______________ test_write_dl_sort_accepts_generator[mixed-case] _______________
+
+data = [('C', 'cc'), ('a', 'aa'), ('B', 'bb')], expected = ['aa', 'bb', 'cc']
+
+    @pytest.mark.parametrize(
+        ("data", "expected"),
+        [
+            ([("z", "last"), ("m", "mid"), ("d", "early")], ["early", "mid", "last"]),
+            ([("C", "cc"), ("a", "aa"), ("B", "bb")], ["aa", "bb", "cc"]),
+            (
+                [("b", "b1"), ("\x1b[1mA\x1b[0m", "a1"), ("B", "b2"), ("a", "a2")],
+                ["a1", "a2", "b1", "b2"],
+            ),
+        ],
+        ids=["lowercase", "mixed-case", "ansi-and-ties"],
+    )
+    def test_write_dl_sort_accepts_generator(data, expected):
+        f = HelpFormatter(width=80)
+>       f.write_dl((r for r in data), sort=True)
+E       TypeError: HelpFormatter.write_dl() got an unexpected keyword argument 'sort'
+
+tests/test_feature_write_dl_sort.py:138: TypeError
+_____________ test_write_dl_sort_accepts_generator[ansi-and-ties] ______________
+
+data = [('b', 'b1'), ('\x1b[1mA\x1b[0m', 'a1'), ('B', 'b2'), ('a', 'a2')]
+expected = ['a1', 'a2', 'b1', 'b2']
+
+    @pytest.mark.parametrize(
+        ("data", "expected"),
+        [
+            ([("z", "last"), ("m", "mid"), ("d", "early")], ["early", "mid", "last"]),
+            ([("C", "cc"), ("a", "aa"), ("B", "bb")], ["aa", "bb", "cc"]),
+            (
+                [("b", "b1"), ("\x1b[1mA\x1b[0m", "a1"), ("B", "b2"), ("a", "a2")],
+                ["a1", "a2", "b1", "b2"],
+            ),
+        ],
+        ids=["lowercase", "mixed-case", "ansi-and-ties"],
+    )
+    def test_write_dl_sort_accepts_generator(data, expected):
+        f = HelpFormatter(width=80)
+>       f.write_dl((r for r in data), sort=True)
+E       TypeError: HelpFormatter.write_dl() got an unexpected keyword argument 'sort'
+
+tests/test_feature_write_dl_sort.py:138: TypeError
+_________________ test_write_dl_sort_only_changes_order[short] _________________
+
+rows = [('b', 'one'), ('A', 'two'), ('c', 'three')]
+
+    @pytest.mark.parametrize(
+        "rows",
+        [
+            [("b", "one"), ("A", "two"), ("c", "three")],
+            [("Zeta", "zz"), ("alpha", "aa"), ("Mid", "mm")],
+            [("--verbose", "loud"), ("-a", "all"), ("--Beta", "bee")],
+        ],
+        ids=["short", "words", "options"],
+    )
+    def test_write_dl_sort_only_changes_order(rows):
+        sorted_f = HelpFormatter(width=80)
+>       sorted_f.write_dl(rows, sort=True)
+E       TypeError: HelpFormatter.write_dl() got an unexpected keyword argument 'sort'
+
+tests/test_feature_write_dl_sort.py:153: TypeError
+_________________ test_write_dl_sort_only_changes_order[words] _________________
+
+rows = [('Zeta', 'zz'), ('alpha', 'aa'), ('Mid', 'mm')]
+
+    @pytest.mark.parametrize(
+        "rows",
+        [
+            [("b", "one"), ("A", "two"), ("c", "three")],
+            [("Zeta", "zz"), ("alpha", "aa"), ("Mid", "mm")],
+            [("--verbose", "loud"), ("-a", "all"), ("--Beta", "bee")],
+        ],
+        ids=["short", "words", "options"],
+    )
+    def test_write_dl_sort_only_changes_order(rows):
+        sorted_f = HelpFormatter(width=80)
+>       sorted_f.write_dl(rows, sort=True)
+E       TypeError: HelpFormatter.write_dl() got an unexpected keyword argument 'sort'
+
+tests/test_feature_write_dl_sort.py:153: TypeError
+________________ test_write_dl_sort_only_changes_order[options] ________________
+
+rows = [('--verbose', 'loud'), ('-a', 'all'), ('--Beta', 'bee')]
+
+    @pytest.mark.parametrize(
+        "rows",
+        [
+            [("b", "one"), ("A", "two"), ("c", "three")],
+            [("Zeta", "zz"), ("alpha", "aa"), ("Mid", "mm")],
+            [("--verbose", "loud"), ("-a", "all"), ("--Beta", "bee")],
+        ],
+        ids=["short", "words", "options"],
+    )
+    def test_write_dl_sort_only_changes_order(rows):
+        sorted_f = HelpFormatter(width=80)
+>       sorted_f.write_dl(rows, sort=True)
+E       TypeError: HelpFormatter.write_dl() got an unexpected keyword argument 'sort'
+
+tests/test_feature_write_dl_sort.py:153: TypeError
+=========================== short test summary info ============================
+FAILED tests/test_feature_write_dl_sort.py::test_write_dl_sort_case_insensitive[mixed]
+FAILED tests/test_feature_write_dl_sort.py::test_write_dl_sort_case_insensitive[words]
+FAILED tests/test_feature_write_dl_sort.py::test_write_dl_sort_case_insensitive[upper-first]
+FAILED tests/test_feature_write_dl_sort.py::test_write_dl_sort_case_insensitive[options]
+FAILED tests/test_feature_write_dl_sort.py::test_write_dl_sort_ignores_ansi[one-styled]
+FAILED tests/test_feature_write_dl_sort.py::test_write_dl_sort_ignores_ansi[two-styled]
+FAILED tests/test_feature_write_dl_sort.py::test_write_dl_sort_ignores_ansi[many-styled]
+FAILED tests/test_feature_write_dl_sort.py::test_write_dl_sort_is_stable[two-groups]
+FAILED tests/test_feature_write_dl_sort.py::test_write_dl_sort_is_stable[three-b]
+FAILED tests/test_feature_write_dl_sort.py::test_write_dl_sort_is_stable[x-group]
+FAILED tests/test_feature_write_dl_sort.py::test_write_dl_sort_is_stable[all-equal]
+FAILED tests/test_feature_write_dl_sort.py::test_write_dl_sort_is_stable[ansi-equal]
+FAILED tests/test_feature_write_dl_sort.py::test_write_dl_sort_equal_terms_keep_input_order_not_description_order[two-equal]
+FAILED tests/test_feature_write_dl_sort.py::test_write_dl_sort_equal_terms_keep_input_order_not_description_order[mixed-groups]
+FAILED tests/test_feature_write_dl_sort.py::test_write_dl_sort_equal_terms_keep_input_order_not_description_order[ansi-equal]
+FAILED tests/test_feature_write_dl_sort.py::test_write_dl_sort_equal_terms_keep_input_order_not_description_order[three-equal]
+FAILED tests/test_feature_write_dl_sort.py::test_write_dl_sort_generator_equal_terms_keep_input_order
+FAILED tests/test_feature_write_dl_sort.py::test_write_dl_sort_accepts_generator[lowercase]
+FAILED tests/test_feature_write_dl_sort.py::test_write_dl_sort_accepts_generator[mixed-case]
+FAILED tests/test_feature_write_dl_sort.py::test_write_dl_sort_accepts_generator[ansi-and-ties]
+FAILED tests/test_feature_write_dl_sort.py::test_write_dl_sort_only_changes_order[short]
+FAILED tests/test_feature_write_dl_sort.py::test_write_dl_sort_only_changes_order[words]
+FAILED tests/test_feature_write_dl_sort.py::test_write_dl_sort_only_changes_order[options]
+23 failed, 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 3.89s

@@ -1,0 +1,15 @@
+{
+    "job_name": "task-nop",
+    "jobs_dir": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-143123/attempt-4/jobs",
+    "quiet": true,
+    "agents": [
+        {
+            "name": "nop"
+        }
+    ],
+    "tasks": [
+        {
+            "path": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-143123/attempt-4/task"
+        }
+    ]
+}

@@ -1,0 +1,10 @@
+{
+    "job_name": "task-oracle",
+    "jobs_dir": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-143123/attempt-2/jobs",
+    "quiet": true,
+    "tasks": [
+        {
+            "path": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261206-143123/attempt-2/task"
+        }
+    ]
+}

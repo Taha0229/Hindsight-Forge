@@ -1,0 +1,38 @@
+diff --git a/src/click/utils.py b/src/click/utils.py
+index 617ff5e..8c10bf0 100644
+--- a/src/click/utils.py
++++ b/src/click/utils.py
+@@ -430,6 +430,7 @@ def open_file(
+ def format_filename(
+     filename: str | bytes | os.PathLike[str] | os.PathLike[bytes],
+     shorten: bool = False,
++    max_length: int | None = None,
+ ) -> str:
+     """Format a filename as a string for display. Ensures the filename can be
+     displayed by replacing any invalid bytes or surrogate escapes in the name
+@@ -453,7 +454,15 @@ def format_filename(
+                      the filename into unicode without failing.
+     :param shorten: this optionally shortens the filename to strip of the
+                     path that leads up to it.
++    :param max_length: if given, a formatted name longer than this many
++                       characters is truncated at the start, keeping the end
++                       of the name and prefixing it with ``...``. The result
++                       is never longer than ``max_length``. Must be at
++                       least 4.
+     """
++    if max_length is not None and max_length < 4:
++        raise ValueError("'max_length' must be at least 4.")
++
+     if shorten:
+         filename = os.path.basename(filename)
+     else:
+@@ -466,6 +475,9 @@ def format_filename(
+             "utf-8", "replace"
+         )
+ 
++    if max_length is not None and len(filename) > max_length:
++        filename = "..." + filename[len(filename) - (max_length - 3) :]
++
+     return filename
+ 
+ 

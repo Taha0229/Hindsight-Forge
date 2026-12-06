@@ -1,0 +1,882 @@
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+................................x....................................... [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 22%]
+........................................................................ [ 25%]
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF......................... [ 28%]
+........................................................................ [ 31%]
+........................................................................ [ 34%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 45%]
+........................................................................ [ 48%]
+........................................................................ [ 51%]
+........................................................................ [ 54%]
+........................................................................ [ 57%]
+........................................................................ [ 60%]
+........................................................................ [ 63%]
+...........sssssssssssssssssssss..................ss.................... [ 66%]
+........................................................................ [ 68%]
+........................................................................ [ 71%]
+......................................................s................. [ 74%]
+........................................................................ [ 77%]
+........................................................................ [ 80%]
+........................................................................ [ 83%]
+........................................................................ [ 86%]
+........................................................................ [ 89%]
+........................................................................ [ 91%]
+........................................................................ [ 94%]
+........................................................................ [ 97%]
+..........................................................               [100%]
+=================================== FAILURES ===================================
+___________________ test_uuid_version_accepts_matching[v4-a] ___________________
+
+runner = <click.testing.CliRunner object at 0x727d344865a0>, version = 4
+value = 'f47ac10b-58cc-4372-a567-0e02b2c3d479'
+
+    @pytest.mark.parametrize(
+        ("version", "value"),
+        [
+            (4, V4_A),
+            (4, V4_B),
+            (4, V4_C),
+            (1, V1),
+            (3, V3),
+            (5, V5),
+            (7, V7),
+            (8, V8),
+        ],
+        ids=["v4-a", "v4-b", "v4-c", "v1", "v3", "v5", "v7", "v8"],
+    )
+    def test_uuid_version_accepts_matching(runner, version, value):
+        @click.command()
+>       @click.argument("u", type=UUIDParameterType(version=version))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:34: TypeError
+___________________ test_uuid_version_accepts_matching[v4-b] ___________________
+
+runner = <click.testing.CliRunner object at 0x727d3445e480>, version = 4
+value = '9b2f1c5e-3d4a-4f6b-8c7d-1e2f3a4b5c6d'
+
+    @pytest.mark.parametrize(
+        ("version", "value"),
+        [
+            (4, V4_A),
+            (4, V4_B),
+            (4, V4_C),
+            (1, V1),
+            (3, V3),
+            (5, V5),
+            (7, V7),
+            (8, V8),
+        ],
+        ids=["v4-a", "v4-b", "v4-c", "v1", "v3", "v5", "v7", "v8"],
+    )
+    def test_uuid_version_accepts_matching(runner, version, value):
+        @click.command()
+>       @click.argument("u", type=UUIDParameterType(version=version))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:34: TypeError
+___________________ test_uuid_version_accepts_matching[v4-c] ___________________
+
+runner = <click.testing.CliRunner object at 0x727d34489760>, version = 4
+value = '123e4567-e89b-42d3-a456-426614174000'
+
+    @pytest.mark.parametrize(
+        ("version", "value"),
+        [
+            (4, V4_A),
+            (4, V4_B),
+            (4, V4_C),
+            (1, V1),
+            (3, V3),
+            (5, V5),
+            (7, V7),
+            (8, V8),
+        ],
+        ids=["v4-a", "v4-b", "v4-c", "v1", "v3", "v5", "v7", "v8"],
+    )
+    def test_uuid_version_accepts_matching(runner, version, value):
+        @click.command()
+>       @click.argument("u", type=UUIDParameterType(version=version))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:34: TypeError
+____________________ test_uuid_version_accepts_matching[v1] ____________________
+
+runner = <click.testing.CliRunner object at 0x727d34489ca0>, version = 1
+value = '6fa459ea-ee8a-11ea-adc1-0242ac120002'
+
+    @pytest.mark.parametrize(
+        ("version", "value"),
+        [
+            (4, V4_A),
+            (4, V4_B),
+            (4, V4_C),
+            (1, V1),
+            (3, V3),
+            (5, V5),
+            (7, V7),
+            (8, V8),
+        ],
+        ids=["v4-a", "v4-b", "v4-c", "v1", "v3", "v5", "v7", "v8"],
+    )
+    def test_uuid_version_accepts_matching(runner, version, value):
+        @click.command()
+>       @click.argument("u", type=UUIDParameterType(version=version))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:34: TypeError
+____________________ test_uuid_version_accepts_matching[v3] ____________________
+
+runner = <click.testing.CliRunner object at 0x727d3448a420>, version = 3
+value = '6fa459ea-ee8a-3ca4-894e-db77e160355e'
+
+    @pytest.mark.parametrize(
+        ("version", "value"),
+        [
+            (4, V4_A),
+            (4, V4_B),
+            (4, V4_C),
+            (1, V1),
+            (3, V3),
+            (5, V5),
+            (7, V7),
+            (8, V8),
+        ],
+        ids=["v4-a", "v4-b", "v4-c", "v1", "v3", "v5", "v7", "v8"],
+    )
+    def test_uuid_version_accepts_matching(runner, version, value):
+        @click.command()
+>       @click.argument("u", type=UUIDParameterType(version=version))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:34: TypeError
+____________________ test_uuid_version_accepts_matching[v5] ____________________
+
+runner = <click.testing.CliRunner object at 0x727d3448ae70>, version = 5
+value = '886313e1-3b8a-5372-9b90-0c9aee199e5d'
+
+    @pytest.mark.parametrize(
+        ("version", "value"),
+        [
+            (4, V4_A),
+            (4, V4_B),
+            (4, V4_C),
+            (1, V1),
+            (3, V3),
+            (5, V5),
+            (7, V7),
+            (8, V8),
+        ],
+        ids=["v4-a", "v4-b", "v4-c", "v1", "v3", "v5", "v7", "v8"],
+    )
+    def test_uuid_version_accepts_matching(runner, version, value):
+        @click.command()
+>       @click.argument("u", type=UUIDParameterType(version=version))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:34: TypeError
+____________________ test_uuid_version_accepts_matching[v7] ____________________
+
+runner = <click.testing.CliRunner object at 0x727d3448bb60>, version = 7
+value = '017f22e2-79b0-7cc3-98c4-dc0c0c07398f'
+
+    @pytest.mark.parametrize(
+        ("version", "value"),
+        [
+            (4, V4_A),
+            (4, V4_B),
+            (4, V4_C),
+            (1, V1),
+            (3, V3),
+            (5, V5),
+            (7, V7),
+            (8, V8),
+        ],
+        ids=["v4-a", "v4-b", "v4-c", "v1", "v3", "v5", "v7", "v8"],
+    )
+    def test_uuid_version_accepts_matching(runner, version, value):
+        @click.command()
+>       @click.argument("u", type=UUIDParameterType(version=version))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:34: TypeError
+____________________ test_uuid_version_accepts_matching[v8] ____________________
+
+runner = <click.testing.CliRunner object at 0x727d34489af0>, version = 8
+value = '320c3d4d-cc00-875b-8ec9-32d5f69181c0'
+
+    @pytest.mark.parametrize(
+        ("version", "value"),
+        [
+            (4, V4_A),
+            (4, V4_B),
+            (4, V4_C),
+            (1, V1),
+            (3, V3),
+            (5, V5),
+            (7, V7),
+            (8, V8),
+        ],
+        ids=["v4-a", "v4-b", "v4-c", "v1", "v3", "v5", "v7", "v8"],
+    )
+    def test_uuid_version_accepts_matching(runner, version, value):
+        @click.command()
+>       @click.argument("u", type=UUIDParameterType(version=version))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:34: TypeError
+_____________ test_uuid_version_rejects_mismatch_argument[4-got-1] _____________
+
+runner = <click.testing.CliRunner object at 0x727d3448b9b0>, version = 4
+value = '6fa459ea-ee8a-11ea-adc1-0242ac120002'
+
+    @pytest.mark.parametrize(
+        ("version", "value"),
+        [
+            (4, V1),
+            (4, V3),
+            (4, V5),
+            (4, V7),
+            (1, V4_A),
+            (7, V8),
+            (8, V4_B),
+        ],
+        ids=["4-got-1", "4-got-3", "4-got-5", "4-got-7", "1-got-4", "7-got-8", "8-got-4"],
+    )
+    def test_uuid_version_rejects_mismatch_argument(runner, version, value):
+        @click.command()
+>       @click.argument("u", type=UUIDParameterType(version=version))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:59: TypeError
+_____________ test_uuid_version_rejects_mismatch_argument[4-got-3] _____________
+
+runner = <click.testing.CliRunner object at 0x727d33de57c0>, version = 4
+value = '6fa459ea-ee8a-3ca4-894e-db77e160355e'
+
+    @pytest.mark.parametrize(
+        ("version", "value"),
+        [
+            (4, V1),
+            (4, V3),
+            (4, V5),
+            (4, V7),
+            (1, V4_A),
+            (7, V8),
+            (8, V4_B),
+        ],
+        ids=["4-got-1", "4-got-3", "4-got-5", "4-got-7", "1-got-4", "7-got-8", "8-got-4"],
+    )
+    def test_uuid_version_rejects_mismatch_argument(runner, version, value):
+        @click.command()
+>       @click.argument("u", type=UUIDParameterType(version=version))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:59: TypeError
+_____________ test_uuid_version_rejects_mismatch_argument[4-got-5] _____________
+
+runner = <click.testing.CliRunner object at 0x727d33de5bb0>, version = 4
+value = '886313e1-3b8a-5372-9b90-0c9aee199e5d'
+
+    @pytest.mark.parametrize(
+        ("version", "value"),
+        [
+            (4, V1),
+            (4, V3),
+            (4, V5),
+            (4, V7),
+            (1, V4_A),
+            (7, V8),
+            (8, V4_B),
+        ],
+        ids=["4-got-1", "4-got-3", "4-got-5", "4-got-7", "1-got-4", "7-got-8", "8-got-4"],
+    )
+    def test_uuid_version_rejects_mismatch_argument(runner, version, value):
+        @click.command()
+>       @click.argument("u", type=UUIDParameterType(version=version))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:59: TypeError
+_____________ test_uuid_version_rejects_mismatch_argument[4-got-7] _____________
+
+runner = <click.testing.CliRunner object at 0x727d3448a210>, version = 4
+value = '017f22e2-79b0-7cc3-98c4-dc0c0c07398f'
+
+    @pytest.mark.parametrize(
+        ("version", "value"),
+        [
+            (4, V1),
+            (4, V3),
+            (4, V5),
+            (4, V7),
+            (1, V4_A),
+            (7, V8),
+            (8, V4_B),
+        ],
+        ids=["4-got-1", "4-got-3", "4-got-5", "4-got-7", "1-got-4", "7-got-8", "8-got-4"],
+    )
+    def test_uuid_version_rejects_mismatch_argument(runner, version, value):
+        @click.command()
+>       @click.argument("u", type=UUIDParameterType(version=version))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:59: TypeError
+_____________ test_uuid_version_rejects_mismatch_argument[1-got-4] _____________
+
+runner = <click.testing.CliRunner object at 0x727d3448be00>, version = 1
+value = 'f47ac10b-58cc-4372-a567-0e02b2c3d479'
+
+    @pytest.mark.parametrize(
+        ("version", "value"),
+        [
+            (4, V1),
+            (4, V3),
+            (4, V5),
+            (4, V7),
+            (1, V4_A),
+            (7, V8),
+            (8, V4_B),
+        ],
+        ids=["4-got-1", "4-got-3", "4-got-5", "4-got-7", "1-got-4", "7-got-8", "8-got-4"],
+    )
+    def test_uuid_version_rejects_mismatch_argument(runner, version, value):
+        @click.command()
+>       @click.argument("u", type=UUIDParameterType(version=version))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:59: TypeError
+_____________ test_uuid_version_rejects_mismatch_argument[7-got-8] _____________
+
+runner = <click.testing.CliRunner object at 0x727d3448bcb0>, version = 7
+value = '320c3d4d-cc00-875b-8ec9-32d5f69181c0'
+
+    @pytest.mark.parametrize(
+        ("version", "value"),
+        [
+            (4, V1),
+            (4, V3),
+            (4, V5),
+            (4, V7),
+            (1, V4_A),
+            (7, V8),
+            (8, V4_B),
+        ],
+        ids=["4-got-1", "4-got-3", "4-got-5", "4-got-7", "1-got-4", "7-got-8", "8-got-4"],
+    )
+    def test_uuid_version_rejects_mismatch_argument(runner, version, value):
+        @click.command()
+>       @click.argument("u", type=UUIDParameterType(version=version))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:59: TypeError
+_____________ test_uuid_version_rejects_mismatch_argument[8-got-4] _____________
+
+runner = <click.testing.CliRunner object at 0x727d3448a030>, version = 8
+value = '9b2f1c5e-3d4a-4f6b-8c7d-1e2f3a4b5c6d'
+
+    @pytest.mark.parametrize(
+        ("version", "value"),
+        [
+            (4, V1),
+            (4, V3),
+            (4, V5),
+            (4, V7),
+            (1, V4_A),
+            (7, V8),
+            (8, V4_B),
+        ],
+        ids=["4-got-1", "4-got-3", "4-got-5", "4-got-7", "1-got-4", "7-got-8", "8-got-4"],
+    )
+    def test_uuid_version_rejects_mismatch_argument(runner, version, value):
+        @click.command()
+>       @click.argument("u", type=UUIDParameterType(version=version))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:59: TypeError
+____________________ test_uuid_version_option_accepts[v4-a] ____________________
+
+runner = <click.testing.CliRunner object at 0x727d3445e8d0>, version = 4
+value = 'f47ac10b-58cc-4372-a567-0e02b2c3d479'
+
+    @pytest.mark.parametrize(
+        ("version", "value"),
+        [(4, V4_A), (4, V4_C), (1, V1), (5, V5)],
+        ids=["v4-a", "v4-c", "v1", "v5"],
+    )
+    def test_uuid_version_option_accepts(runner, version, value):
+        @click.command()
+>       @click.option("--id", "u", type=UUIDParameterType(version=version))
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:75: TypeError
+____________________ test_uuid_version_option_accepts[v4-c] ____________________
+
+runner = <click.testing.CliRunner object at 0x727d34486b10>, version = 4
+value = '123e4567-e89b-42d3-a456-426614174000'
+
+    @pytest.mark.parametrize(
+        ("version", "value"),
+        [(4, V4_A), (4, V4_C), (1, V1), (5, V5)],
+        ids=["v4-a", "v4-c", "v1", "v5"],
+    )
+    def test_uuid_version_option_accepts(runner, version, value):
+        @click.command()
+>       @click.option("--id", "u", type=UUIDParameterType(version=version))
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:75: TypeError
+_____________________ test_uuid_version_option_accepts[v1] _____________________
+
+runner = <click.testing.CliRunner object at 0x727d33de55e0>, version = 1
+value = '6fa459ea-ee8a-11ea-adc1-0242ac120002'
+
+    @pytest.mark.parametrize(
+        ("version", "value"),
+        [(4, V4_A), (4, V4_C), (1, V1), (5, V5)],
+        ids=["v4-a", "v4-c", "v1", "v5"],
+    )
+    def test_uuid_version_option_accepts(runner, version, value):
+        @click.command()
+>       @click.option("--id", "u", type=UUIDParameterType(version=version))
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:75: TypeError
+_____________________ test_uuid_version_option_accepts[v5] _____________________
+
+runner = <click.testing.CliRunner object at 0x727d33de5c10>, version = 5
+value = '886313e1-3b8a-5372-9b90-0c9aee199e5d'
+
+    @pytest.mark.parametrize(
+        ("version", "value"),
+        [(4, V4_A), (4, V4_C), (1, V1), (5, V5)],
+        ids=["v4-a", "v4-c", "v1", "v5"],
+    )
+    def test_uuid_version_option_accepts(runner, version, value):
+        @click.command()
+>       @click.option("--id", "u", type=UUIDParameterType(version=version))
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:75: TypeError
+__________________ test_uuid_version_option_rejects[4-got-1] ___________________
+
+runner = <click.testing.CliRunner object at 0x727d33de67e0>, version = 4
+value = '6fa459ea-ee8a-11ea-adc1-0242ac120002'
+
+    @pytest.mark.parametrize(
+        ("version", "value"),
+        [(4, V1), (4, V5), (3, V4_B)],
+        ids=["4-got-1", "4-got-5", "3-got-4"],
+    )
+    def test_uuid_version_option_rejects(runner, version, value):
+        @click.command()
+>       @click.option("--id", "u", type=UUIDParameterType(version=version))
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:91: TypeError
+__________________ test_uuid_version_option_rejects[4-got-5] ___________________
+
+runner = <click.testing.CliRunner object at 0x727d33de5ac0>, version = 4
+value = '886313e1-3b8a-5372-9b90-0c9aee199e5d'
+
+    @pytest.mark.parametrize(
+        ("version", "value"),
+        [(4, V1), (4, V5), (3, V4_B)],
+        ids=["4-got-1", "4-got-5", "3-got-4"],
+    )
+    def test_uuid_version_option_rejects(runner, version, value):
+        @click.command()
+>       @click.option("--id", "u", type=UUIDParameterType(version=version))
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:91: TypeError
+__________________ test_uuid_version_option_rejects[3-got-4] ___________________
+
+runner = <click.testing.CliRunner object at 0x727d33de7a70>, version = 3
+value = '9b2f1c5e-3d4a-4f6b-8c7d-1e2f3a4b5c6d'
+
+    @pytest.mark.parametrize(
+        ("version", "value"),
+        [(4, V1), (4, V5), (3, V4_B)],
+        ids=["4-got-1", "4-got-5", "3-got-4"],
+    )
+    def test_uuid_version_option_rejects(runner, version, value):
+        @click.command()
+>       @click.option("--id", "u", type=UUIDParameterType(version=version))
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:91: TypeError
+_________________ test_uuid_convert_object_matching_version[a] _________________
+
+value = 'f47ac10b-58cc-4372-a567-0e02b2c3d479'
+
+    @pytest.mark.parametrize("value", [V4_A, V4_B, V4_C], ids=["a", "b", "c"])
+    def test_uuid_convert_object_matching_version(value):
+>       t = UUIDParameterType(version=4)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:102: TypeError
+_________________ test_uuid_convert_object_matching_version[b] _________________
+
+value = '9b2f1c5e-3d4a-4f6b-8c7d-1e2f3a4b5c6d'
+
+    @pytest.mark.parametrize("value", [V4_A, V4_B, V4_C], ids=["a", "b", "c"])
+    def test_uuid_convert_object_matching_version(value):
+>       t = UUIDParameterType(version=4)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:102: TypeError
+_________________ test_uuid_convert_object_matching_version[c] _________________
+
+value = '123e4567-e89b-42d3-a456-426614174000'
+
+    @pytest.mark.parametrize("value", [V4_A, V4_B, V4_C], ids=["a", "b", "c"])
+    def test_uuid_convert_object_matching_version(value):
+>       t = UUIDParameterType(version=4)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:102: TypeError
+_______________ test_uuid_convert_object_mismatched_version[v1] ________________
+
+value = '6fa459ea-ee8a-11ea-adc1-0242ac120002'
+
+    @pytest.mark.parametrize(
+        "value", [V1, V3, V5, V7, V8], ids=["v1", "v3", "v5", "v7", "v8"]
+    )
+    def test_uuid_convert_object_mismatched_version(value):
+>       t = UUIDParameterType(version=4)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:113: TypeError
+_______________ test_uuid_convert_object_mismatched_version[v3] ________________
+
+value = '6fa459ea-ee8a-3ca4-894e-db77e160355e'
+
+    @pytest.mark.parametrize(
+        "value", [V1, V3, V5, V7, V8], ids=["v1", "v3", "v5", "v7", "v8"]
+    )
+    def test_uuid_convert_object_mismatched_version(value):
+>       t = UUIDParameterType(version=4)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:113: TypeError
+_______________ test_uuid_convert_object_mismatched_version[v5] ________________
+
+value = '886313e1-3b8a-5372-9b90-0c9aee199e5d'
+
+    @pytest.mark.parametrize(
+        "value", [V1, V3, V5, V7, V8], ids=["v1", "v3", "v5", "v7", "v8"]
+    )
+    def test_uuid_convert_object_mismatched_version(value):
+>       t = UUIDParameterType(version=4)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:113: TypeError
+_______________ test_uuid_convert_object_mismatched_version[v7] ________________
+
+value = '017f22e2-79b0-7cc3-98c4-dc0c0c07398f'
+
+    @pytest.mark.parametrize(
+        "value", [V1, V3, V5, V7, V8], ids=["v1", "v3", "v5", "v7", "v8"]
+    )
+    def test_uuid_convert_object_mismatched_version(value):
+>       t = UUIDParameterType(version=4)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:113: TypeError
+_______________ test_uuid_convert_object_mismatched_version[v8] ________________
+
+value = '320c3d4d-cc00-875b-8ec9-32d5f69181c0'
+
+    @pytest.mark.parametrize(
+        "value", [V1, V3, V5, V7, V8], ids=["v1", "v3", "v5", "v7", "v8"]
+    )
+    def test_uuid_convert_object_mismatched_version(value):
+>       t = UUIDParameterType(version=4)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:113: TypeError
+______________________ test_uuid_version_out_of_range[0] _______________________
+
+version = 0
+
+    @pytest.mark.parametrize(
+        "version", [0, 9, -1, 10, 100], ids=["0", "9", "-1", "10", "100"]
+    )
+    def test_uuid_version_out_of_range(version):
+        with pytest.raises(ValueError):
+>           UUIDParameterType(version=version)
+E           TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:123: TypeError
+______________________ test_uuid_version_out_of_range[9] _______________________
+
+version = 9
+
+    @pytest.mark.parametrize(
+        "version", [0, 9, -1, 10, 100], ids=["0", "9", "-1", "10", "100"]
+    )
+    def test_uuid_version_out_of_range(version):
+        with pytest.raises(ValueError):
+>           UUIDParameterType(version=version)
+E           TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:123: TypeError
+______________________ test_uuid_version_out_of_range[-1] ______________________
+
+version = -1
+
+    @pytest.mark.parametrize(
+        "version", [0, 9, -1, 10, 100], ids=["0", "9", "-1", "10", "100"]
+    )
+    def test_uuid_version_out_of_range(version):
+        with pytest.raises(ValueError):
+>           UUIDParameterType(version=version)
+E           TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:123: TypeError
+______________________ test_uuid_version_out_of_range[10] ______________________
+
+version = 10
+
+    @pytest.mark.parametrize(
+        "version", [0, 9, -1, 10, 100], ids=["0", "9", "-1", "10", "100"]
+    )
+    def test_uuid_version_out_of_range(version):
+        with pytest.raises(ValueError):
+>           UUIDParameterType(version=version)
+E           TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:123: TypeError
+_____________________ test_uuid_version_out_of_range[100] ______________________
+
+version = 100
+
+    @pytest.mark.parametrize(
+        "version", [0, 9, -1, 10, 100], ids=["0", "9", "-1", "10", "100"]
+    )
+    def test_uuid_version_out_of_range(version):
+        with pytest.raises(ValueError):
+>           UUIDParameterType(version=version)
+E           TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:123: TypeError
+________________________ test_uuid_version_in_range[1] _________________________
+
+version = 1
+
+    @pytest.mark.parametrize("version", [1, 2, 4, 8], ids=["1", "2", "4", "8"])
+    def test_uuid_version_in_range(version):
+>       UUIDParameterType(version=version)
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:128: TypeError
+________________________ test_uuid_version_in_range[2] _________________________
+
+version = 2
+
+    @pytest.mark.parametrize("version", [1, 2, 4, 8], ids=["1", "2", "4", "8"])
+    def test_uuid_version_in_range(version):
+>       UUIDParameterType(version=version)
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:128: TypeError
+________________________ test_uuid_version_in_range[4] _________________________
+
+version = 4
+
+    @pytest.mark.parametrize("version", [1, 2, 4, 8], ids=["1", "2", "4", "8"])
+    def test_uuid_version_in_range(version):
+>       UUIDParameterType(version=version)
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:128: TypeError
+________________________ test_uuid_version_in_range[8] _________________________
+
+version = 8
+
+    @pytest.mark.parametrize("version", [1, 2, 4, 8], ids=["1", "2", "4", "8"])
+    def test_uuid_version_in_range(version):
+>       UUIDParameterType(version=version)
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:128: TypeError
+___________ test_uuid_repr_without_version_differs_from_versioned[1] ___________
+
+version = 1
+
+    @pytest.mark.parametrize("version", [1, 4, 7, 8], ids=["1", "4", "7", "8"])
+    def test_uuid_repr_without_version_differs_from_versioned(version):
+        assert repr(UUIDParameterType()) == "UUID"
+>       assert repr(UUIDParameterType(version=version)) != "UUID"
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:134: TypeError
+___________ test_uuid_repr_without_version_differs_from_versioned[4] ___________
+
+version = 4
+
+    @pytest.mark.parametrize("version", [1, 4, 7, 8], ids=["1", "4", "7", "8"])
+    def test_uuid_repr_without_version_differs_from_versioned(version):
+        assert repr(UUIDParameterType()) == "UUID"
+>       assert repr(UUIDParameterType(version=version)) != "UUID"
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:134: TypeError
+___________ test_uuid_repr_without_version_differs_from_versioned[7] ___________
+
+version = 7
+
+    @pytest.mark.parametrize("version", [1, 4, 7, 8], ids=["1", "4", "7", "8"])
+    def test_uuid_repr_without_version_differs_from_versioned(version):
+        assert repr(UUIDParameterType()) == "UUID"
+>       assert repr(UUIDParameterType(version=version)) != "UUID"
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:134: TypeError
+___________ test_uuid_repr_without_version_differs_from_versioned[8] ___________
+
+version = 8
+
+    @pytest.mark.parametrize("version", [1, 4, 7, 8], ids=["1", "4", "7", "8"])
+    def test_uuid_repr_without_version_differs_from_versioned(version):
+        assert repr(UUIDParameterType()) == "UUID"
+>       assert repr(UUIDParameterType(version=version)) != "UUID"
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:134: TypeError
+________________________ test_uuid_repr_with_version[1] ________________________
+
+version = 1
+
+    @pytest.mark.parametrize("version", [1, 4, 7, 8], ids=["1", "4", "7", "8"])
+    def test_uuid_repr_with_version(version):
+>       r = repr(UUIDParameterType(version=version))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:139: TypeError
+________________________ test_uuid_repr_with_version[4] ________________________
+
+version = 4
+
+    @pytest.mark.parametrize("version", [1, 4, 7, 8], ids=["1", "4", "7", "8"])
+    def test_uuid_repr_with_version(version):
+>       r = repr(UUIDParameterType(version=version))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:139: TypeError
+________________________ test_uuid_repr_with_version[7] ________________________
+
+version = 7
+
+    @pytest.mark.parametrize("version", [1, 4, 7, 8], ids=["1", "4", "7", "8"])
+    def test_uuid_repr_with_version(version):
+>       r = repr(UUIDParameterType(version=version))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:139: TypeError
+________________________ test_uuid_repr_with_version[8] ________________________
+
+version = 8
+
+    @pytest.mark.parametrize("version", [1, 4, 7, 8], ids=["1", "4", "7", "8"])
+    def test_uuid_repr_with_version(version):
+>       r = repr(UUIDParameterType(version=version))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UUIDParameterType() takes no arguments
+
+tests/test_feature_uuid_version_check.py:139: TypeError
+=========================== short test summary info ============================
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_version_accepts_matching[v4-a]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_version_accepts_matching[v4-b]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_version_accepts_matching[v4-c]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_version_accepts_matching[v1]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_version_accepts_matching[v3]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_version_accepts_matching[v5]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_version_accepts_matching[v7]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_version_accepts_matching[v8]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_version_rejects_mismatch_argument[4-got-1]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_version_rejects_mismatch_argument[4-got-3]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_version_rejects_mismatch_argument[4-got-5]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_version_rejects_mismatch_argument[4-got-7]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_version_rejects_mismatch_argument[1-got-4]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_version_rejects_mismatch_argument[7-got-8]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_version_rejects_mismatch_argument[8-got-4]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_version_option_accepts[v4-a]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_version_option_accepts[v4-c]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_version_option_accepts[v1]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_version_option_accepts[v5]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_version_option_rejects[4-got-1]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_version_option_rejects[4-got-5]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_version_option_rejects[3-got-4]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_convert_object_matching_version[a]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_convert_object_matching_version[b]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_convert_object_matching_version[c]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_convert_object_mismatched_version[v1]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_convert_object_mismatched_version[v3]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_convert_object_mismatched_version[v5]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_convert_object_mismatched_version[v7]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_convert_object_mismatched_version[v8]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_version_out_of_range[0]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_version_out_of_range[9]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_version_out_of_range[-1]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_version_out_of_range[10]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_version_out_of_range[100]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_version_in_range[1]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_version_in_range[2]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_version_in_range[4]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_version_in_range[8]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_repr_without_version_differs_from_versioned[1]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_repr_without_version_differs_from_versioned[4]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_repr_without_version_differs_from_versioned[7]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_repr_without_version_differs_from_versioned[8]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_repr_with_version[1]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_repr_with_version[4]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_repr_with_version[7]
+FAILED tests/test_feature_uuid_version_check.py::test_uuid_repr_with_version[8]
+47 failed, 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 3.95s

@@ -1,0 +1,4 @@
+FEATURE: `click.DateTime` now takes an optional `tz` argument that attaches a time zone to the datetimes it returns.
+INTERFACE: `click.DateTime(formats=None, tz=datetime.timezone.utc)`, used as `type=` on an option or argument. The default `tz=None` keeps the old behaviour.
+FILES: src/click/types.py
+SUMMARY: With `tz` set, any naive datetime the type produces gets `tzinfo=tz`. This covers strings parsed with the formats and values that are already `datetime` objects. Datetimes that already have a time zone, for example from a `%z` format, are left unchanged. Passing a `tz` that isn't a `tzinfo` instance raises `TypeError` when the type is constructed. `to_info_dict()` only includes a `"tz"` key when `tz` is set, so existing info-dict output is the same. I did not write a scratch test for the new behaviour. The full suite passes (2434 passed, 24 skipped, 1 xfailed), but nothing in it exercises `tz`.

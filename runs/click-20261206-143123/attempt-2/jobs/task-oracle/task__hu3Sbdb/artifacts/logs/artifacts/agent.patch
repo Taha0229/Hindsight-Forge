@@ -1,0 +1,78 @@
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..ee5b4ce 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -1078,6 +1078,11 @@ class Path(ParamType[_PathT_co, str | os.PathLike[str]], t.Generic[_PathT_co]):
+     :param path_type: Convert the incoming path value to this type. If
+         ``None``, keep Python's default, which is ``str``. Useful to
+         convert to :class:`pathlib.Path`.
++    :param suffixes: Only accept paths whose file name ends with one of
++        these suffixes, compared case-insensitively. Each must start
++        with ``.``, and may contain several parts such as ``.tar.gz``.
++        A single string is treated as one suffix. A dash allowed by
++        ``allow_dash`` is not checked.
+ 
+     .. versionchanged:: 8.5.1
+         Reveal the actual type of the value as converted from raw input.
+@@ -1115,7 +1120,28 @@ class Path(ParamType[_PathT_co, str | os.PathLike[str]], t.Generic[_PathT_co]):
+         allow_dash: bool = False,
+         path_type: type[_PathT_co] | None = None,
+         executable: bool = False,
++        suffixes: str | cabc.Sequence[str] | None = None,
+     ) -> None:
++        self.suffixes: tuple[str, ...] | None = None
++
++        if suffixes is not None:
++            if isinstance(suffixes, str):
++                suffixes = [suffixes]
++
++            normalized = tuple(s.lower() for s in suffixes)
++
++            if not normalized:
++                raise ValueError("'suffixes' must not be empty.")
++
++            for s in normalized:
++                if len(s) < 2 or not s.startswith("."):
++                    raise ValueError(
++                        f"Invalid suffix {s!r}, it must start with '.' and"
++                        " have at least one more character."
++                    )
++
++            self.suffixes = normalized
++
+         self.exists = exists
+         self.file_okay = file_okay
+         self.dir_okay = dir_okay
+@@ -1141,6 +1167,7 @@ class Path(ParamType[_PathT_co, str | os.PathLike[str]], t.Generic[_PathT_co]):
+             "writable": self.writable,
+             "readable": self.readable,
+             "allow_dash": self.allow_dash,
++            **({"suffixes": list(self.suffixes)} if self.suffixes else {}),
+             **super().to_info_dict(),
+         }
+ 
+@@ -1170,6 +1197,24 @@ class Path(ParamType[_PathT_co, str | os.PathLike[str]], t.Generic[_PathT_co]):
+         is_dash = self.file_okay and self.allow_dash and rv == dash
+ 
+         if not is_dash:
++            if self.suffixes is not None:
++                name = os.path.basename(os.fsdecode(rv)).lower()
++
++                # The file name must have something in front of the suffix,
++                # so a hidden file like ".txt" is not considered a ".txt" file.
++                if not any(
++                    name.endswith(s) and len(name) > len(s) for s in self.suffixes
++                ):
++                    self.fail(
++                        _("{name} {filename!r} must end with {suffixes}.").format(
++                            name=self.name.title(),
++                            filename=format_filename(value),
++                            suffixes=", ".join(self.suffixes),
++                        ),
++                        param,
++                        ctx,
++                    )
++
+             if self.resolve_path:
+                 rv = os.path.realpath(rv)
+ 

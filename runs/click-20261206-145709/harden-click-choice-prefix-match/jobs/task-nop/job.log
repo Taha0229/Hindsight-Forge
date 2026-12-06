@@ -1,0 +1,6 @@
+Agent 'nop' does not declare an options_model; leftover kwargs are ignored
+Skipping image OS validation for hb__f683726e6f2f543c582ce9cc301c192a: docker inspect returned 1
+Collecting main service artifacts
+Running collect hook in service 'main': 'mkdir -p /logs/artifacts && cd /app && git add -A && git diff --cached --binary HEAD -- src > /logs/artifacts/agent.patch'
+Collect hook in service 'main' completed
+Skipping image OS validation for hb__f683726e6f2f543c582ce9cc301c192a: docker inspect returned 1

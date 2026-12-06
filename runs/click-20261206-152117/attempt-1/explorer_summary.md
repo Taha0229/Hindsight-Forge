@@ -1,0 +1,4 @@
+FEATURE: `HelpFormatter.write_dl` can now sort its rows by term, using a new opt-in `sort` flag.
+INTERFACE: `HelpFormatter.write_dl(rows, col_max=30, col_spacing=2, sort=False)`. For example, `formatter.write_dl(rows, sort=True)`.
+FILES: src/click/formatting.py
+SUMMARY: With `sort=True`, rows are sorted by their first column, ignoring case (`casefold`) and ANSI styling. Styled terms such as `"\x1b[1mA\x1b[0m"` therefore sort next to plain `a`. The sort is stable, so rows with equal terms keep their original order. Rows are copied into a list first, so generators work, and the two-column check still runs before sorting, so bad rows still raise `TypeError`. The default `sort=False` leaves the output unchanged. I added a scratch test for this; the full suite passes, and I did not add a permanent test.

@@ -1,0 +1,632 @@
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+................................x....................................... [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 25%]
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF................................. [ 28%]
+........................................................................ [ 31%]
+........................................................................ [ 34%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 48%]
+........................................................................ [ 51%]
+........................................................................ [ 54%]
+........................................................................ [ 57%]
+........................................................................ [ 60%]
+........................................................................ [ 63%]
+...sssssssssssssssssssss..................ss............................ [ 66%]
+........................................................................ [ 69%]
+........................................................................ [ 72%]
+..............................................s......................... [ 74%]
+........................................................................ [ 77%]
+........................................................................ [ 80%]
+........................................................................ [ 83%]
+........................................................................ [ 86%]
+........................................................................ [ 89%]
+........................................................................ [ 92%]
+........................................................................ [ 95%]
+........................................................................ [ 97%]
+..................................................                       [100%]
+=================================== FAILURES ===================================
+_________________ test_click_exception_custom_exit_code[seven] _________________
+
+code = 7
+
+    @pytest.mark.parametrize("code", [7, 3, 42, 255], ids=["seven", "three", "forty-two", "max"])
+    def test_click_exception_custom_exit_code(code):
+>       e = click.ClickException("boom", exit_code=code)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ClickException.__init__() got an unexpected keyword argument 'exit_code'
+
+tests/test_feature_exception_exit_code.py:7: TypeError
+_________________ test_click_exception_custom_exit_code[three] _________________
+
+code = 3
+
+    @pytest.mark.parametrize("code", [7, 3, 42, 255], ids=["seven", "three", "forty-two", "max"])
+    def test_click_exception_custom_exit_code(code):
+>       e = click.ClickException("boom", exit_code=code)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ClickException.__init__() got an unexpected keyword argument 'exit_code'
+
+tests/test_feature_exception_exit_code.py:7: TypeError
+_______________ test_click_exception_custom_exit_code[forty-two] _______________
+
+code = 42
+
+    @pytest.mark.parametrize("code", [7, 3, 42, 255], ids=["seven", "three", "forty-two", "max"])
+    def test_click_exception_custom_exit_code(code):
+>       e = click.ClickException("boom", exit_code=code)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ClickException.__init__() got an unexpected keyword argument 'exit_code'
+
+tests/test_feature_exception_exit_code.py:7: TypeError
+__________________ test_click_exception_custom_exit_code[max] __________________
+
+code = 255
+
+    @pytest.mark.parametrize("code", [7, 3, 42, 255], ids=["seven", "three", "forty-two", "max"])
+    def test_click_exception_custom_exit_code(code):
+>       e = click.ClickException("boom", exit_code=code)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ClickException.__init__() got an unexpected keyword argument 'exit_code'
+
+tests/test_feature_exception_exit_code.py:7: TypeError
+______________ test_click_exception_default_exit_code_kept[boom] _______________
+
+message = 'boom'
+
+    @pytest.mark.parametrize("message", ["boom", "another", "x y z"], ids=["boom", "another", "spaces"])
+    def test_click_exception_default_exit_code_kept(message):
+>       assert click.ClickException(message, exit_code=7).exit_code == 7
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ClickException.__init__() got an unexpected keyword argument 'exit_code'
+
+tests/test_feature_exception_exit_code.py:13: TypeError
+_____________ test_click_exception_default_exit_code_kept[another] _____________
+
+message = 'another'
+
+    @pytest.mark.parametrize("message", ["boom", "another", "x y z"], ids=["boom", "another", "spaces"])
+    def test_click_exception_default_exit_code_kept(message):
+>       assert click.ClickException(message, exit_code=7).exit_code == 7
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ClickException.__init__() got an unexpected keyword argument 'exit_code'
+
+tests/test_feature_exception_exit_code.py:13: TypeError
+_____________ test_click_exception_default_exit_code_kept[spaces] ______________
+
+message = 'x y z'
+
+    @pytest.mark.parametrize("message", ["boom", "another", "x y z"], ids=["boom", "another", "spaces"])
+    def test_click_exception_default_exit_code_kept(message):
+>       assert click.ClickException(message, exit_code=7).exit_code == 7
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ClickException.__init__() got an unexpected keyword argument 'exit_code'
+
+tests/test_feature_exception_exit_code.py:13: TypeError
+_________________ test_click_exception_exit_code_keyword_only __________________
+
+    def test_click_exception_exit_code_keyword_only():
+>       assert click.ClickException("boom", exit_code=7).exit_code == 7
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ClickException.__init__() got an unexpected keyword argument 'exit_code'
+
+tests/test_feature_exception_exit_code.py:18: TypeError
+___________________ test_usage_error_custom_exit_code[nine] ____________________
+
+code = 9
+
+    @pytest.mark.parametrize("code", [9, 4, 100, 127], ids=["nine", "four", "hundred", "127"])
+    def test_usage_error_custom_exit_code(code):
+>       e = click.UsageError("bad", exit_code=code)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UsageError.__init__() got an unexpected keyword argument 'exit_code'
+
+tests/test_feature_exception_exit_code.py:25: TypeError
+___________________ test_usage_error_custom_exit_code[four] ____________________
+
+code = 4
+
+    @pytest.mark.parametrize("code", [9, 4, 100, 127], ids=["nine", "four", "hundred", "127"])
+    def test_usage_error_custom_exit_code(code):
+>       e = click.UsageError("bad", exit_code=code)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UsageError.__init__() got an unexpected keyword argument 'exit_code'
+
+tests/test_feature_exception_exit_code.py:25: TypeError
+__________________ test_usage_error_custom_exit_code[hundred] __________________
+
+code = 100
+
+    @pytest.mark.parametrize("code", [9, 4, 100, 127], ids=["nine", "four", "hundred", "127"])
+    def test_usage_error_custom_exit_code(code):
+>       e = click.UsageError("bad", exit_code=code)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UsageError.__init__() got an unexpected keyword argument 'exit_code'
+
+tests/test_feature_exception_exit_code.py:25: TypeError
+____________________ test_usage_error_custom_exit_code[127] ____________________
+
+code = 127
+
+    @pytest.mark.parametrize("code", [9, 4, 100, 127], ids=["nine", "four", "hundred", "127"])
+    def test_usage_error_custom_exit_code(code):
+>       e = click.UsageError("bad", exit_code=code)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UsageError.__init__() got an unexpected keyword argument 'exit_code'
+
+tests/test_feature_exception_exit_code.py:25: TypeError
+_________________ test_usage_error_default_exit_code_kept[bad] _________________
+
+message = 'bad'
+
+    @pytest.mark.parametrize("message", ["bad", "worse", "a b"], ids=["bad", "worse", "spaces"])
+    def test_usage_error_default_exit_code_kept(message):
+>       assert click.UsageError(message, exit_code=9).exit_code == 9
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UsageError.__init__() got an unexpected keyword argument 'exit_code'
+
+tests/test_feature_exception_exit_code.py:31: TypeError
+________________ test_usage_error_default_exit_code_kept[worse] ________________
+
+message = 'worse'
+
+    @pytest.mark.parametrize("message", ["bad", "worse", "a b"], ids=["bad", "worse", "spaces"])
+    def test_usage_error_default_exit_code_kept(message):
+>       assert click.UsageError(message, exit_code=9).exit_code == 9
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UsageError.__init__() got an unexpected keyword argument 'exit_code'
+
+tests/test_feature_exception_exit_code.py:31: TypeError
+_______________ test_usage_error_default_exit_code_kept[spaces] ________________
+
+message = 'a b'
+
+    @pytest.mark.parametrize("message", ["bad", "worse", "a b"], ids=["bad", "worse", "spaces"])
+    def test_usage_error_default_exit_code_kept(message):
+>       assert click.UsageError(message, exit_code=9).exit_code == 9
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UsageError.__init__() got an unexpected keyword argument 'exit_code'
+
+tests/test_feature_exception_exit_code.py:31: TypeError
+___________________ test_usage_error_exit_code_with_ctx_none ___________________
+
+    def test_usage_error_exit_code_with_ctx_none():
+>       e = click.UsageError("bad", ctx=None, exit_code=11)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UsageError.__init__() got an unexpected keyword argument 'exit_code'
+
+tests/test_feature_exception_exit_code.py:36: TypeError
+___________ test_click_exception_custom_exit_code_in_command[seven] ____________
+
+runner = <click.testing.CliRunner object at 0x7585e70e0dd0>, message = 'boom'
+code = 7
+
+    @pytest.mark.parametrize(
+        ("message", "code"),
+        [("boom", 7), ("kaput", 3), ("oh-no", 99)],
+        ids=["seven", "three", "ninety-nine"],
+    )
+    def test_click_exception_custom_exit_code_in_command(runner, message, code):
+        @click.command
+        def cmd():
+            raise click.ClickException(message, exit_code=code)
+    
+        result = runner.invoke(cmd, [])
+>       assert result.exit_code == code
+E       assert 1 == 7
+E        +  where 1 = <Result TypeError("ClickException.__init__() got an unexpected keyword argument 'exit_code'")>.exit_code
+
+tests/test_feature_exception_exit_code.py:51: AssertionError
+___________ test_click_exception_custom_exit_code_in_command[three] ____________
+
+runner = <click.testing.CliRunner object at 0x7585e70e0c80>, message = 'kaput'
+code = 3
+
+    @pytest.mark.parametrize(
+        ("message", "code"),
+        [("boom", 7), ("kaput", 3), ("oh-no", 99)],
+        ids=["seven", "three", "ninety-nine"],
+    )
+    def test_click_exception_custom_exit_code_in_command(runner, message, code):
+        @click.command
+        def cmd():
+            raise click.ClickException(message, exit_code=code)
+    
+        result = runner.invoke(cmd, [])
+>       assert result.exit_code == code
+E       assert 1 == 3
+E        +  where 1 = <Result TypeError("ClickException.__init__() got an unexpected keyword argument 'exit_code'")>.exit_code
+
+tests/test_feature_exception_exit_code.py:51: AssertionError
+________ test_click_exception_custom_exit_code_in_command[ninety-nine] _________
+
+runner = <click.testing.CliRunner object at 0x7585e777b170>, message = 'oh-no'
+code = 99
+
+    @pytest.mark.parametrize(
+        ("message", "code"),
+        [("boom", 7), ("kaput", 3), ("oh-no", 99)],
+        ids=["seven", "three", "ninety-nine"],
+    )
+    def test_click_exception_custom_exit_code_in_command(runner, message, code):
+        @click.command
+        def cmd():
+            raise click.ClickException(message, exit_code=code)
+    
+        result = runner.invoke(cmd, [])
+>       assert result.exit_code == code
+E       assert 1 == 99
+E        +  where 1 = <Result TypeError("ClickException.__init__() got an unexpected keyword argument 'exit_code'")>.exit_code
+
+tests/test_feature_exception_exit_code.py:51: AssertionError
+______________ test_usage_error_custom_exit_code_in_command[nine] ______________
+
+runner = <click.testing.CliRunner object at 0x7585e777a390>, message = 'bad'
+code = 9
+
+    @pytest.mark.parametrize(
+        ("message", "code"),
+        [("bad", 9), ("wrong-thing", 5), ("nope", 77)],
+        ids=["nine", "five", "seventy-seven"],
+    )
+    def test_usage_error_custom_exit_code_in_command(runner, message, code):
+        @click.command
+        def cmd():
+            raise click.UsageError(message, exit_code=code)
+    
+        result = runner.invoke(cmd, [])
+>       assert result.exit_code == code
+E       assert 1 == 9
+E        +  where 1 = <Result TypeError("UsageError.__init__() got an unexpected keyword argument 'exit_code'")>.exit_code
+
+tests/test_feature_exception_exit_code.py:66: AssertionError
+______________ test_usage_error_custom_exit_code_in_command[five] ______________
+
+runner = <click.testing.CliRunner object at 0x7585e777a000>
+message = 'wrong-thing', code = 5
+
+    @pytest.mark.parametrize(
+        ("message", "code"),
+        [("bad", 9), ("wrong-thing", 5), ("nope", 77)],
+        ids=["nine", "five", "seventy-seven"],
+    )
+    def test_usage_error_custom_exit_code_in_command(runner, message, code):
+        @click.command
+        def cmd():
+            raise click.UsageError(message, exit_code=code)
+    
+        result = runner.invoke(cmd, [])
+>       assert result.exit_code == code
+E       assert 1 == 5
+E        +  where 1 = <Result TypeError("UsageError.__init__() got an unexpected keyword argument 'exit_code'")>.exit_code
+
+tests/test_feature_exception_exit_code.py:66: AssertionError
+_________ test_usage_error_custom_exit_code_in_command[seventy-seven] __________
+
+runner = <click.testing.CliRunner object at 0x7585ecaa5040>, message = 'nope'
+code = 77
+
+    @pytest.mark.parametrize(
+        ("message", "code"),
+        [("bad", 9), ("wrong-thing", 5), ("nope", 77)],
+        ids=["nine", "five", "seventy-seven"],
+    )
+    def test_usage_error_custom_exit_code_in_command(runner, message, code):
+        @click.command
+        def cmd():
+            raise click.UsageError(message, exit_code=code)
+    
+        result = runner.invoke(cmd, [])
+>       assert result.exit_code == code
+E       assert 1 == 77
+E        +  where 1 = <Result TypeError("UsageError.__init__() got an unexpected keyword argument 'exit_code'")>.exit_code
+
+tests/test_feature_exception_exit_code.py:66: AssertionError
+_________________ test_default_exit_codes_in_command_unchanged _________________
+
+runner = <click.testing.CliRunner object at 0x7585e7777230>
+
+    def test_default_exit_codes_in_command_unchanged(runner):
+        @click.command
+        def a():
+            raise click.ClickException("boom")
+    
+        @click.command
+        def b():
+            raise click.UsageError("bad")
+    
+        @click.command
+        def c():
+            raise click.ClickException("boom", exit_code=7)
+    
+        assert runner.invoke(a, []).exit_code == 1
+        assert runner.invoke(b, []).exit_code == 2
+>       assert runner.invoke(c, []).exit_code == 7
+E       assert 1 == 7
+E        +  where 1 = <Result TypeError("ClickException.__init__() got an unexpected keyword argument 'exit_code'")>.exit_code
+E        +    where <Result TypeError("ClickException.__init__() got an unexpected keyword argument 'exit_code'")> = invoke(<Command c>, [])
+E        +      where invoke = <click.testing.CliRunner object at 0x7585e7777230>.invoke
+
+tests/test_feature_exception_exit_code.py:85: AssertionError
+________________________ test_zero_exit_code_attribute _________________________
+
+    def test_zero_exit_code_attribute():
+>       assert click.ClickException("x", exit_code=0).exit_code == 0
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ClickException.__init__() got an unexpected keyword argument 'exit_code'
+
+tests/test_feature_exception_exit_code.py:89: TypeError
+_______________ test_zero_exit_code_in_command[click-exception] ________________
+
+runner = <click.testing.CliRunner object at 0x7585e70e1d30>
+exc_type = <class 'click.exceptions.ClickException'>
+
+    @pytest.mark.parametrize(
+        "exc_type",
+        [click.ClickException, click.UsageError],
+        ids=["click-exception", "usage-error"],
+    )
+    def test_zero_exit_code_in_command(runner, exc_type):
+        @click.command
+        def cmd():
+            raise exc_type("x", exit_code=0)
+    
+        result = runner.invoke(cmd, [])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("ClickException.__init__() got an unexpected keyword argument 'exit_code'")>.exit_code
+
+tests/test_feature_exception_exit_code.py:104: AssertionError
+_________________ test_zero_exit_code_in_command[usage-error] __________________
+
+runner = <click.testing.CliRunner object at 0x7585e70e1a60>
+exc_type = <class 'click.exceptions.UsageError'>
+
+    @pytest.mark.parametrize(
+        "exc_type",
+        [click.ClickException, click.UsageError],
+        ids=["click-exception", "usage-error"],
+    )
+    def test_zero_exit_code_in_command(runner, exc_type):
+        @click.command
+        def cmd():
+            raise exc_type("x", exit_code=0)
+    
+        result = runner.invoke(cmd, [])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("UsageError.__init__() got an unexpected keyword argument 'exit_code'")>.exit_code
+
+tests/test_feature_exception_exit_code.py:104: AssertionError
+_________________ test_click_exception_non_int_exit_code[str] __________________
+
+value = '3'
+
+    @pytest.mark.parametrize(
+        "value",
+        ["3", True, 1.5, False, 2.0],
+        ids=["str", "true", "float", "false", "float-whole"],
+    )
+    def test_click_exception_non_int_exit_code(value):
+>       assert click.ClickException("x", exit_code=4).exit_code == 4
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ClickException.__init__() got an unexpected keyword argument 'exit_code'
+
+tests/test_feature_exception_exit_code.py:113: TypeError
+_________________ test_click_exception_non_int_exit_code[true] _________________
+
+value = True
+
+    @pytest.mark.parametrize(
+        "value",
+        ["3", True, 1.5, False, 2.0],
+        ids=["str", "true", "float", "false", "float-whole"],
+    )
+    def test_click_exception_non_int_exit_code(value):
+>       assert click.ClickException("x", exit_code=4).exit_code == 4
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ClickException.__init__() got an unexpected keyword argument 'exit_code'
+
+tests/test_feature_exception_exit_code.py:113: TypeError
+________________ test_click_exception_non_int_exit_code[float] _________________
+
+value = 1.5
+
+    @pytest.mark.parametrize(
+        "value",
+        ["3", True, 1.5, False, 2.0],
+        ids=["str", "true", "float", "false", "float-whole"],
+    )
+    def test_click_exception_non_int_exit_code(value):
+>       assert click.ClickException("x", exit_code=4).exit_code == 4
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ClickException.__init__() got an unexpected keyword argument 'exit_code'
+
+tests/test_feature_exception_exit_code.py:113: TypeError
+________________ test_click_exception_non_int_exit_code[false] _________________
+
+value = False
+
+    @pytest.mark.parametrize(
+        "value",
+        ["3", True, 1.5, False, 2.0],
+        ids=["str", "true", "float", "false", "float-whole"],
+    )
+    def test_click_exception_non_int_exit_code(value):
+>       assert click.ClickException("x", exit_code=4).exit_code == 4
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ClickException.__init__() got an unexpected keyword argument 'exit_code'
+
+tests/test_feature_exception_exit_code.py:113: TypeError
+_____________ test_click_exception_non_int_exit_code[float-whole] ______________
+
+value = 2.0
+
+    @pytest.mark.parametrize(
+        "value",
+        ["3", True, 1.5, False, 2.0],
+        ids=["str", "true", "float", "false", "float-whole"],
+    )
+    def test_click_exception_non_int_exit_code(value):
+>       assert click.ClickException("x", exit_code=4).exit_code == 4
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ClickException.__init__() got an unexpected keyword argument 'exit_code'
+
+tests/test_feature_exception_exit_code.py:113: TypeError
+___________________ test_usage_error_non_int_exit_code[str] ____________________
+
+value = '3'
+
+    @pytest.mark.parametrize(
+        "value",
+        ["3", True, 1.5, False, "abc"],
+        ids=["str", "true", "float", "false", "word"],
+    )
+    def test_usage_error_non_int_exit_code(value):
+>       assert click.UsageError("x", exit_code=4).exit_code == 4
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UsageError.__init__() got an unexpected keyword argument 'exit_code'
+
+tests/test_feature_exception_exit_code.py:124: TypeError
+___________________ test_usage_error_non_int_exit_code[true] ___________________
+
+value = True
+
+    @pytest.mark.parametrize(
+        "value",
+        ["3", True, 1.5, False, "abc"],
+        ids=["str", "true", "float", "false", "word"],
+    )
+    def test_usage_error_non_int_exit_code(value):
+>       assert click.UsageError("x", exit_code=4).exit_code == 4
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UsageError.__init__() got an unexpected keyword argument 'exit_code'
+
+tests/test_feature_exception_exit_code.py:124: TypeError
+__________________ test_usage_error_non_int_exit_code[float] ___________________
+
+value = 1.5
+
+    @pytest.mark.parametrize(
+        "value",
+        ["3", True, 1.5, False, "abc"],
+        ids=["str", "true", "float", "false", "word"],
+    )
+    def test_usage_error_non_int_exit_code(value):
+>       assert click.UsageError("x", exit_code=4).exit_code == 4
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UsageError.__init__() got an unexpected keyword argument 'exit_code'
+
+tests/test_feature_exception_exit_code.py:124: TypeError
+__________________ test_usage_error_non_int_exit_code[false] ___________________
+
+value = False
+
+    @pytest.mark.parametrize(
+        "value",
+        ["3", True, 1.5, False, "abc"],
+        ids=["str", "true", "float", "false", "word"],
+    )
+    def test_usage_error_non_int_exit_code(value):
+>       assert click.UsageError("x", exit_code=4).exit_code == 4
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UsageError.__init__() got an unexpected keyword argument 'exit_code'
+
+tests/test_feature_exception_exit_code.py:124: TypeError
+___________________ test_usage_error_non_int_exit_code[word] ___________________
+
+value = 'abc'
+
+    @pytest.mark.parametrize(
+        "value",
+        ["3", True, 1.5, False, "abc"],
+        ids=["str", "true", "float", "false", "word"],
+    )
+    def test_usage_error_non_int_exit_code(value):
+>       assert click.UsageError("x", exit_code=4).exit_code == 4
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: UsageError.__init__() got an unexpected keyword argument 'exit_code'
+
+tests/test_feature_exception_exit_code.py:124: TypeError
+_______________________ test_valid_int_still_works[four] _______________________
+
+code = 4
+
+    @pytest.mark.parametrize("code", [4, 0, 12], ids=["four", "zero", "twelve"])
+    def test_valid_int_still_works(code):
+>       assert click.ClickException("x", exit_code=code).exit_code == code
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ClickException.__init__() got an unexpected keyword argument 'exit_code'
+
+tests/test_feature_exception_exit_code.py:131: TypeError
+_______________________ test_valid_int_still_works[zero] _______________________
+
+code = 0
+
+    @pytest.mark.parametrize("code", [4, 0, 12], ids=["four", "zero", "twelve"])
+    def test_valid_int_still_works(code):
+>       assert click.ClickException("x", exit_code=code).exit_code == code
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ClickException.__init__() got an unexpected keyword argument 'exit_code'
+
+tests/test_feature_exception_exit_code.py:131: TypeError
+______________________ test_valid_int_still_works[twelve] ______________________
+
+code = 12
+
+    @pytest.mark.parametrize("code", [4, 0, 12], ids=["four", "zero", "twelve"])
+    def test_valid_int_still_works(code):
+>       assert click.ClickException("x", exit_code=code).exit_code == code
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ClickException.__init__() got an unexpected keyword argument 'exit_code'
+
+tests/test_feature_exception_exit_code.py:131: TypeError
+=========================== short test summary info ============================
+FAILED tests/test_feature_exception_exit_code.py::test_click_exception_custom_exit_code[seven]
+FAILED tests/test_feature_exception_exit_code.py::test_click_exception_custom_exit_code[three]
+FAILED tests/test_feature_exception_exit_code.py::test_click_exception_custom_exit_code[forty-two]
+FAILED tests/test_feature_exception_exit_code.py::test_click_exception_custom_exit_code[max]
+FAILED tests/test_feature_exception_exit_code.py::test_click_exception_default_exit_code_kept[boom]
+FAILED tests/test_feature_exception_exit_code.py::test_click_exception_default_exit_code_kept[another]
+FAILED tests/test_feature_exception_exit_code.py::test_click_exception_default_exit_code_kept[spaces]
+FAILED tests/test_feature_exception_exit_code.py::test_click_exception_exit_code_keyword_only
+FAILED tests/test_feature_exception_exit_code.py::test_usage_error_custom_exit_code[nine]
+FAILED tests/test_feature_exception_exit_code.py::test_usage_error_custom_exit_code[four]
+FAILED tests/test_feature_exception_exit_code.py::test_usage_error_custom_exit_code[hundred]
+FAILED tests/test_feature_exception_exit_code.py::test_usage_error_custom_exit_code[127]
+FAILED tests/test_feature_exception_exit_code.py::test_usage_error_default_exit_code_kept[bad]
+FAILED tests/test_feature_exception_exit_code.py::test_usage_error_default_exit_code_kept[worse]
+FAILED tests/test_feature_exception_exit_code.py::test_usage_error_default_exit_code_kept[spaces]
+FAILED tests/test_feature_exception_exit_code.py::test_usage_error_exit_code_with_ctx_none
+FAILED tests/test_feature_exception_exit_code.py::test_click_exception_custom_exit_code_in_command[seven]
+FAILED tests/test_feature_exception_exit_code.py::test_click_exception_custom_exit_code_in_command[three]
+FAILED tests/test_feature_exception_exit_code.py::test_click_exception_custom_exit_code_in_command[ninety-nine]
+FAILED tests/test_feature_exception_exit_code.py::test_usage_error_custom_exit_code_in_command[nine]
+FAILED tests/test_feature_exception_exit_code.py::test_usage_error_custom_exit_code_in_command[five]
+FAILED tests/test_feature_exception_exit_code.py::test_usage_error_custom_exit_code_in_command[seventy-seven]
+FAILED tests/test_feature_exception_exit_code.py::test_default_exit_codes_in_command_unchanged
+FAILED tests/test_feature_exception_exit_code.py::test_zero_exit_code_attribute
+FAILED tests/test_feature_exception_exit_code.py::test_zero_exit_code_in_command[click-exception]
+FAILED tests/test_feature_exception_exit_code.py::test_zero_exit_code_in_command[usage-error]
+FAILED tests/test_feature_exception_exit_code.py::test_click_exception_non_int_exit_code[str]
+FAILED tests/test_feature_exception_exit_code.py::test_click_exception_non_int_exit_code[true]
+FAILED tests/test_feature_exception_exit_code.py::test_click_exception_non_int_exit_code[float]
+FAILED tests/test_feature_exception_exit_code.py::test_click_exception_non_int_exit_code[false]
+FAILED tests/test_feature_exception_exit_code.py::test_click_exception_non_int_exit_code[float-whole]
+FAILED tests/test_feature_exception_exit_code.py::test_usage_error_non_int_exit_code[str]
+FAILED tests/test_feature_exception_exit_code.py::test_usage_error_non_int_exit_code[true]
+FAILED tests/test_feature_exception_exit_code.py::test_usage_error_non_int_exit_code[float]
+FAILED tests/test_feature_exception_exit_code.py::test_usage_error_non_int_exit_code[false]
+FAILED tests/test_feature_exception_exit_code.py::test_usage_error_non_int_exit_code[word]
+FAILED tests/test_feature_exception_exit_code.py::test_valid_int_still_works[four]
+FAILED tests/test_feature_exception_exit_code.py::test_valid_int_still_works[zero]
+FAILED tests/test_feature_exception_exit_code.py::test_valid_int_still_works[twelve]
+39 failed, 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 4.22s
