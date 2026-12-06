@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[oc]
+build/
+dist/
+*.egg-info
+
+# Environments
+.venv
+.env
+
+# Pipeline outputs (task packages are copied out of here when accepted)
+runs/
+
+# Working notes, kept local
+TODO.md

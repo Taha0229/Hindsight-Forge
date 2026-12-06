@@ -1,0 +1,30 @@
+[project]
+name = "hindsight-forge"
+version = "0.1.0"
+description = "Generates validated Harbor coding tasks by hindsight relabelling: an explorer builds a feature, the task is written from what changed."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "deepagents>=0.7.45",
+    "harbor==0.25.*",
+    "langchain>=1.5.2",
+    "langchain-anthropic>=1.9.0",
+    "langgraph>=1.2.25",
+    "python-dotenv>=1.2.4",
+]
+
+[project.scripts]
+hindsight-forge = "hindsight_forge.main:main"
+
+[build-system]
+requires = ["uv_build>=0.9.18,<0.10.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "hindsight_forge"
+module-root = ""
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

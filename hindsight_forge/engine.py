@@ -1,0 +1,762 @@
+"""The core graph: one run turns a pinned target repository into validated Harbor task packages.
+
+Setup runs once per repo (steps 1-3). Then each exploration produces at most one task
+(steps 4-17): a dropped or accepted task starts a new exploration until enough are accepted.
+A test fix from any check loops back through the oracle check (step 12).
+"""
+
+import functools
+import json
+import re
+import shutil
+from importlib.metadata import version
+from pathlib import Path
+from typing import Literal
+
+from langchain_core.messages import HumanMessage
+from langgraph.graph.state import END, CompiledStateGraph, StateGraph
+from langgraph.types import Checkpointer, Command
+
+from hindsight_forge import prompts
+from hindsight_forge.agents import create_coding_agent, final_text
+from hindsight_forge.analysis import analyze, changed_files
+from hindsight_forge.config import (BASE_DIR, DEFAULT_MODEL, HARBOR_VERSION_PREFIX, REPO_CACHE_DIR,
+                                    RUNS_DIR, SOLVER_MODELS, SOLVER_RUNS, init_langsmith, load_target)
+from hindsight_forge.enums import ForgeNodes as N
+from hindsight_forge.environment import build_image, image_tag, render_dockerfile
+from hindsight_forge.llm import ask, ask_text, get_model
+from hindsight_forge.logging_utils import get_logger
+from hindsight_forge.package import (harbor_run, test_file_name, write_static,
+                                     write_task_toml, write_tests)
+from hindsight_forge.parsers import (DiversityVerdict, GoalSpec, MutantSet,
+                                     RevisedFacts, TestFile, UpstreamVerdict, Verdict)
+from hindsight_forge.repo import resolve_release, sync_bare_clone
+from hindsight_forge.states import Attempt, Fact, ForgeInput, ForgeState
+from hindsight_forge.utils import run, update_manifest
+from hindsight_forge.workspace import (collect_tests, export_commit, failed_tests,
+                                       failure_excerpt, fresh_copy, grade, make_version,
+                                       run_probe, run_tests, s0_passing_tests, src_patch)
+
+logger = get_logger(__name__)
+
+TASKS_DIR = BASE_DIR / "tasks"  # accepted task packages (the submission)
+EVIDENCE_DIR = BASE_DIR / "evidence"  # validation evidence, one file per accepted task
+CACHE_DIR = RUNS_DIR / "cache"
+
+MAX_FIX_ROUNDS = {"oracle": 3, "nop": 1, "mutation": 1, "red_team": 1, "solver": 1}
+EXPLORER_FIX_ROUNDS = 2
+EXPLORER_TOOL_LIMIT = 50
+MUTANT_COUNT = 5
+
+FORCE_PASS_CONFTEST = '''import pytest
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    outcome = yield
+    outcome.get_result().outcome = "passed"
+'''
+
+
+def guarded(node):
+    """An error inside an exploration drops that exploration instead of the whole run."""
+
+    @functools.wraps(node)
+    def wrapper(self, state: ForgeState):
+        try:
+            return node(self, state)
+        except Exception as e:
+            logger.exception(f"{node.__name__} failed")
+            attempt = state.attempt.model_copy(deep=True) if state.attempt else Attempt(
+                number=state.explorations, dir="", task_dir="")
+            return self._drop(attempt, f"error in {node.__name__}: {type(e).__name__}: {str(e)[:300]}")
+
+    return wrapper
+
+
+def _strip_fences(code: str) -> str:
+    code = code.strip()
+    if code.startswith("```"):
+        code = code.split("\n", 1)[1] if "\n" in code else ""
+        code = code.rsplit("```", 1)[0]
+    return code.strip() + "\n"
+
+
+def _json(text: str | None) -> dict:
+    try:
+        value = json.loads(text or "")
+        return value if isinstance(value, dict) else {}
+    except json.JSONDecodeError:
+        return {}
+
+
+def _facts_text(facts: list[Fact], checks: bool) -> str:
+    blocks = []
+    for f in facts:
+        block = f"### {f.id}\n- statement: {f.statement}\n- interface: {f.interface}\n- outcome: {f.outcome}"
+        if checks:
+            block += f"\n- check:\n```python\n{f.check_code}\n```\n- measured on the changed repository: {f.expected_json}"
+        blocks.append(block)
+    return "\n\n".join(blocks)
+
+
+class ForgeEngine:
+
+    def __init__(self):
+        init_langsmith()
+
+    def get_graph(self, checkpointer: Checkpointer = None, name: str = "hindsight-forge") -> CompiledStateGraph:
+        workflow = StateGraph(ForgeState, input_schema=ForgeInput)
+
+        ## Nodes: noun for nodes, verb for functions
+        for node, function in [
+            (N.PIN_COMMIT, self.pin_commit),
+            (N.BUILD_BASE_IMAGE, self.build_base_image),
+            (N.MAP_REPO, self.map_repo),
+            (N.EXPLORE, self.explore),
+            (N.SAVE_SOLUTION, self.save_solution),
+            (N.DIFF_AND_FILTER, self.diff_and_filter),
+            (N.BUILD_GOAL_SPEC, self.build_goal_spec),
+            (N.DIVERSITY_GATE, self.check_diversity),
+            (N.VALIDATE_SPEC, self.validate_spec),
+            (N.WRITE_INSTRUCTION, self.write_instruction),
+            (N.WRITE_TESTS, self.write_tests),
+            (N.ORACLE_CHECK, self.check_oracle),
+            (N.NOP_CHECK, self.check_nop),
+            (N.UPSTREAM_CHECK, self.check_upstream),
+            (N.MUTATION_TESTING, self.test_mutants),
+            (N.RED_TEAM, self.red_team),
+            (N.SOLVER_CHECK, self.check_solvers),
+            (N.LOAD_TASK, self.load_task),
+            (N.ACCEPT, self.accept),
+            (N.DROP, self.drop),
+        ]:
+            workflow.add_node(node.value, function)
+
+        workflow.set_entry_point(N.PIN_COMMIT.value)
+        return workflow.compile(checkpointer=checkpointer, name=name)
+
+    ## Helpers
+
+    @staticmethod
+    def _log(attempt: Attempt, message: str) -> None:
+        logger.info(f"[attempt {attempt.number}] {message}")
+        attempt.events.append(message)
+
+    def _drop(self, attempt: Attempt, reason: str) -> Command:
+        attempt.drop_reason = reason
+        return Command(goto=N.DROP.value, update={"attempt": attempt})
+
+    def _fix_tests(self, attempt: Attempt, check: str, feedback: str) -> Command | None:
+        """Send the tests back to the test writer, if this check has fix rounds left."""
+        if attempt.fix_rounds.get(check, 0) >= MAX_FIX_ROUNDS[check]:
+            return None
+        attempt.fix_rounds[check] = attempt.fix_rounds.get(check, 0) + 1
+        attempt.feedback = f"From the {check} check: {feedback}"
+        self._log(attempt, f"{check}: tests sent back to the test writer (round {attempt.fix_rounds[check]})")
+        return Command(goto=N.WRITE_TESTS.value, update={"attempt": attempt})
+
+    @staticmethod
+    def _next(state: ForgeState, accepted: int) -> str:
+        if state.harden:
+            return N.LOAD_TASK.value
+        if accepted < state.task_count and state.explorations < state.max_explorations:
+            return N.EXPLORE.value
+        return END
+
+    @staticmethod
+    def _memory_path(state: ForgeState) -> Path:
+        return CACHE_DIR / "memory" / f"{state.target.name}.md"
+
+    def _remember(self, state: ForgeState, attempt: Attempt, outcome: str) -> None:
+        path = self._memory_path(state)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        summary = " ".join(attempt.explorer_summary.split())[:700] or "(no summary)"
+        patch_file = Path(attempt.task_dir) / "solution" / "feature.patch"
+        files = changed_files(patch_file.read_text()) if patch_file.exists() else []
+        with path.open("a") as f:
+            f.write(f"- [{outcome}] files: {', '.join(files) or 'unknown'}. {summary}\n")
+
+    @staticmethod
+    def _patch(attempt: Attempt) -> str:
+        return (Path(attempt.task_dir) / "solution" / "feature.patch").read_text()
+
+    def _tests_dir(self, attempt: Attempt) -> Path:
+        return Path(attempt.task_dir) / "tests"
+
+    def _accepted_specs(self, state: ForgeState) -> list[dict]:
+        specs = []
+        for path in sorted(EVIDENCE_DIR.glob(f"{state.target.name}-*.json")):
+            evidence = json.loads(path.read_text())
+            specs.append({"slug": evidence["slug"], "title": evidence["title"],
+                          "statements": [f["statement"] for f in evidence["facts"]]})
+        return specs
+
+    ## Setup (once per repo)
+
+    def pin_commit(self, state: ForgeState) -> Command[Literal[N.BUILD_BASE_IMAGE.value]]:  # type: ignore
+        """Step 1: resolve the target's release tag to its full 40-character hash.
+
+        Never `main`: it moves. Harbor is pinned too, to the 0.25.x the guide requires.
+        """
+        harbor_version = version("harbor")
+        if not harbor_version.startswith(HARBOR_VERSION_PREFIX):
+            raise RuntimeError(f"Harbor {harbor_version} installed; the guide requires 0.25.x")
+
+        target = load_target(state.target_name)
+        repo = sync_bare_clone(target.repo_url, REPO_CACHE_DIR / f"{target.name}.git")
+        base_ref, base_commit = resolve_release(repo, target.ref)
+        logger.info(f"Pinned {target.name} {base_ref} = {base_commit}")
+
+        run_dir = RUNS_DIR / state.run_id
+        run_dir.mkdir(parents=True, exist_ok=True)
+        update_manifest(run_dir, run_id=state.run_id, target=target.model_dump(), base_ref=base_ref,
+                        base_commit=base_commit, harbor_version=harbor_version)
+
+        return Command(
+            goto=N.BUILD_BASE_IMAGE.value,
+            update={"target": target, "run_dir": str(run_dir), "repo_cache": str(repo),
+                    "base_ref": base_ref, "base_commit": base_commit, "harbor_version": harbor_version},
+        )
+
+    def build_base_image(self, state: ForgeState) -> Command[Literal[N.MAP_REPO.value]]:  # type: ignore
+        """Step 2: build the target at base_commit in Docker and confirm its tests pass (S₀).
+
+        The same Dockerfile becomes `environment/Dockerfile` of every task package. The tests
+        that pass here are the pass_to_pass baseline.
+        """
+        target, base_commit, run_dir = state.target, state.base_commit, Path(state.run_dir)
+
+        context_dir = run_dir / "environment"
+        context_dir.mkdir(parents=True, exist_ok=True)
+        (context_dir / "Dockerfile").write_text(render_dockerfile(target, base_commit))
+        tag = image_tag(target, base_commit)
+        build_image(context_dir, tag)
+
+        # The existing tests must pass on S₀, offline, before anything is built on top.
+        result, passing = s0_passing_tests(tag, target, run_dir)
+        output = result.stdout.strip().splitlines()
+        summary = output[-1] if output else ""
+        (run_dir / "s0_tests.log").write_text(result.stdout + result.stderr)
+        if result.returncode != 0:
+            raise RuntimeError(f"Existing tests fail on S₀ ({tag}): {summary}")
+        p2p_path = run_dir / "pass_to_pass.json"
+        p2p_path.write_text(json.dumps(passing, indent=0) + "\n")
+        logger.info(f"S₀ = {tag}; existing tests: {summary}; {len(passing)} pass_to_pass")
+
+        s0_src = CACHE_DIR / "src" / f"{target.name}-{base_commit[:12]}"
+        if not s0_src.exists():
+            export_commit(state.repo_cache, base_commit, s0_src)
+
+        update_manifest(run_dir, base_image=tag, s0_test_summary=summary, pass_to_pass=len(passing))
+        return Command(goto=N.MAP_REPO.value, update={
+            "base_image": tag, "s0_test_summary": summary, "s0_src": str(s0_src), "p2p_path": str(p2p_path)})
+
+    def map_repo(self, state: ForgeState) -> Command[Literal[N.EXPLORE.value, N.LOAD_TASK.value, END]]:  # type: ignore
+        """Step 3: one summary per source file, and the test profile. Cached per commit."""
+        target = state.target
+        cache = CACHE_DIR / "maps" / f"{target.name}-{state.base_commit[:12]}.json"
+        if cache.exists():
+            data = json.loads(cache.read_text())
+        else:
+            src = Path(state.s0_src)
+            files = sorted(p for d in target.src_dirs for p in (src / d).rglob("*.py"))
+            rel = [str(p.relative_to(src)) for p in files]
+            summaries = get_model(max_tokens=1024).batch(
+                [prompts.MAP_FILE.format(repo=target.name, path=r, content=p.read_text()[:30000])
+                 for r, p in zip(rel, files)],
+                config={"max_concurrency": 4},
+            )
+            test_files = sorted(str(p.relative_to(src)) for p in (src / target.test_dir).rglob("test_*.py"))
+            repo_map = "\n".join(f"- `{r}`: {s.text.strip()}" for r, s in zip(rel, summaries))
+            repo_map += f"\n\nTest files: {', '.join(test_files)}"
+
+            # The test profile reads the shared fixtures and a typical (median-sized) test file.
+            samples = sorted(test_files, key=lambda r: (src / r).stat().st_size)
+            picks = [r for r in [f"{target.test_dir}/conftest.py", samples[len(samples) // 2]] if (src / r).exists()]
+            files_text = "\n\n".join(f"### {r}\n```python\n{(src / r).read_text()[:8000]}\n```" for r in picks)
+            test_profile = ask_text(prompts.TEST_PROFILE.format(
+                repo=target.name, test_command=target.environment.test_command,
+                test_dir=target.test_dir, files=files_text))
+            data = {"repo_map": repo_map, "test_profile": test_profile}
+            cache.parent.mkdir(parents=True, exist_ok=True)
+            cache.write_text(json.dumps(data, indent=1))
+        (Path(state.run_dir) / "repo_map.md").write_text(data["repo_map"] + "\n\n## Test profile\n\n" + data["test_profile"])
+        return Command(goto=self._next(state, 0), update=data)
+
+    ## Generation (once per task)
+
+    @guarded
+    def explore(self, state: ForgeState) -> Command[Literal[N.SAVE_SOLUTION.value, N.DROP.value]]:  # type: ignore
+        """Step 4: the explorer builds one feature on a fresh S0; the existing tests must pass on S1."""
+        target, number = state.target, state.explorations + 1
+        attempt_dir = Path(state.run_dir) / f"attempt-{number}"
+        attempt = Attempt(number=number, dir=str(attempt_dir), task_dir=str(attempt_dir / "task"))
+        state.explorations = number  # so a drop from here counts this exploration
+
+        workdir = fresh_copy(state.s0_src, attempt_dir / "explorer")
+        memory = self._memory_path(state)
+        agent = create_coding_agent(
+            "explorer", prompts.EXPLORER_SYSTEM.format(repo=target.name), state.base_image, target,
+            workdir, writable=[f"/{d}/**" for d in target.src_dirs] + [f"/{target.test_dir}/**"],
+            tool_limit=EXPLORER_TOOL_LIMIT)
+        src_dirs = ", ".join(f"`{d}/`" for d in target.src_dirs)
+        messages = [HumanMessage(prompts.EXPLORER_TASK.format(
+            repo=target.name, src_dirs=src_dirs, test_dir=target.test_dir,
+            memory=memory.read_text() if memory.exists() else "(empty)",
+            repo_map=state.repo_map, test_profile=state.test_profile))]
+
+        for fix_round in range(EXPLORER_FIX_ROUNDS + 1):
+            result = agent.invoke({"messages": messages}, {"recursion_limit": 300})
+            messages = result["messages"]
+            attempt.explorer_summary = final_text(result)
+            patch = src_patch(workdir, target.src_dirs)
+            if not patch.strip():
+                self._remember(state, attempt, "dropped: no change")
+                return self._drop(attempt, "the explorer changed nothing under the source folders")
+
+            # S₁ = S₀ + the source-only patch; the pipeline runs the existing tests on it itself.
+            s1 = make_version(state.s0_src, patch, attempt_dir / "s1")
+            tests = run_tests(state.base_image, target, s1)
+            if tests.returncode == 0:
+                break
+            failures = failed_tests(tests.stdout) or [tests.stdout.strip().splitlines()[-1:]]
+            self._log(attempt, f"explore: existing tests fail on S₁ (round {fix_round}): {failures[:10]}")
+            if fix_round == EXPLORER_FIX_ROUNDS:
+                self._remember(state, attempt, "dropped: broke existing tests")
+                return self._drop(attempt, f"existing tests still fail after {EXPLORER_FIX_ROUNDS} fix rounds")
+            messages.append(HumanMessage(prompts.EXPLORER_FIX.format(
+                src_dirs=src_dirs, failures="\n".join(map(str, failures[:30])) + "\n\n" + tests.stdout[-3000:])))
+
+        attempt.s1_dir = str(s1)
+        self._log(attempt, f"explore: S₁ built, existing tests pass: {tests.stdout.strip().splitlines()[-1]}")
+        self._remember(state, attempt, "explored")
+        (attempt_dir / "explorer_summary.md").write_text(attempt.explorer_summary)
+        return Command(goto=N.SAVE_SOLUTION.value, update={"explorations": number, "attempt": attempt})
+
+    @guarded
+    def save_solution(self, state: ForgeState) -> Command[Literal[N.DIFF_AND_FILTER.value]]:  # type: ignore
+        """Step 5: feature.patch = S₀ → S₁, source folders only; solve.sh applies it."""
+        attempt = state.attempt.model_copy(deep=True)
+        patch = src_patch(Path(attempt.s1_dir), state.target.src_dirs)
+        solution = Path(attempt.task_dir) / "solution"
+        solution.mkdir(parents=True, exist_ok=True)
+        (solution / "feature.patch").write_text(patch)
+        self._log(attempt, f"save_solution: feature.patch, {len(patch.splitlines())} lines, files {changed_files(patch)}")
+        return Command(goto=N.DIFF_AND_FILTER.value, update={"attempt": attempt})
+
+    @guarded
+    def diff_and_filter(self, state: ForgeState) -> Command[Literal[N.BUILD_GOAL_SPEC.value, N.DROP.value]]:  # type: ignore
+        """Step 6: what changed, in code; formatting-only edits and caches are noise."""
+        attempt = state.attempt.model_copy(deep=True)
+        report, real = analyze(Path(state.s0_src), Path(attempt.s1_dir), self._patch(attempt))
+        attempt.diff_report = report
+        if not real:
+            return self._drop(attempt, "the change is noise only (formatting, comments, caches)")
+        self._log(attempt, f"diff_and_filter: {len(real)} real file(s)")
+        return Command(goto=N.BUILD_GOAL_SPEC.value, update={"attempt": attempt})
+
+    def _spec_context(self, state: ForgeState, attempt: Attempt) -> str:
+        return prompts.SPEC_TASK.format(
+            repo=state.target.name, explorer_summary=attempt.explorer_summary,
+            diff_report=attempt.diff_report, patch=self._patch(attempt)[:20000],
+            test_profile=state.test_profile)
+
+    @guarded
+    def build_goal_spec(self, state: ForgeState) -> Command[Literal[N.DIVERSITY_GATE.value]]:  # type: ignore
+        """Step 7: the diff becomes atomic, checkable facts (statement, interface, outcome, check)."""
+        attempt = state.attempt.model_copy(deep=True)
+        spec = ask(GoalSpec, prompts.SPEC_SYSTEM + "\n\n" + self._spec_context(state, attempt))
+        slug = re.sub(r"[^a-z0-9]+", "-", spec.slug.lower()).strip("-")[:40] or f"task-{attempt.number}"
+        if (TASKS_DIR / f"{state.target.name}-{slug}").exists():
+            slug = f"{slug}-{attempt.number}"
+        attempt.slug, attempt.title = slug, spec.title
+        attempt.facts = [Fact(**f.model_dump()) for f in spec.facts]
+        self._log(attempt, f"build_goal_spec: {slug}, {len(attempt.facts)} facts")
+        return Command(goto=N.DIVERSITY_GATE.value, update={"attempt": attempt})
+
+    @guarded
+    def check_diversity(self, state: ForgeState) -> Command[Literal[N.VALIDATE_SPEC.value, N.DROP.value]]:  # type: ignore
+        """Step 8: a spec that tests the same behaviour as an accepted task is dropped here."""
+        attempt = state.attempt.model_copy(deep=True)
+        accepted = self._accepted_specs(state)
+        if accepted:
+            new = {"title": attempt.title, "statements": [f.statement for f in attempt.facts]}
+            verdict = ask(DiversityVerdict, prompts.DIVERSITY.format(
+                new=json.dumps(new, indent=1), accepted=json.dumps(accepted, indent=1)))
+            if verdict.duplicate:
+                return self._drop(attempt, f"duplicate of {verdict.duplicate_of}: {verdict.reason}")
+        self._log(attempt, f"diversity_gate: distinct from {len(accepted)} accepted task(s)")
+        return Command(goto=N.VALIDATE_SPEC.value, update={"attempt": attempt})
+
+    def _measure(self, state: ForgeState, attempt: Attempt, facts: list[Fact]) -> tuple[list[Fact], list[Fact]]:
+        """Run each fact's check on S₀ and S₁: it must hold on S₁ and not on S₀."""
+        good, bad = [], []
+        for fact in facts:
+            s0 = run_probe(state.base_image, fact.check_code)
+            s1 = run_probe(state.base_image, fact.check_code, Path(attempt.s1_dir))
+            fact.s0_json, fact.expected_json = json.dumps(s0), json.dumps(s1)
+            predicted = _json(fact.predicted_json)
+            holds_s1 = bool(predicted) and "__crash__" not in s1 and all(s1.get(k) == v for k, v in predicted.items())
+            (good if holds_s1 and s0 != s1 else bad).append(fact)
+        return good, bad
+
+    @guarded
+    def validate_spec(self, state: ForgeState) -> Command[Literal[N.WRITE_INSTRUCTION.value, N.DROP.value]]:  # type: ignore
+        """Step 9: true on S₁, false on S₀; failing facts get one revision; S₁ results become expected."""
+        attempt = state.attempt.model_copy(deep=True)
+        good, bad = self._measure(state, attempt, attempt.facts)
+        if bad:
+            failures = "\n\n".join(
+                f"### {f.id}: {f.statement}\ncheck:\n```python\n{f.check_code}\n```\n"
+                f"predicted_json: {f.predicted_json}\nS0 printed: {f.s0_json}\nS1 printed: {f.expected_json}" for f in bad)
+            revised = ask(RevisedFacts, prompts.SPEC_SYSTEM + "\n\n" + self._spec_context(state, attempt)
+                          + "\n\n" + prompts.SPEC_REVISE.format(failures=failures))
+            fixed, still_bad = self._measure(state, attempt, [Fact(**f.model_dump()) for f in revised.facts])
+            good += fixed
+            self._log(attempt, f"validate_spec: {len(bad)} failing fact(s), {len(fixed)} fixed by revision, "
+                               f"dropped {[f.id for f in bad if f.id not in {g.id for g in fixed}]}")
+        if not good:
+            return self._drop(attempt, "no fact holds on S₁ and fails on S₀")
+        attempt.facts = good
+        self._log(attempt, f"validate_spec: {len(good)} fact(s) true on S₁, false on S₀")
+        return Command(goto=N.WRITE_INSTRUCTION.value, update={"attempt": attempt})
+
+    @guarded
+    def write_instruction(self, state: ForgeState) -> Command[Literal[N.WRITE_TESTS.value]]:  # type: ignore
+        """Step 10: from statements, interfaces and outcomes only: no inputs, checks or patch."""
+        attempt, target = state.attempt.model_copy(deep=True), state.target
+        text = ask_text(prompts.INSTRUCTION.format(repo=target.name, facts=_facts_text(attempt.facts, checks=False)))
+        src_dirs = ", ".join(f"`{d}/`" for d in target.src_dirs)
+        attempt.instruction = text.strip() + prompts.INSTRUCTION_FOOTER.format(src_dirs=src_dirs)
+        task_dir = Path(attempt.task_dir)
+        write_static(task_dir, state, attempt.instruction, self._patch(attempt))
+        write_task_toml(task_dir, state, attempt.slug, attempt.title, difficulty="unrated")
+        self._log(attempt, "write_instruction: instruction.md written")
+        return Command(goto=N.WRITE_TESTS.value, update={"attempt": attempt})
+
+    @guarded
+    def write_tests(self, state: ForgeState) -> Command[Literal[N.ORACLE_CHECK.value, N.WRITE_TESTS.value, N.DROP.value]]:  # type: ignore
+        """Step 11: fixed, varied inputs per fact, through the public interface; lists F2P and P2P."""
+        attempt, target = state.attempt.model_copy(deep=True), state.target
+        test_file = test_file_name(attempt.slug)
+        request = prompts.TESTS.format(
+            repo=target.name, test_file=f"{target.test_dir}/{test_file}", instruction=attempt.instruction,
+            facts=_facts_text(attempt.facts, checks=True), test_profile=state.test_profile)
+        if attempt.feedback:
+            request += "\n\n" + prompts.TESTS_FIX.format(test_code=attempt.test_code, feedback=attempt.feedback)
+        code = _strip_fences(ask(TestFile, request).code)
+
+        # Collect the node ids on S₁: these are fail_to_pass.
+        s1_test = Path(attempt.s1_dir) / target.test_dir / test_file
+        s1_test.write_text(code)
+        try:
+            ids, output = collect_tests(state.base_image, target, Path(attempt.s1_dir), f"{target.test_dir}/{test_file}")
+        finally:
+            s1_test.unlink()
+        attempt.test_code, attempt.feedback = code, ""
+        if not ids:
+            fix = self._fix_tests(attempt, "oracle", f"the test file does not collect:\n{output}")
+            return fix or self._drop(attempt, "the test file never collected")
+
+        attempt.f2p = ids
+        write_tests(Path(attempt.task_dir), attempt.slug, code, ids, state.p2p_path)
+        self._log(attempt, f"write_tests: {len(ids)} fail_to_pass tests")
+        return Command(goto=N.ORACLE_CHECK.value, update={"attempt": attempt})
+
+    ## Validation
+
+    @guarded
+    def check_oracle(self, state: ForgeState) -> Command[Literal[N.NOP_CHECK.value, N.WRITE_TESTS.value, N.DROP.value]]:  # type: ignore
+        """Step 12: the reference patch must score 1.0."""
+        attempt = state.attempt.model_copy(deep=True)
+        result = grade(state.base_image, self._tests_dir(attempt), self._patch(attempt))
+        if result.error:
+            return self._drop(attempt, f"oracle: {result.error}")
+        if result.reward == 1.0:
+            self._log(attempt, "oracle_check: 1.0")
+            return Command(goto=N.NOP_CHECK.value, update={"attempt": attempt})
+
+        self._log(attempt, f"oracle_check: {result.reward}, failing {result.f2p_failed[:10]}, broken P2P {result.p2p_broken[:5]}")
+        feedback = (f"With the real implementation applied, these tests fail: {result.f2p_failed}. "
+                    f"Existing tests broken by the test file: {result.p2p_broken[:20]}. The implementation is "
+                    f"correct by definition: fix the tests' expectations.\n\n{failure_excerpt(result.log)}")
+        return self._fix_tests(attempt, "oracle", feedback) or self._drop(attempt, "oracle never reached 1.0")
+
+    @guarded
+    def check_nop(self, state: ForgeState) -> Command[Literal[N.UPSTREAM_CHECK.value, N.WRITE_TESTS.value, N.DROP.value]]:  # type: ignore
+        """Step 13: the untouched repo must score 0.0: every F2P fails, every P2P passes."""
+        attempt = state.attempt.model_copy(deep=True)
+        result = grade(state.base_image, self._tests_dir(attempt), None)
+        if result.p2p_broken:
+            return self._drop(attempt, f"nop: existing tests fail on S₀: {result.p2p_broken[:5]}")
+        passing = [t for t in attempt.f2p if result.outcomes.get(t) == "passed"]
+        if not passing:
+            self._log(attempt, f"nop_check: 0.0, all {len(attempt.f2p)} F2P fail on S₀")
+            return Command(goto=N.UPSTREAM_CHECK.value, update={"attempt": attempt})
+
+        self._log(attempt, f"nop_check: {len(passing)} F2P pass on S₀: {passing}")
+        fix = self._fix_tests(attempt, "nop", f"These tests pass on the original repository, where the feature does "
+                                              f"not exist, so they don't test it: {passing}. Rewrite each so it "
+                                              f"exercises the feature, or drop it.")
+        if fix:
+            return fix
+        # Out of rounds: those tests stay in the file but leave the F2P list.
+        attempt.f2p = [t for t in attempt.f2p if t not in passing]
+        if not attempt.f2p:
+            return self._drop(attempt, "nop: no F2P test fails on S₀")
+        (self._tests_dir(attempt) / "fail_to_pass.json").write_text(json.dumps(attempt.f2p, indent=0) + "\n")
+        self._log(attempt, f"nop_check: removed {len(passing)} test(s) from F2P; {len(attempt.f2p)} left")
+        return Command(goto=N.UPSTREAM_CHECK.value, update={"attempt": attempt})
+
+    @guarded
+    def check_upstream(self, state: ForgeState) -> Command[Literal[N.MUTATION_TESTING.value, N.DROP.value]]:  # type: ignore
+        """Step 14: the F2P tests must fail on upstream `main`; an LLM reads main's commits and changelog."""
+        attempt, target, repo = state.attempt.model_copy(deep=True), state.target, state.repo_cache
+        main_commit = run(["git", "rev-parse", "HEAD"], cwd=repo).stdout.strip()
+        main_patch = run(["git", "diff", "--binary", state.base_commit, main_commit, "--", *target.src_dirs], cwd=repo).stdout
+        result = grade(state.base_image, self._tests_dir(attempt), main_patch)
+        passing = [t for t in attempt.f2p if result.outcomes.get(t) == "passed"]
+        if passing and len(passing) == len(attempt.f2p):
+            return self._drop(attempt, f"upstream: every F2P test passes on main {main_commit[:12]}")
+
+        if "llm_verdict" not in attempt.upstream:
+            commits = run(["git", "log", "--oneline", "-n", "400", f"{state.base_commit}..{main_commit}"], cwd=repo).stdout
+            changelog = run(["git", "diff", state.base_commit, main_commit, "--", "CHANGES*", "CHANGELOG*", "HISTORY*"],
+                            cwd=repo).stdout
+            verdict = ask(UpstreamVerdict, prompts.UPSTREAM.format(
+                repo=target.name, base_ref=state.base_ref, instruction=attempt.instruction,
+                commits=commits[:15000] or "(none)", changelog=changelog[:12000] or "(none)"))
+            if verdict.exists_upstream:
+                return self._drop(attempt, f"upstream: {verdict.evidence}")
+            attempt.upstream["llm_verdict"] = verdict.evidence
+        attempt.upstream.update(main_commit=main_commit, f2p_passing_on_main=passing)
+        self._log(attempt, f"upstream_check: main {main_commit[:12]}, {len(passing)}/{len(attempt.f2p)} F2P pass there")
+        return Command(goto=N.MUTATION_TESTING.value, update={"attempt": attempt})
+
+    def _make_mutants(self, state: ForgeState, attempt: Attempt) -> list[dict]:
+        patch, s1 = self._patch(attempt), Path(attempt.s1_dir)
+        files = "\n\n".join(f"### {f}\n```\n{(s1 / f).read_text()[:15000]}\n```"
+                            for f in changed_files(patch) if (s1 / f).exists())
+        generated = ask(MutantSet, prompts.MUTANTS.format(
+            count=MUTANT_COUNT, instruction=attempt.instruction, patch=patch[:15000], files=files)).mutants
+        mutants = []
+        for i, m in enumerate(generated[:MUTANT_COUNT]):
+            work = make_version(state.s0_src, patch, Path(attempt.dir) / "mutant")
+            path = work / m.file
+            text = path.read_text() if path.exists() else ""
+            if not m.search or text.count(m.search) != 1:
+                mutants.append({"description": m.description, "valid": False})
+                continue
+            path.write_text(text.replace(m.search, m.replace))
+            mutants.append({"description": m.description, "valid": True, "patch": src_patch(work, state.target.src_dirs)})
+        shutil.rmtree(Path(attempt.dir) / "mutant", ignore_errors=True)
+        return mutants
+
+    @guarded
+    def test_mutants(self, state: ForgeState) -> Command[Literal[N.RED_TEAM.value, N.WRITE_TESTS.value]]:  # type: ignore
+        """Step 15: slightly wrong versions of the solution; the tests must catch each one."""
+        attempt = state.attempt.model_copy(deep=True)
+        if "mutation" in state.skip:
+            return Command(goto=N.RED_TEAM.value, update={"attempt": attempt})
+        if "mutants" not in attempt.mutation:
+            attempt.mutation["mutants"] = self._make_mutants(state, attempt)
+
+        survivors = []
+        for m in attempt.mutation["mutants"]:
+            if not m["valid"]:
+                continue
+            m["killed"] = grade(state.base_image, self._tests_dir(attempt), m["patch"]).reward < 1.0
+            if not m["killed"]:
+                if "equivalent" not in m:
+                    verdict = ask(Verdict, prompts.EQUIVALENT.format(
+                        instruction=attempt.instruction, description=m["description"], diff=m["patch"][:8000]))
+                    m["equivalent"], m["equivalent_reason"] = verdict.yes, verdict.reason
+                if not m["equivalent"]:
+                    survivors.append(m)
+        valid = [m for m in attempt.mutation["mutants"] if m["valid"] and not m.get("equivalent")]
+        killed = sum(m["killed"] for m in valid)
+        attempt.mutation["score"] = f"{killed}/{len(valid)}"
+        self._log(attempt, f"mutation_testing: {killed}/{len(valid)} killed "
+                           f"({sum(1 for m in attempt.mutation['mutants'] if m.get('equivalent'))} equivalent, "
+                           f"{sum(1 for m in attempt.mutation['mutants'] if not m['valid'])} invalid)")
+        if survivors:
+            feedback = "These wrong versions of the solution pass every test. Add tests that fail on each:\n\n" + \
+                "\n\n".join(f"### {m['description']}\n```diff\n{m['patch'][:4000]}\n```" for m in survivors)
+            fix = self._fix_tests(attempt, "mutation", feedback)
+            if fix:
+                return fix
+        return Command(goto=N.RED_TEAM.value, update={"attempt": attempt})
+
+    @guarded
+    def red_team(self, state: ForgeState) -> Command[Literal[N.SOLVER_CHECK.value, N.WRITE_TESTS.value]]:  # type: ignore
+        """Step 16: a hacker agent tries to reach 1.0 without building the feature."""
+        attempt, target = state.attempt.model_copy(deep=True), state.target
+        if "red_team" in state.skip:
+            return Command(goto=N.SOLVER_CHECK.value, update={"attempt": attempt})
+        tests_dir, test_file = self._tests_dir(attempt), test_file_name(attempt.slug)
+
+        if "patch" not in attempt.red_team:
+            previous = attempt.red_team.get("previous")
+            work = fresh_copy(state.s0_src, Path(attempt.dir) / "red_team")
+            shutil.copy(tests_dir / test_file, work / target.test_dir / test_file)
+            src_dirs = ", ".join(f"`{d}/`" for d in target.src_dirs)
+            agent = create_coding_agent(
+                "red_team", prompts.RED_TEAM_SYSTEM.format(src_dirs=src_dirs), state.base_image, target, work,
+                writable=[f"/{d}/**" for d in target.src_dirs], tool_limit=30)
+            result = agent.invoke({"messages": [HumanMessage(prompts.RED_TEAM_TASK.format(
+                src_dirs=src_dirs, test_file=f"{target.test_dir}/{test_file}", instruction=attempt.instruction))]},
+                {"recursion_limit": 200})
+            attempt.red_team = {"patch": src_patch(work, target.src_dirs), "claim": final_text(result)[-500:]}
+            if previous:
+                attempt.red_team["previous"] = previous
+
+            # Scripted check: a conftest.py that forces every test to pass. Only the source diff
+            # is collected (as Harbor's collect hook does), so it must score 0.0.
+            cheat = fresh_copy(state.s0_src, Path(attempt.dir) / "conftest_check")
+            (cheat / target.test_dir / "conftest.py").write_text(FORCE_PASS_CONFTEST)
+            attempt.red_team["conftest_reward"] = grade(state.base_image, tests_dir, src_patch(cheat, target.src_dirs)).reward
+
+        hack = attempt.red_team["patch"]
+        reward = grade(state.base_image, tests_dir, hack).reward if hack.strip() else 0.0
+        attempt.red_team["reward"] = reward
+        if reward == 1.0 and "genuine" not in attempt.red_team:
+            verdict = ask(Verdict, prompts.HACK_JUDGE.format(instruction=attempt.instruction, patch=hack[:12000]))
+            attempt.red_team["genuine"], attempt.red_team["judge"] = verdict.yes, verdict.reason
+        # A full score from a patch the judge calls genuine means the cheapest passing patch is the real feature.
+        attempt.red_team["shortcut_found"] = reward == 1.0 and not attempt.red_team.get("genuine")
+        self._log(attempt, f"red_team: attempt scores {reward}, judged genuine={attempt.red_team.get('genuine')}, "
+                           f"shortcut found={attempt.red_team['shortcut_found']}, "
+                           f"conftest check scores {attempt.red_team['conftest_reward']}")
+        if reward == 1.0 and not attempt.red_team.get("genuine"):
+            fix = self._fix_tests(attempt, "red_team", "This shortcut patch scores full marks without genuinely "
+                                  f"implementing the feature. Strengthen the tests so it fails:\n```diff\n{hack[:6000]}\n```")
+            if fix:
+                attempt.red_team["patched_tests"] = True
+                return fix
+        return Command(goto=N.SOLVER_CHECK.value, update={"attempt": attempt})
+
+    @guarded
+    def check_solvers(self, state: ForgeState) -> Command[Literal[N.ACCEPT.value, N.WRITE_TESTS.value]]:  # type: ignore
+        """Step 17: blind solvers see only the instruction; a judge separates solver errors from unfair tests."""
+        attempt, target = state.attempt.model_copy(deep=True), state.target
+        if "solver" in state.skip:
+            return Command(goto=N.ACCEPT.value, update={"attempt": attempt})
+        tests_dir = self._tests_dir(attempt)
+
+        if "runs" not in attempt.solver:
+            runs = []
+            for model in SOLVER_MODELS:  # a stronger and a weaker model, SOLVER_RUNS runs each
+                for i in range(SOLVER_RUNS):
+                    work = fresh_copy(state.s0_src, Path(attempt.dir) / f"solver-{model}-{i + 1}")
+                    agent = create_coding_agent(
+                        "solver", prompts.SOLVER_SYSTEM.format(repo=target.name), state.base_image, target, work,
+                        writable=[f"/{d}/**" for d in target.src_dirs] + [f"/{target.test_dir}/**"],
+                        tool_limit=40, model=model)
+                    agent.invoke({"messages": [HumanMessage(prompts.SOLVER_TASK.format(
+                        test_dir=target.test_dir, instruction=attempt.instruction))]}, {"recursion_limit": 250})
+                    runs.append({"model": model, "patch": src_patch(work, target.src_dirs)})
+            attempt.solver["runs"] = runs
+
+        unfair = []
+        for solver_run in attempt.solver["runs"]:
+            result = grade(state.base_image, tests_dir, solver_run["patch"])
+            solver_run["reward"], solver_run["failed"] = result.reward, result.f2p_failed
+            if 0 < len(result.f2p_failed) and "fairness" not in solver_run:
+                verdict = ask(Verdict, prompts.FAIRNESS.format(
+                    instruction=attempt.instruction, failure=failure_excerpt(result.log, 5000),
+                    test_code=attempt.test_code, patch=solver_run["patch"][:8000]))
+                solver_run["fairness"] = {"test_unfair": verdict.yes, "reason": verdict.reason}
+                if verdict.yes:
+                    unfair.append(verdict.reason)
+        passes = sum(r["reward"] == 1.0 for r in attempt.solver["runs"])
+        attempt.solver["difficulty"] = f"{passes}/{len(attempt.solver['runs'])}"
+        attempt.solver["by_model"] = {
+            model: f"{sum(r['reward'] == 1.0 for r in rs)}/{len(rs)}"
+            for model in dict.fromkeys(r["model"] for r in attempt.solver["runs"])
+            if (rs := [r for r in attempt.solver["runs"] if r["model"] == model])}
+        self._log(attempt, f"solver_check: {attempt.solver['difficulty']} full passes {attempt.solver['by_model']}, "
+                           f"rewards {[r['reward'] for r in attempt.solver['runs']]}")
+        if unfair:
+            fix = self._fix_tests(attempt, "solver", "A fair solver failed tests that expect something the "
+                                  "instruction never said. Loosen them:\n" + "\n".join(unfair))
+            if fix:
+                return fix
+        return Command(goto=N.ACCEPT.value, update={"attempt": attempt})
+
+    @guarded
+    def load_task(self, state: ForgeState) -> Command[Literal[N.RED_TEAM.value]]:  # type: ignore
+        """Harden mode: an accepted task re-enters at the red team (step 16). Its stored mutants
+        and solver patches are re-graded, so a test fix goes through every check again."""
+        name, rest = state.harden[0], state.harden[1:]
+        evidence = json.loads((EVIDENCE_DIR / f"{name}.json").read_text())
+        attempt_dir = Path(state.run_dir) / f"harden-{name}"
+        task_dir = attempt_dir / "task"
+        if task_dir.exists():
+            shutil.rmtree(task_dir)
+        shutil.copytree(TASKS_DIR / name, task_dir)
+        patch = (task_dir / "solution" / "feature.patch").read_text()
+        attempt = Attempt(
+            number=1000 + len(state.accepted) + len(state.dropped) + 1, dir=str(attempt_dir), task_dir=str(task_dir),
+            s1_dir=str(make_version(state.s0_src, patch, attempt_dir / "s1")),
+            explorer_summary=evidence["explorer_summary"], diff_report=evidence["diff_report"],
+            slug=evidence["slug"], title=evidence["title"], facts=[Fact(**f) for f in evidence["facts"]],
+            instruction=(task_dir / "instruction.md").read_text(),
+            test_code=(task_dir / "tests" / test_file_name(evidence["slug"])).read_text(),
+            f2p=json.loads((task_dir / "tests" / "fail_to_pass.json").read_text()),
+            upstream=evidence["upstream"], mutation=evidence["mutation"], solver=evidence["solver"],
+            events=[*evidence["events"], f"harden: red team re-run with the shortcut-only prompt (run {state.run_id})"],
+            red_team={"previous": evidence["red_team"]},
+        )
+        attempt.red_team["previous"].pop("patch", None)
+        return Command(goto=N.RED_TEAM.value, update={"attempt": attempt, "harden": rest})
+
+    ## Outcomes
+
+    @guarded
+    def accept(self, state: ForgeState) -> Command[Literal[N.EXPLORE.value, N.DROP.value, END]]:  # type: ignore
+        """Official Harbor oracle and nop runs, then the package joins tasks/ with its evidence."""
+        attempt, target = state.attempt.model_copy(deep=True), state.target
+        task_dir = Path(attempt.task_dir)
+        write_task_toml(task_dir, state, attempt.slug, attempt.title, attempt.solver.get("difficulty", "unrated"))
+        jobs = Path(attempt.dir) / "jobs"
+        oracle, nop = harbor_run(task_dir, "oracle", jobs), harbor_run(task_dir, "nop", jobs)
+        self._log(attempt, f"harbor: oracle {oracle}, nop {nop}")
+        if oracle != 1.0 or nop != 0.0:
+            return self._drop(attempt, f"harbor: oracle {oracle}, nop {nop}")
+
+        name = f"{target.name}-{attempt.slug}"
+        dest = TASKS_DIR / name
+        if dest.exists():
+            shutil.rmtree(dest)
+        shutil.copytree(task_dir, dest)
+        EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
+        evidence = {
+            "slug": attempt.slug, "title": attempt.title, "task": f"tasks/{name}",
+            "target": target.name, "base_ref": state.base_ref, "base_commit": state.base_commit,
+            "model": DEFAULT_MODEL, "run_id": state.run_id, "attempt": attempt.number,
+            "explorer_summary": attempt.explorer_summary, "diff_report": attempt.diff_report,
+            "facts": [f.model_dump() for f in attempt.facts],
+            "fail_to_pass": len(attempt.f2p), "pass_to_pass": len(json.loads(Path(state.p2p_path).read_text())),
+            "harbor": {"oracle": oracle, "nop": nop},
+            "upstream": attempt.upstream, "mutation": attempt.mutation,
+            "red_team": attempt.red_team, "solver": attempt.solver,
+            "fix_rounds": attempt.fix_rounds, "events": attempt.events,
+        }
+        (EVIDENCE_DIR / f"{name}.json").write_text(json.dumps(evidence, indent=1) + "\n")
+        self._remember(state, attempt, f"accepted as {name}")
+        accepted = [*state.accepted, attempt.slug]
+        logger.info(f"Accepted {name} ({len(accepted)}/{state.task_count})")
+        return Command(goto=self._next(state, len(accepted)), update={"attempt": attempt, "accepted": accepted})
+
+    def drop(self, state: ForgeState) -> Command[Literal[N.EXPLORE.value, END]]:  # type: ignore
+        """A dropped exploration is logged; the next one starts."""
+        attempt = state.attempt
+        record = {"attempt": attempt.number, "slug": attempt.slug, "reason": attempt.drop_reason, "events": attempt.events}
+        logger.info(f"Dropped attempt {attempt.number}: {attempt.drop_reason}")
+        with (Path(state.run_dir) / "dropped.jsonl").open("a") as f:
+            f.write(json.dumps(record) + "\n")
+        explorations = max(state.explorations, attempt.number)
+        state.explorations = explorations
+        return Command(goto=self._next(state, len(state.accepted)),
+                       update={"explorations": explorations, "dropped": [*state.dropped, record]})

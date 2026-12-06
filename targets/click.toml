@@ -1,0 +1,20 @@
+# Target repository for task generation. The pipeline code is generic; everything
+# specific to one repository lives in a file like this.
+
+name = "click"
+repo_url = "https://github.com/pallets/click.git"
+# Release tag to pin as base_commit. "latest" picks the newest release tag;
+# an explicit tag keeps reruns on the same commit. 8.5.1 is the newest release (2026-12-06).
+ref = "8.5.1"
+license = "BSD-3-Clause"
+# The only paths the explorer may change; feature.patch keeps only these.
+src_dirs = ["src"]
+test_dir = "tests"
+
+[environment]
+base_image = "python:3.12-slim"
+# The pager tests run `less`.
+system_packages = ["less"]
+install = "pip install --no-cache-dir -e . pytest==8.4.1"
+# Test runner without a target; the pipeline appends test_dir or a test file.
+test_command = "python -m pytest -p no:cacheprovider -q"

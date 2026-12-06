@@ -1,0 +1,98 @@
+from typing import Any
+
+from pydantic import BaseModel, Field
+
+
+class EnvironmentSpec(BaseModel):
+    """How to build and test the target inside Docker."""
+
+    base_image: str
+    system_packages: list[str] = Field(default_factory=list)  # apt packages the tests need
+    install: str  # run in the repo root at image build time
+    test_command: str  # test runner, run in the repo root; test_dir or a file is appended
+
+
+class Target(BaseModel):
+    """One repository to generate tasks from (`targets/<name>.toml`)."""
+
+    name: str
+    repo_url: str
+    ref: str = "latest"  # release tag, or "latest" for the newest release tag
+    license: str
+    src_dirs: list[str] = Field(default_factory=lambda: ["src"])
+    test_dir: str = "tests"
+    environment: EnvironmentSpec
+
+
+class Fact(BaseModel):
+    """One checkable behaviour of the goal spec (step 7), measured in step 9."""
+
+    id: str
+    statement: str
+    interface: str
+    outcome: str
+    check_code: str
+    predicted_json: str
+    expected_json: str | None = None  # measured on S₁
+    s0_json: str | None = None  # measured on S₀
+
+
+class Attempt(BaseModel):
+    """One exploration and the task written from it."""
+
+    number: int
+    dir: str  # runs/<run_id>/attempt-<n>
+    task_dir: str  # the Harbor task package being built
+    s1_dir: str | None = None  # S₀ + feature.patch, a working copy on the host
+    explorer_summary: str = ""
+    diff_report: str = ""
+    slug: str = ""
+    title: str = ""
+    facts: list[Fact] = Field(default_factory=list)
+    instruction: str = ""
+    test_code: str = ""
+    feedback: str = ""  # why the tests must change (oracle, nop, mutants, red team, solvers)
+    f2p: list[str] = Field(default_factory=list)
+    fix_rounds: dict[str, int] = Field(default_factory=dict)  # per check
+    upstream: dict[str, Any] = Field(default_factory=dict)
+    mutation: dict[str, Any] = Field(default_factory=dict)
+    red_team: dict[str, Any] = Field(default_factory=dict)
+    solver: dict[str, Any] = Field(default_factory=dict)
+    events: list[str] = Field(default_factory=list)  # validation evidence, in order
+    drop_reason: str = ""
+
+
+class ForgeInput(BaseModel):
+    target_name: str
+    run_id: str
+    task_count: int = 5  # accepted tasks to produce
+    max_explorations: int = 12
+    skip: list[str] = Field(default_factory=list)  # optional checks to skip: red_team, solver
+    harden: list[str] = Field(default_factory=list)  # accepted tasks to send through the red team again
+
+
+class ForgeState(ForgeInput):
+    run_dir: str | None = None
+    target: Target | None = None
+
+    ## Step 1: pin the commit
+    repo_cache: str | None = None  # bare clone used for all git lookups
+    base_ref: str | None = None  # the release tag
+    base_commit: str | None = None  # its full 40-character hash
+    harbor_version: str | None = None
+
+    ## Step 2: build the base image (S₀)
+    base_image: str | None = None  # Docker image tag of S₀
+    s0_test_summary: str | None = None  # last line of the test run on S₀
+    s0_src: str | None = None  # pristine source at base_commit, on the host
+    p2p_path: str | None = None  # existing tests that pass on S₀
+
+    ## Step 3: map the repo
+    repo_map: str = ""
+    test_profile: str = ""
+
+    ## Steps 4-17
+    explorations: int = 0
+    attempt: Attempt | None = None
+    accepted: list[str] = Field(default_factory=list)  # task slugs
+    dropped: list[dict[str, Any]] = Field(default_factory=list)
