@@ -385,6 +385,9 @@ class _Tail(logging.Handler):
         self.lines = lines
 
     def emit(self, record: logging.LogRecord) -> None:
+        # The pipeline's own step messages and any warning; shell commands stay in run.log.
+        if record.name != "hindsight_forge.engine" and record.levelno < logging.WARNING:
+            return
         self.lines.append((datetime.fromtimestamp(record.created).strftime("%H:%M:%S"), record.levelno,
                            record.getMessage()))
 
@@ -478,7 +481,7 @@ class LiveRun:
         text = Text()
         for stamp, level, message in self.lines:
             style = BAD if level >= logging.ERROR else WARN if level >= logging.WARNING else "white"
-            text.append(f"{stamp} ", style=DIM).append(message.replace("\n", " ")[:160] + "\n", style=style)
+            text.append(f"{stamp} ", style=DIM).append(clip(message, 135) + "\n", style=style)
         return text
 
     def __rich__(self) -> Group:
