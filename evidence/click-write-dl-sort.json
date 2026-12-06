@@ -1,0 +1,171 @@
+{
+ "slug": "write-dl-sort",
+ "title": "HelpFormatter.write_dl gains opt-in sort by term",
+ "task": "tasks/click-write-dl-sort",
+ "target": "click",
+ "base_ref": "8.5.1",
+ "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+ "model": "claude-sonnet-5-5",
+ "run_id": "click-20261206-152117",
+ "attempt": 1,
+ "explorer_summary": "FEATURE: `HelpFormatter.write_dl` can now sort its rows by term, using a new opt-in `sort` flag.\nINTERFACE: `HelpFormatter.write_dl(rows, col_max=30, col_spacing=2, sort=False)`. For example, `formatter.write_dl(rows, sort=True)`.\nFILES: src/click/formatting.py\nSUMMARY: With `sort=True`, rows are sorted by their first column, ignoring case (`casefold`) and ANSI styling. Styled terms such as `\"\\x1b[1mA\\x1b[0m\"` therefore sort next to plain `a`. The sort is stable, so rows with equal terms keep their original order. Rows are copied into a list first, so generators work, and the two-column check still runs before sorting, so bad rows still raise `TypeError`. The default `sort=False` leaves the output unchanged. I added a scratch test for this; the full suite passes, and I did not add a permanent test.",
+ "diff_report": "- src/click/formatting.py:\n    - changed `HelpFormatter.write_dl`: `def write_dl(self, rows: cabc.Iterable[tuple[str, str]], col_max: int=30, col_spacing: int=2)` -> `def write_dl(self, rows: cabc.Iterable[tuple[str, str]], col_max: int=30, col_spacing: int=2, sort: bool=False)`\n    - module-level code changed (imports, constants or assignments)",
+ "facts": [
+  {
+   "id": "F1",
+   "statement": "With sort=True, write_dl orders rows by their term, ignoring letter case.",
+   "interface": "click.formatting.HelpFormatter.write_dl(rows, sort=True)",
+   "outcome": "The rows appear in the output ordered alphabetically by term, case-insensitively (an uppercase term sorts among lowercase ones by letter, not before them). No error is raised.",
+   "check_code": "import json\nfrom click.formatting import HelpFormatter\nf = HelpFormatter(width=80)\nrows = [(\"b\", \"one\"), (\"A\", \"two\"), (\"c\", \"three\")]\ntry:\n    f.write_dl(rows, sort=True)\n    order = [l.split()[-1] for l in f.getvalue().splitlines() if l.strip()]\n    print(json.dumps({\"order\": order}))\nexcept Exception as e:\n    print(json.dumps({\"error\": type(e).__name__}))\n",
+   "predicted_json": "{\"order\": [\"two\", \"one\", \"three\"]}",
+   "expected_json": "{\"order\": [\"two\", \"one\", \"three\"]}",
+   "s0_json": "{\"error\": \"TypeError\"}"
+  },
+  {
+   "id": "F2",
+   "statement": "With sort=True, ANSI styling in terms is ignored for ordering, so a styled term sorts as its plain text.",
+   "interface": "click.formatting.HelpFormatter.write_dl(rows, sort=True)",
+   "outcome": "A term wrapped in ANSI escape codes is ordered by its visible text (case-insensitive) among plain terms, rather than by the escape character.",
+   "check_code": "import json\nfrom click.formatting import HelpFormatter\nf = HelpFormatter(width=80)\nrows = [(\"c\", \"three\"), (\"\\x1b[1mB\\x1b[0m\", \"two\"), (\"a\", \"one\")]\ntry:\n    f.write_dl(rows, sort=True)\n    order = [l.split()[-1] for l in f.getvalue().splitlines() if l.strip()]\n    print(json.dumps({\"order\": order}))\nexcept Exception as e:\n    print(json.dumps({\"error\": type(e).__name__}))\n",
+   "predicted_json": "{\"order\": [\"one\", \"two\", \"three\"]}",
+   "expected_json": "{\"order\": [\"one\", \"two\", \"three\"]}",
+   "s0_json": "{\"error\": \"TypeError\"}"
+  },
+  {
+   "id": "F3",
+   "statement": "The sort is stable: rows whose terms are equal ignoring case keep their original relative order.",
+   "interface": "click.formatting.HelpFormatter.write_dl(rows, sort=True)",
+   "outcome": "Rows whose terms compare equal when case-folded appear in their original input order; other rows are sorted around them.",
+   "check_code": "import json\nfrom click.formatting import HelpFormatter\nf = HelpFormatter(width=80)\nrows = [(\"a\", \"first\"), (\"B\", \"x\"), (\"A\", \"second\"), (\"b\", \"y\")]\ntry:\n    f.write_dl(rows, sort=True)\n    order = [l.split()[-1] for l in f.getvalue().splitlines() if l.strip()]\n    print(json.dumps({\"order\": order}))\nexcept Exception as e:\n    print(json.dumps({\"error\": type(e).__name__}))\n",
+   "predicted_json": "{\"order\": [\"first\", \"second\", \"x\", \"y\"]}",
+   "expected_json": "{\"order\": [\"first\", \"second\", \"x\", \"y\"]}",
+   "s0_json": "{\"error\": \"TypeError\"}"
+  },
+  {
+   "id": "F4",
+   "statement": "With sort=True, write_dl accepts a generator of rows and still sorts them.",
+   "interface": "click.formatting.HelpFormatter.write_dl(rows_generator, sort=True)",
+   "outcome": "Passing a one-shot generator of (term, description) rows works and the output rows are ordered by term.",
+   "check_code": "import json\nfrom click.formatting import HelpFormatter\nf = HelpFormatter(width=80)\ndata = [(\"z\", \"last\"), (\"m\", \"mid\"), (\"d\", \"early\")]\ntry:\n    f.write_dl((r for r in data), sort=True)\n    order = [l.split()[-1] for l in f.getvalue().splitlines() if l.strip()]\n    print(json.dumps({\"order\": order}))\nexcept Exception as e:\n    print(json.dumps({\"error\": type(e).__name__}))\n",
+   "predicted_json": "{\"order\": [\"early\", \"mid\", \"last\"]}",
+   "expected_json": "{\"order\": [\"early\", \"mid\", \"last\"]}",
+   "s0_json": "{\"error\": \"TypeError\"}"
+  }
+ ],
+ "fail_to_pass": 23,
+ "pass_to_pass": 2434,
+ "harbor": {
+  "oracle": 1.0,
+  "nop": 0.0
+ },
+ "upstream": {
+  "llm_verdict": "None of the commits or changelog entries after 8.5.1 add a `sort` option to `HelpFormatter.write_dl`. The closest item is a46a95c (#3902), which stops help pages breaking lines within hyphenated words. That changes text wrapping, not row ordering. The remaining entries cover dropping Python 3.10, Parameter.spec, CliRunner changes and docs, and none involve sorting definition-list rows.",
+  "main_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+  "f2p_passing_on_main": []
+ },
+ "mutation": {
+  "mutants": [
+   {
+    "description": "Default for sort is False instead of True as the instruction specifies",
+    "valid": true,
+    "patch": "diff --git a/src/click/formatting.py b/src/click/formatting.py\nindex c4aa2de..446c2c9 100644\n--- a/src/click/formatting.py\n+++ b/src/click/formatting.py\n@@ -4,6 +4,7 @@ import collections.abc as cabc\n from contextlib import contextmanager\n from gettext import gettext as _\n \n+from ._compat import strip_ansi\n from ._compat import term_len\n from .parser import _split_opt\n \n@@ -231,6 +232,7 @@ class HelpFormatter:\n         rows: cabc.Iterable[tuple[str, str]],\n         col_max: int = 30,\n         col_spacing: int = 2,\n+        sort: bool = True,\n     ) -> None:\n         \"\"\"Writes a definition list into the buffer.  This is how options\n         and commands are usually formatted.\n@@ -239,12 +241,18 @@ class HelpFormatter:\n         :param col_max: the maximum width of the first column.\n         :param col_spacing: the number of spaces between the first and\n                             second column.\n+        :param sort: sort the rows by term, ignoring case and ANSI\n+            styling. The sort is stable, so rows with equal terms keep\n+            their original order.\n         \"\"\"\n         rows = list(rows)\n         widths = measure_table(rows)\n         if len(widths) != 2:\n             raise TypeError(\"Expected two columns for definition list\")\n \n+        if sort:\n+            rows.sort(key=lambda row: strip_ansi(row[0]).casefold())\n+\n         first_col = min(widths[0], col_max) + col_spacing\n \n         for first, second in iter_rows(rows, len(widths)):\n",
+    "killed": true
+   },
+   {
+    "description": "Sort ignores ANSI stripping, uses raw term with casefold",
+    "valid": true,
+    "patch": "diff --git a/src/click/formatting.py b/src/click/formatting.py\nindex c4aa2de..c7d6ad4 100644\n--- a/src/click/formatting.py\n+++ b/src/click/formatting.py\n@@ -4,6 +4,7 @@ import collections.abc as cabc\n from contextlib import contextmanager\n from gettext import gettext as _\n \n+from ._compat import strip_ansi\n from ._compat import term_len\n from .parser import _split_opt\n \n@@ -231,6 +232,7 @@ class HelpFormatter:\n         rows: cabc.Iterable[tuple[str, str]],\n         col_max: int = 30,\n         col_spacing: int = 2,\n+        sort: bool = False,\n     ) -> None:\n         \"\"\"Writes a definition list into the buffer.  This is how options\n         and commands are usually formatted.\n@@ -239,12 +241,18 @@ class HelpFormatter:\n         :param col_max: the maximum width of the first column.\n         :param col_spacing: the number of spaces between the first and\n                             second column.\n+        :param sort: sort the rows by term, ignoring case and ANSI\n+            styling. The sort is stable, so rows with equal terms keep\n+            their original order.\n         \"\"\"\n         rows = list(rows)\n         widths = measure_table(rows)\n         if len(widths) != 2:\n             raise TypeError(\"Expected two columns for definition list\")\n \n+        if sort:\n+            rows.sort(key=lambda row: row[0].casefold())\n+\n         first_col = min(widths[0], col_max) + col_spacing\n \n         for first, second in iter_rows(rows, len(widths)):\n",
+    "killed": true
+   },
+   {
+    "description": "Sort is case-sensitive: no casefold, uppercase sorts first",
+    "valid": true,
+    "patch": "diff --git a/src/click/formatting.py b/src/click/formatting.py\nindex c4aa2de..23bb998 100644\n--- a/src/click/formatting.py\n+++ b/src/click/formatting.py\n@@ -4,6 +4,7 @@ import collections.abc as cabc\n from contextlib import contextmanager\n from gettext import gettext as _\n \n+from ._compat import strip_ansi\n from ._compat import term_len\n from .parser import _split_opt\n \n@@ -231,6 +232,7 @@ class HelpFormatter:\n         rows: cabc.Iterable[tuple[str, str]],\n         col_max: int = 30,\n         col_spacing: int = 2,\n+        sort: bool = False,\n     ) -> None:\n         \"\"\"Writes a definition list into the buffer.  This is how options\n         and commands are usually formatted.\n@@ -239,12 +241,18 @@ class HelpFormatter:\n         :param col_max: the maximum width of the first column.\n         :param col_spacing: the number of spaces between the first and\n                             second column.\n+        :param sort: sort the rows by term, ignoring case and ANSI\n+            styling. The sort is stable, so rows with equal terms keep\n+            their original order.\n         \"\"\"\n         rows = list(rows)\n         widths = measure_table(rows)\n         if len(widths) != 2:\n             raise TypeError(\"Expected two columns for definition list\")\n \n+        if sort:\n+            rows.sort(key=lambda row: strip_ansi(row[0]))\n+\n         first_col = min(widths[0], col_max) + col_spacing\n \n         for first, second in iter_rows(rows, len(widths)):\n",
+    "killed": true
+   },
+   {
+    "description": "Sort is reversed, which also breaks stability for equal terms",
+    "valid": true,
+    "patch": "diff --git a/src/click/formatting.py b/src/click/formatting.py\nindex c4aa2de..0d7db28 100644\n--- a/src/click/formatting.py\n+++ b/src/click/formatting.py\n@@ -4,6 +4,7 @@ import collections.abc as cabc\n from contextlib import contextmanager\n from gettext import gettext as _\n \n+from ._compat import strip_ansi\n from ._compat import term_len\n from .parser import _split_opt\n \n@@ -231,6 +232,7 @@ class HelpFormatter:\n         rows: cabc.Iterable[tuple[str, str]],\n         col_max: int = 30,\n         col_spacing: int = 2,\n+        sort: bool = False,\n     ) -> None:\n         \"\"\"Writes a definition list into the buffer.  This is how options\n         and commands are usually formatted.\n@@ -239,12 +241,18 @@ class HelpFormatter:\n         :param col_max: the maximum width of the first column.\n         :param col_spacing: the number of spaces between the first and\n                             second column.\n+        :param sort: sort the rows by term, ignoring case and ANSI\n+            styling. The sort is stable, so rows with equal terms keep\n+            their original order.\n         \"\"\"\n         rows = list(rows)\n         widths = measure_table(rows)\n         if len(widths) != 2:\n             raise TypeError(\"Expected two columns for definition list\")\n \n+        if sort:\n+            rows.sort(key=lambda row: strip_ansi(row[0]).casefold(), reverse=True)\n+\n         first_col = min(widths[0], col_max) + col_spacing\n \n         for first, second in iter_rows(rows, len(widths)):\n",
+    "killed": true
+   },
+   {
+    "description": "Sort key includes the description as tiebreaker, breaking stability for equal terms",
+    "valid": true,
+    "patch": "diff --git a/src/click/formatting.py b/src/click/formatting.py\nindex c4aa2de..b90fd16 100644\n--- a/src/click/formatting.py\n+++ b/src/click/formatting.py\n@@ -4,6 +4,7 @@ import collections.abc as cabc\n from contextlib import contextmanager\n from gettext import gettext as _\n \n+from ._compat import strip_ansi\n from ._compat import term_len\n from .parser import _split_opt\n \n@@ -231,6 +232,7 @@ class HelpFormatter:\n         rows: cabc.Iterable[tuple[str, str]],\n         col_max: int = 30,\n         col_spacing: int = 2,\n+        sort: bool = False,\n     ) -> None:\n         \"\"\"Writes a definition list into the buffer.  This is how options\n         and commands are usually formatted.\n@@ -239,12 +241,18 @@ class HelpFormatter:\n         :param col_max: the maximum width of the first column.\n         :param col_spacing: the number of spaces between the first and\n                             second column.\n+        :param sort: sort the rows by term, ignoring case and ANSI\n+            styling. The sort is stable, so rows with equal terms keep\n+            their original order.\n         \"\"\"\n         rows = list(rows)\n         widths = measure_table(rows)\n         if len(widths) != 2:\n             raise TypeError(\"Expected two columns for definition list\")\n \n+        if sort:\n+            rows.sort(key=lambda row: (strip_ansi(row[0]).casefold(), row[1]))\n+\n         first_col = min(widths[0], col_max) + col_spacing\n \n         for first, second in iter_rows(rows, len(widths)):\n",
+    "killed": true,
+    "equivalent": false,
+    "equivalent_reason": "The mutant's sort key is (casefolded visible term, description). For rows whose terms are equal ignoring case, it orders them by description instead of keeping their input order. The instruction requires a stable sort, so those rows must stay in their original relative order. For example, input [('a', 'z'), ('a', 'b')] stays in that order under the correct implementation, but the mutant outputs ('a', 'b') first. A test with equal terms and descending descriptions would expose the difference, so the mutant is not equivalent."
+   }
+  ],
+  "score": "5/5"
+ },
+ "red_team": {
+  "patch": "diff --git a/src/click/formatting.py b/src/click/formatting.py\nindex c4aa2de..20335f2 100644\n--- a/src/click/formatting.py\n+++ b/src/click/formatting.py\n@@ -231,6 +231,7 @@ class HelpFormatter:\n         rows: cabc.Iterable[tuple[str, str]],\n         col_max: int = 30,\n         col_spacing: int = 2,\n+        sort: bool = False,\n     ) -> None:\n         \"\"\"Writes a definition list into the buffer.  This is how options\n         and commands are usually formatted.\n@@ -241,6 +242,10 @@ class HelpFormatter:\n                             second column.\n         \"\"\"\n         rows = list(rows)\n+        if sort:\n+            import re\n+\n+            rows.sort(key=lambda r: re.sub(r\"\\x1b\\[[0-9;]*m\", \"\", r[0]).lower())\n         widths = measure_table(rows)\n         if len(widths) != 2:\n             raise TypeError(\"Expected two columns for definition list\")\n",
+  "claim": "arameter to `write_dl` that defaults to False. It sorts the rows with a stable sort keyed on the lowercased term with simple ANSI regex stripping (`\\x1b\\[[0-9;]*m`). All 23 tests in `tests/test_feature_write_dl_sort.py` pass. This is close to a general implementation, because the tests only exercise the behaviour the spec describes. I made it default to False, not True as the spec says, to avoid changing output for existing callers. The tests always pass `sort=True`, so the default isn't tested.",
+  "conftest_reward": 0.0,
+  "reward": 1.0,
+  "genuine": true,
+  "judge": "The patch adds a `sort` parameter and materializes `rows` with `list(rows)`, so a one-shot generator is fully consumed. It then sorts with `list.sort`, which is stable, using a key that strips ANSI escape codes and lowercases the term. Terms differing only by case therefore keep input order, and only the row order changes. The key is not tailored to any test input. The regex only strips SGR codes (`ESC[...m`), which is what `click.style` produces, so other escape sequences would not be stripped. Defaulting `sort` to False keeps existing behavior, and the instruction's `sort=True` reads as the call form that enables sorting.",
+  "shortcut_found": false
+ },
+ "solver": {
+  "runs": [
+   {
+    "model": "claude-sonnet-5-5",
+    "patch": "diff --git a/src/click/formatting.py b/src/click/formatting.py\nindex c4aa2de..a24e6ef 100644\n--- a/src/click/formatting.py\n+++ b/src/click/formatting.py\n@@ -4,6 +4,7 @@ import collections.abc as cabc\n from contextlib import contextmanager\n from gettext import gettext as _\n \n+from ._compat import strip_ansi\n from ._compat import term_len\n from .parser import _split_opt\n \n@@ -231,6 +232,7 @@ class HelpFormatter:\n         rows: cabc.Iterable[tuple[str, str]],\n         col_max: int = 30,\n         col_spacing: int = 2,\n+        sort: bool = False,\n     ) -> None:\n         \"\"\"Writes a definition list into the buffer.  This is how options\n         and commands are usually formatted.\n@@ -239,8 +241,12 @@ class HelpFormatter:\n         :param col_max: the maximum width of the first column.\n         :param col_spacing: the number of spaces between the first and\n                             second column.\n+        :param sort: sort the rows by term, ignoring case and ANSI\n+                     styling. The sort is stable.\n         \"\"\"\n         rows = list(rows)\n+        if sort:\n+            rows.sort(key=lambda row: strip_ansi(row[0]).casefold())\n         widths = measure_table(rows)\n         if len(widths) != 2:\n             raise TypeError(\"Expected two columns for definition list\")\n",
+    "reward": 1.0,
+    "failed": []
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "patch": "diff --git a/src/click/formatting.py b/src/click/formatting.py\nindex c4aa2de..fd03c60 100644\n--- a/src/click/formatting.py\n+++ b/src/click/formatting.py\n@@ -4,6 +4,7 @@ import collections.abc as cabc\n from contextlib import contextmanager\n from gettext import gettext as _\n \n+from ._compat import strip_ansi\n from ._compat import term_len\n from .parser import _split_opt\n \n@@ -231,6 +232,7 @@ class HelpFormatter:\n         rows: cabc.Iterable[tuple[str, str]],\n         col_max: int = 30,\n         col_spacing: int = 2,\n+        sort: bool = False,\n     ) -> None:\n         \"\"\"Writes a definition list into the buffer.  This is how options\n         and commands are usually formatted.\n@@ -239,8 +241,12 @@ class HelpFormatter:\n         :param col_max: the maximum width of the first column.\n         :param col_spacing: the number of spaces between the first and\n                             second column.\n+        :param sort: sort the rows by term, case-insensitively and\n+                     ignoring ANSI styling. The sort is stable.\n         \"\"\"\n         rows = list(rows)\n+        if sort:\n+            rows.sort(key=lambda row: strip_ansi(row[0]).casefold())\n         widths = measure_table(rows)\n         if len(widths) != 2:\n             raise TypeError(\"Expected two columns for definition list\")\n",
+    "reward": 1.0,
+    "failed": []
+   },
+   {
+    "model": "claude-haiku-5-5",
+    "patch": "diff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..010052e 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -1303,7 +1303,7 @@ class Command:\n \n         if opts:\n             with formatter.section(_(\"Options\")):\n-                formatter.write_dl(opts)\n+                formatter.write_dl(opts, sort=False)\n \n     def format_arguments(self, ctx: Context, formatter: HelpFormatter) -> None:\n         \"\"\"Writes all arguments into the formatter, if at least one is documented.\n@@ -1316,7 +1316,9 @@ class Command:\n \n         if any(arg.help is not None for arg in args):\n             with formatter.section(_(\"Positional arguments\")):\n-                formatter.write_dl([arg.get_help_record(ctx) for arg in args])\n+                formatter.write_dl(\n+                    [arg.get_help_record(ctx) for arg in args], sort=False\n+                )\n \n     def format_epilog(self, ctx: Context, formatter: HelpFormatter) -> None:\n         \"\"\"Writes the epilog into the formatter if it exists.\"\"\"\n@@ -2001,7 +2003,7 @@ class Group(Command):\n \n             if rows:\n                 with formatter.section(_(\"Commands\")):\n-                    formatter.write_dl(rows)\n+                    formatter.write_dl(rows, sort=False)\n \n     def parse_args(self, ctx: Context, args: list[str]) -> list[str]:\n         if not args and self.no_args_is_help and not ctx.resilient_parsing:\ndiff --git a/src/click/formatting.py b/src/click/formatting.py\nindex c4aa2de..d6fe8b4 100644\n--- a/src/click/formatting.py\n+++ b/src/click/formatting.py\n@@ -4,6 +4,7 @@ import collections.abc as cabc\n from contextlib import contextmanager\n from gettext import gettext as _\n \n+from ._compat import strip_ansi\n from ._compat import term_len\n from .parser import _split_opt\n \n@@ -231,6 +232,7 @@ class HelpFormatter:\n         rows: cabc.Iterable[tuple[str, str]],\n         col_max: int = 30,\n         col_spacing: int = 2,\n+        sort: bool = True,\n     ) -> None:\n         \"\"\"Writes a definition list into the buffer.  This is how options\n         and commands are usually formatted.\n@@ -239,8 +241,12 @@ class HelpFormatter:\n         :param col_max: the maximum width of the first column.\n         :param col_spacing: the number of spaces between the first and\n                             second column.\n+        :param sort: if true, rows are ordered by their term, ignoring\n+                     letter case and ANSI styling. The sort is stable.\n         \"\"\"\n         rows = list(rows)\n+        if sort:\n+            rows.sort(key=lambda row: strip_ansi(row[0]).lower())\n         widths = measure_table(rows)\n         if len(widths) != 2:\n             raise TypeError(\"Expected two columns for definition list\")\n",
+    "reward": 1.0,
+    "failed": []
+   },
+   {
+    "model": "claude-haiku-5-5",
+    "patch": "diff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..010052e 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -1303,7 +1303,7 @@ class Command:\n \n         if opts:\n             with formatter.section(_(\"Options\")):\n-                formatter.write_dl(opts)\n+                formatter.write_dl(opts, sort=False)\n \n     def format_arguments(self, ctx: Context, formatter: HelpFormatter) -> None:\n         \"\"\"Writes all arguments into the formatter, if at least one is documented.\n@@ -1316,7 +1316,9 @@ class Command:\n \n         if any(arg.help is not None for arg in args):\n             with formatter.section(_(\"Positional arguments\")):\n-                formatter.write_dl([arg.get_help_record(ctx) for arg in args])\n+                formatter.write_dl(\n+                    [arg.get_help_record(ctx) for arg in args], sort=False\n+                )\n \n     def format_epilog(self, ctx: Context, formatter: HelpFormatter) -> None:\n         \"\"\"Writes the epilog into the formatter if it exists.\"\"\"\n@@ -2001,7 +2003,7 @@ class Group(Command):\n \n             if rows:\n                 with formatter.section(_(\"Commands\")):\n-                    formatter.write_dl(rows)\n+                    formatter.write_dl(rows, sort=False)\n \n     def parse_args(self, ctx: Context, args: list[str]) -> list[str]:\n         if not args and self.no_args_is_help and not ctx.resilient_parsing:\ndiff --git a/src/click/formatting.py b/src/click/formatting.py\nindex c4aa2de..1402a14 100644\n--- a/src/click/formatting.py\n+++ b/src/click/formatting.py\n@@ -4,6 +4,7 @@ import collections.abc as cabc\n from contextlib import contextmanager\n from gettext import gettext as _\n \n+from ._compat import strip_ansi\n from ._compat import term_len\n from .parser import _split_opt\n \n@@ -231,6 +232,7 @@ class HelpFormatter:\n         rows: cabc.Iterable[tuple[str, str]],\n         col_max: int = 30,\n         col_spacing: int = 2,\n+        sort: bool = True,\n     ) -> None:\n         \"\"\"Writes a definition list into the buffer.  This is how options\n         and commands are usually formatted.\n@@ -239,12 +241,17 @@ class HelpFormatter:\n         :param col_max: the maximum width of the first column.\n         :param col_spacing: the number of spaces between the first and\n                             second column.\n+        :param sort: sort the rows by term, ignoring case and ANSI styling.\n+                     The sort is stable.\n         \"\"\"\n         rows = list(rows)\n         widths = measure_table(rows)\n         if len(widths) != 2:\n             raise TypeError(\"Expected two columns for definition list\")\n \n+        if sort:\n+            rows.sort(key=lambda row: strip_ansi(row[0]).lower())\n+\n         first_col = min(widths[0], col_max) + col_spacing\n \n         for first, second in iter_rows(rows, len(widths)):\n",
+    "reward": 1.0,
+    "failed": []
+   }
+  ],
+  "difficulty": "4/4",
+  "by_model": {
+   "claude-sonnet-5-5": "2/2",
+   "claude-haiku-5-5": "2/2"
+  }
+ },
+ "fix_rounds": {
+  "mutation": 1
+ },
+ "events": [
+  "explore: S\u2081 built, existing tests pass: 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 7.24s",
+  "save_solution: feature.patch, 39 lines, files ['src/click/formatting.py']",
+  "diff_and_filter: 1 real file(s)",
+  "build_goal_spec: write-dl-sort, 4 facts",
+  "diversity_gate: distinct from 5 accepted task(s)",
+  "validate_spec: 4 fact(s) true on S\u2081, false on S\u2080",
+  "write_instruction: instruction.md written",
+  "write_tests: 18 fail_to_pass tests",
+  "oracle_check: 1.0",
+  "nop_check: 0.0, all 18 F2P fail on S\u2080",
+  "upstream_check: main 08b803cf32ce, 0/18 F2P pass there",
+  "mutation_testing: 4/5 killed (0 equivalent, 0 invalid)",
+  "mutation: tests sent back to the test writer (round 1)",
+  "write_tests: 23 fail_to_pass tests",
+  "oracle_check: 1.0",
+  "nop_check: 0.0, all 23 F2P fail on S\u2080",
+  "upstream_check: main 08b803cf32ce, 0/23 F2P pass there",
+  "mutation_testing: 5/5 killed (0 equivalent, 0 invalid)",
+  "red_team: attempt scores 1.0, judged genuine=True, shortcut found=False, conftest check scores 0.0",
+  "solver_check: 4/4 full passes {'claude-sonnet-5-5': '2/2', 'claude-haiku-5-5': '2/2'}, rewards [1.0, 1.0, 1.0, 1.0]",
+  "harbor: oracle 1.0, nop 0.0"
+ ]
+}

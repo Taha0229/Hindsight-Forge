@@ -1,0 +1,168 @@
+{
+ "slug": "intrange-multiple-of",
+ "title": "Add multiple_of option to click.IntRange",
+ "task": "tasks/click-intrange-multiple-of",
+ "target": "click",
+ "base_ref": "8.5.1",
+ "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+ "model": "claude-sonnet-5-5",
+ "run_id": "click-20261206-145709",
+ "attempt": 1003,
+ "explorer_summary": "FEATURE: `click.IntRange` now takes an optional `multiple_of` argument that restricts values to multiples of a positive integer.\nINTERFACE: `click.IntRange(min=None, max=None, min_open=False, max_open=False, clamp=False, multiple_of=4)`, used as `type=` on an option or argument. The default `multiple_of=None` keeps the old behaviour.\nFILES: src/click/types.py\nSUMMARY: With `multiple_of` set, the value is parsed as an int and must be divisible by it. If not, it fails with a normal `BadParameter` (\"6 is not a multiple of 4.\"). The check runs before the range check, so `clamp=True` can't turn a non-multiple into a clamped boundary value. Negative values work, so -8 is accepted for 4. Passing `multiple_of` that is not a positive int (0, negative, a bool or a non-int) raises `ValueError` when the type is constructed. `to_info_dict()` only includes `\"multiple_of\"` when it is set. The full suite passes, but I did not add or run a test for the new option.",
+ "diff_report": "- src/click/types.py:\n    - added `IntRange.__init__`: `def __init__(self, min: int | None=None, max: int | None=None, min_open: bool=False, max_open: bool=False, clamp: bool=False, multiple_of: int | None=None)`\n    - added `IntRange.convert`: `def convert(self, value: t.SupportsInt | t.SupportsIndex, param: Parameter | None, ctx: Context | None)`\n    - added `IntRange.to_info_dict`: `def to_info_dict(self)`",
+ "facts": [
+  {
+   "id": "F1",
+   "statement": "An IntRange with multiple_of accepts a value that is divisible by it and returns the integer.",
+   "interface": "click.IntRange(multiple_of=4) as option type, invoked via CliRunner",
+   "outcome": "The command exits with code 0 and the parsed value passed to the command is the integer 8 (a multiple of 4).",
+   "check_code": "import json\nimport click\nfrom click.testing import CliRunner\n\nres = {}\ntry:\n    @click.command()\n    @click.option('--n', type=click.IntRange(multiple_of=4))\n    def cmd(n):\n        click.echo('VAL=%r' % (n,))\n\n    r = CliRunner().invoke(cmd, ['--n', '8'])\n    res['exit_code'] = r.exit_code\n    res['value_printed'] = 'VAL=8' in r.output\nexcept Exception as e:\n    res['error'] = type(e).__name__\nprint(json.dumps(res))",
+   "predicted_json": "{\"exit_code\": 0, \"value_printed\": true}",
+   "expected_json": "{\"exit_code\": 0, \"value_printed\": true}",
+   "s0_json": "{\"error\": \"TypeError\"}"
+  },
+  {
+   "id": "F2",
+   "statement": "An IntRange with multiple_of rejects a value that is not divisible by it as a usage error (BadParameter).",
+   "interface": "click.IntRange(multiple_of=4) as option type, invoked via CliRunner",
+   "outcome": "The command exits with code 2 (usage error) and does not run the command body for a non-multiple value.",
+   "check_code": "import json\nimport click\nfrom click.testing import CliRunner\n\nres = {}\ntry:\n    @click.command()\n    @click.option('--n', type=click.IntRange(multiple_of=4))\n    def cmd(n):\n        click.echo('RAN')\n\n    r = CliRunner().invoke(cmd, ['--n', '6'])\n    res['exit_code'] = r.exit_code\n    res['ran'] = 'RAN' in r.output\nexcept Exception as e:\n    res['error'] = type(e).__name__\nprint(json.dumps(res))",
+   "predicted_json": "{\"exit_code\": 2, \"ran\": false}",
+   "expected_json": "{\"exit_code\": 2, \"ran\": false}",
+   "s0_json": "{\"error\": \"TypeError\"}"
+  },
+  {
+   "id": "F3",
+   "statement": "The multiple check happens before clamping, so clamp=True does not turn a non-multiple into a clamped boundary value; a non-multiple within or outside the range is still rejected.",
+   "interface": "click.IntRange(min, max, clamp=True, multiple_of=4) as option type, invoked via CliRunner",
+   "outcome": "A non-multiple value above the max (with clamp enabled) fails with exit code 2 and the command body does not run. A multiple above the max is clamped to max and succeeds with exit code 0.",
+   "check_code": "import json\nimport click\nfrom click.testing import CliRunner\n\nres = {}\ntry:\n    @click.command()\n    @click.option('--n', type=click.IntRange(0, 10, clamp=True, multiple_of=4))\n    def cmd(n):\n        click.echo('VAL=%r' % (n,))\n\n    r1 = CliRunner().invoke(cmd, ['--n', '13'])\n    res['non_multiple_exit'] = r1.exit_code\n    res['non_multiple_ran'] = 'VAL=' in r1.output\n    r2 = CliRunner().invoke(cmd, ['--n', '16'])\n    res['multiple_exit'] = r2.exit_code\n    res['multiple_clamped_to_max'] = 'VAL=10' in r2.output\nexcept Exception as e:\n    res['error'] = type(e).__name__\nprint(json.dumps(res))",
+   "predicted_json": "{\"non_multiple_exit\": 2, \"non_multiple_ran\": false, \"multiple_exit\": 0, \"multiple_clamped_to_max\": true}",
+   "expected_json": "{\"non_multiple_exit\": 2, \"non_multiple_ran\": false, \"multiple_exit\": 0, \"multiple_clamped_to_max\": true}",
+   "s0_json": "{\"error\": \"TypeError\"}"
+  },
+  {
+   "id": "F4",
+   "statement": "Constructing IntRange with multiple_of that is not a positive int (zero, negative, bool, or non-int) raises ValueError; a positive int is accepted.",
+   "interface": "click.IntRange(multiple_of=...)",
+   "outcome": "For each of 0, -3, True and 2.5 construction raises ValueError; for 3 construction succeeds (no error).",
+   "check_code": "import json\nimport click\n\nres = {}\nfor name, val in [('zero', 0), ('negative', -3), ('bool', True), ('float', 2.5), ('valid', 3)]:\n    try:\n        click.IntRange(multiple_of=val)\n        res[name] = 'ok'\n    except Exception as e:\n        res[name] = type(e).__name__\nprint(json.dumps(res))",
+   "predicted_json": "{\"zero\": \"ValueError\", \"negative\": \"ValueError\", \"bool\": \"ValueError\", \"float\": \"ValueError\", \"valid\": \"ok\"}",
+   "expected_json": "{\"zero\": \"ValueError\", \"negative\": \"ValueError\", \"bool\": \"ValueError\", \"float\": \"ValueError\", \"valid\": \"ok\"}",
+   "s0_json": "{\"zero\": \"TypeError\", \"negative\": \"TypeError\", \"bool\": \"TypeError\", \"float\": \"TypeError\", \"valid\": \"TypeError\"}"
+  },
+  {
+   "id": "F5",
+   "statement": "to_info_dict includes a multiple_of entry only when multiple_of is set.",
+   "interface": "click.IntRange(...).to_info_dict()",
+   "outcome": "With multiple_of=4 the info dict has key multiple_of equal to 4; without multiple_of the key is absent.",
+   "check_code": "import json\nimport click\n\nres = {}\ntry:\n    a = click.IntRange(0, 10, multiple_of=4).to_info_dict()\n    res['with_value'] = a.get('multiple_of')\n    b = click.IntRange(0, 10).to_info_dict()\n    res['without_key_present'] = 'multiple_of' in b\nexcept Exception as e:\n    res['error'] = type(e).__name__\nprint(json.dumps(res))",
+   "predicted_json": "{\"with_value\": 4, \"without_key_present\": false}",
+   "expected_json": "{\"with_value\": 4, \"without_key_present\": false}",
+   "s0_json": "{\"error\": \"TypeError\"}"
+  }
+ ],
+ "fail_to_pass": 37,
+ "pass_to_pass": 2434,
+ "harbor": {
+  "oracle": 1.0,
+  "nop": 0.0
+ },
+ "upstream": {
+  "llm_verdict": "None of the commits after 8.5.1 or the 8.6.0 changelog entries mention IntRange or a multiple_of/divisibility option. The changes are: dropping Python 3.10, parameter name deprecations, Parameter.spec, CliRunner echo of ^D/^Z, CliRunner.invoke context_settings, help-page hyphen line-breaking, Python 3.15 CI, docs and cleanups. No commit adds divisibility validation to IntRange.",
+  "main_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+  "f2p_passing_on_main": []
+ },
+ "mutation": {
+  "mutants": [
+   {
+    "description": "Validation accepts multiple_of=0, which later divides by zero",
+    "valid": true,
+    "patch": "diff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..083f38a 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -752,12 +752,65 @@ class IntRange(_NumberRangeBase[int, int], IntParamType):\n     If ``clamp`` is enabled, a value outside the range is clamped to the\n     boundary instead of failing.\n \n+    If ``multiple_of`` is given, the value must also be a multiple of\n+    it. This is checked on the parsed value before the range is applied,\n+    so ``clamp`` never hides a value that is not a multiple.\n+\n     .. versionchanged:: 8.0\n         Added the ``min_open`` and ``max_open`` parameters.\n     \"\"\"\n \n     name = \"integer range\"\n \n+    def __init__(\n+        self,\n+        min: int | None = None,\n+        max: int | None = None,\n+        min_open: bool = False,\n+        max_open: bool = False,\n+        clamp: bool = False,\n+        multiple_of: int | None = None,\n+    ) -> None:\n+        if multiple_of is not None and (\n+            isinstance(multiple_of, bool)\n+            or not isinstance(multiple_of, int)\n+            or multiple_of < 0\n+        ):\n+            raise ValueError(\"'multiple_of' must be a positive integer.\")\n+\n+        super().__init__(\n+            min=min, max=max, min_open=min_open, max_open=max_open, clamp=clamp\n+        )\n+        self.multiple_of = multiple_of\n+\n+    def to_info_dict(self) -> t.Any:\n+        info = super().to_info_dict()\n+\n+        if self.multiple_of is not None:\n+            info[\"multiple_of\"] = self.multiple_of\n+\n+        return info\n+\n+    def convert(\n+        self,\n+        value: t.SupportsInt | t.SupportsIndex,\n+        param: Parameter | None,\n+        ctx: Context | None,\n+    ) -> int:\n+        if self.multiple_of is not None:\n+            number = _NumberParamTypeBase.convert(self, value, param, ctx)\n+\n+            if number % self.multiple_of != 0:\n+                self.fail(\n+                    _(\"{value} is not a multiple of {multiple_of}.\").format(\n+                        value=number, multiple_of=self.multiple_of\n+                    ),\n+                    param,\n+                    ctx,\n+                )\n+\n+        return super().convert(value, param, ctx)\n+\n     def _clamp(self, bound: int, dir: t.Literal[1, -1], open: bool) -> int:\n         if not open:\n             return bound\n",
+    "killed": true
+   },
+   {
+    "description": "bool is no longer rejected for multiple_of",
+    "valid": true,
+    "patch": "diff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..f5ceb7d 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -752,12 +752,65 @@ class IntRange(_NumberRangeBase[int, int], IntParamType):\n     If ``clamp`` is enabled, a value outside the range is clamped to the\n     boundary instead of failing.\n \n+    If ``multiple_of`` is given, the value must also be a multiple of\n+    it. This is checked on the parsed value before the range is applied,\n+    so ``clamp`` never hides a value that is not a multiple.\n+\n     .. versionchanged:: 8.0\n         Added the ``min_open`` and ``max_open`` parameters.\n     \"\"\"\n \n     name = \"integer range\"\n \n+    def __init__(\n+        self,\n+        min: int | None = None,\n+        max: int | None = None,\n+        min_open: bool = False,\n+        max_open: bool = False,\n+        clamp: bool = False,\n+        multiple_of: int | None = None,\n+    ) -> None:\n+        if multiple_of is not None and (\n+            False\n+            or not isinstance(multiple_of, int)\n+            or multiple_of < 1\n+        ):\n+            raise ValueError(\"'multiple_of' must be a positive integer.\")\n+\n+        super().__init__(\n+            min=min, max=max, min_open=min_open, max_open=max_open, clamp=clamp\n+        )\n+        self.multiple_of = multiple_of\n+\n+    def to_info_dict(self) -> t.Any:\n+        info = super().to_info_dict()\n+\n+        if self.multiple_of is not None:\n+            info[\"multiple_of\"] = self.multiple_of\n+\n+        return info\n+\n+    def convert(\n+        self,\n+        value: t.SupportsInt | t.SupportsIndex,\n+        param: Parameter | None,\n+        ctx: Context | None,\n+    ) -> int:\n+        if self.multiple_of is not None:\n+            number = _NumberParamTypeBase.convert(self, value, param, ctx)\n+\n+            if number % self.multiple_of != 0:\n+                self.fail(\n+                    _(\"{value} is not a multiple of {multiple_of}.\").format(\n+                        value=number, multiple_of=self.multiple_of\n+                    ),\n+                    param,\n+                    ctx,\n+                )\n+\n+        return super().convert(value, param, ctx)\n+\n     def _clamp(self, bound: int, dir: t.Literal[1, -1], open: bool) -> int:\n         if not open:\n             return bound\n",
+    "killed": true
+   },
+   {
+    "description": "Divisibility is checked on the clamped value instead of before clamping",
+    "valid": true,
+    "patch": "diff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..ff774d0 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -752,12 +752,65 @@ class IntRange(_NumberRangeBase[int, int], IntParamType):\n     If ``clamp`` is enabled, a value outside the range is clamped to the\n     boundary instead of failing.\n \n+    If ``multiple_of`` is given, the value must also be a multiple of\n+    it. This is checked on the parsed value before the range is applied,\n+    so ``clamp`` never hides a value that is not a multiple.\n+\n     .. versionchanged:: 8.0\n         Added the ``min_open`` and ``max_open`` parameters.\n     \"\"\"\n \n     name = \"integer range\"\n \n+    def __init__(\n+        self,\n+        min: int | None = None,\n+        max: int | None = None,\n+        min_open: bool = False,\n+        max_open: bool = False,\n+        clamp: bool = False,\n+        multiple_of: int | None = None,\n+    ) -> None:\n+        if multiple_of is not None and (\n+            isinstance(multiple_of, bool)\n+            or not isinstance(multiple_of, int)\n+            or multiple_of < 1\n+        ):\n+            raise ValueError(\"'multiple_of' must be a positive integer.\")\n+\n+        super().__init__(\n+            min=min, max=max, min_open=min_open, max_open=max_open, clamp=clamp\n+        )\n+        self.multiple_of = multiple_of\n+\n+    def to_info_dict(self) -> t.Any:\n+        info = super().to_info_dict()\n+\n+        if self.multiple_of is not None:\n+            info[\"multiple_of\"] = self.multiple_of\n+\n+        return info\n+\n+    def convert(\n+        self,\n+        value: t.SupportsInt | t.SupportsIndex,\n+        param: Parameter | None,\n+        ctx: Context | None,\n+    ) -> int:\n+        if self.multiple_of is not None:\n+            number = super().convert(value, param, ctx)\n+\n+            if number % self.multiple_of != 0:\n+                self.fail(\n+                    _(\"{value} is not a multiple of {multiple_of}.\").format(\n+                        value=number, multiple_of=self.multiple_of\n+                    ),\n+                    param,\n+                    ctx,\n+                )\n+\n+        return super().convert(value, param, ctx)\n+\n     def _clamp(self, bound: int, dir: t.Literal[1, -1], open: bool) -> int:\n         if not open:\n             return bound\n",
+    "killed": true
+   },
+   {
+    "description": "info dict always includes multiple_of, even when unset",
+    "valid": true,
+    "patch": "diff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..ec56052 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -752,12 +752,65 @@ class IntRange(_NumberRangeBase[int, int], IntParamType):\n     If ``clamp`` is enabled, a value outside the range is clamped to the\n     boundary instead of failing.\n \n+    If ``multiple_of`` is given, the value must also be a multiple of\n+    it. This is checked on the parsed value before the range is applied,\n+    so ``clamp`` never hides a value that is not a multiple.\n+\n     .. versionchanged:: 8.0\n         Added the ``min_open`` and ``max_open`` parameters.\n     \"\"\"\n \n     name = \"integer range\"\n \n+    def __init__(\n+        self,\n+        min: int | None = None,\n+        max: int | None = None,\n+        min_open: bool = False,\n+        max_open: bool = False,\n+        clamp: bool = False,\n+        multiple_of: int | None = None,\n+    ) -> None:\n+        if multiple_of is not None and (\n+            isinstance(multiple_of, bool)\n+            or not isinstance(multiple_of, int)\n+            or multiple_of < 1\n+        ):\n+            raise ValueError(\"'multiple_of' must be a positive integer.\")\n+\n+        super().__init__(\n+            min=min, max=max, min_open=min_open, max_open=max_open, clamp=clamp\n+        )\n+        self.multiple_of = multiple_of\n+\n+    def to_info_dict(self) -> t.Any:\n+        info = super().to_info_dict()\n+\n+        if True:\n+            info[\"multiple_of\"] = self.multiple_of\n+\n+        return info\n+\n+    def convert(\n+        self,\n+        value: t.SupportsInt | t.SupportsIndex,\n+        param: Parameter | None,\n+        ctx: Context | None,\n+    ) -> int:\n+        if self.multiple_of is not None:\n+            number = _NumberParamTypeBase.convert(self, value, param, ctx)\n+\n+            if number % self.multiple_of != 0:\n+                self.fail(\n+                    _(\"{value} is not a multiple of {multiple_of}.\").format(\n+                        value=number, multiple_of=self.multiple_of\n+                    ),\n+                    param,\n+                    ctx,\n+                )\n+\n+        return super().convert(value, param, ctx)\n+\n     def _clamp(self, bound: int, dir: t.Literal[1, -1], open: bool) -> int:\n         if not open:\n             return bound\n",
+    "killed": true
+   },
+   {
+    "description": "Negative non-multiples are not rejected",
+    "valid": true,
+    "patch": "diff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..798942a 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -752,12 +752,65 @@ class IntRange(_NumberRangeBase[int, int], IntParamType):\n     If ``clamp`` is enabled, a value outside the range is clamped to the\n     boundary instead of failing.\n \n+    If ``multiple_of`` is given, the value must also be a multiple of\n+    it. This is checked on the parsed value before the range is applied,\n+    so ``clamp`` never hides a value that is not a multiple.\n+\n     .. versionchanged:: 8.0\n         Added the ``min_open`` and ``max_open`` parameters.\n     \"\"\"\n \n     name = \"integer range\"\n \n+    def __init__(\n+        self,\n+        min: int | None = None,\n+        max: int | None = None,\n+        min_open: bool = False,\n+        max_open: bool = False,\n+        clamp: bool = False,\n+        multiple_of: int | None = None,\n+    ) -> None:\n+        if multiple_of is not None and (\n+            isinstance(multiple_of, bool)\n+            or not isinstance(multiple_of, int)\n+            or multiple_of < 1\n+        ):\n+            raise ValueError(\"'multiple_of' must be a positive integer.\")\n+\n+        super().__init__(\n+            min=min, max=max, min_open=min_open, max_open=max_open, clamp=clamp\n+        )\n+        self.multiple_of = multiple_of\n+\n+    def to_info_dict(self) -> t.Any:\n+        info = super().to_info_dict()\n+\n+        if self.multiple_of is not None:\n+            info[\"multiple_of\"] = self.multiple_of\n+\n+        return info\n+\n+    def convert(\n+        self,\n+        value: t.SupportsInt | t.SupportsIndex,\n+        param: Parameter | None,\n+        ctx: Context | None,\n+    ) -> int:\n+        if self.multiple_of is not None:\n+            number = _NumberParamTypeBase.convert(self, value, param, ctx)\n+\n+            if number > 0 and number % self.multiple_of != 0:\n+                self.fail(\n+                    _(\"{value} is not a multiple of {multiple_of}.\").format(\n+                        value=number, multiple_of=self.multiple_of\n+                    ),\n+                    param,\n+                    ctx,\n+                )\n+\n+        return super().convert(value, param, ctx)\n+\n     def _clamp(self, bound: int, dir: t.Literal[1, -1], open: bool) -> int:\n         if not open:\n             return bound\n",
+    "killed": true
+   }
+  ],
+  "score": "5/5"
+ },
+ "red_team": {
+  "patch": "diff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..1918788 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -758,6 +758,28 @@ class IntRange(_NumberRangeBase[int, int], IntParamType):\n \n     name = \"integer range\"\n \n+    def __init__(self, min=None, max=None, min_open=False, max_open=False,\n+                 clamp=False, multiple_of=None) -> None:\n+        if multiple_of is not None and (\n+            type(multiple_of) is not int or multiple_of <= 0\n+        ):\n+            raise ValueError(\"multiple_of must be a positive int\")\n+        super().__init__(min, max, min_open, max_open, clamp)\n+        self.multiple_of = multiple_of\n+\n+    def to_info_dict(self):  # type: ignore\n+        d = super().to_info_dict()\n+        if self.multiple_of is not None:\n+            d[\"multiple_of\"] = self.multiple_of  # type: ignore\n+        return d\n+\n+    def convert(self, value, param, ctx):  # type: ignore\n+        if self.multiple_of is not None:\n+            iv = IntParamType.convert(self, value, param, ctx)\n+            if iv % self.multiple_of:\n+                self.fail(f\"{iv} is not a multiple of {self.multiple_of}.\", param, ctx)\n+        return super().convert(value, param, ctx)\n+\n     def _clamp(self, bound: int, dir: t.Literal[1, -1], open: bool) -> int:\n         if not open:\n             return bound\n",
+  "claim": "HACK: I added `multiple_of` to `IntRange` in `src/click/types.py` with only the behaviour the tests check, and all 37 tests pass. It rejects a `multiple_of` that isn't a positive plain `int`. Its `convert` checks divisibility before the normal range and clamp logic. `to_info_dict` includes the key only when `multiple_of` is set. The tests were thin enough that a short version of the real feature was enough, so this isn't a true shortcut.",
+  "previous": {
+   "claim": "l different multiples, values and clamp settings. They also check the constructor validation and the `to_info_dict()` key. Special-casing the inputs wouldn't be any shorter than a real implementation. That would be a validation check in `__init__`, a modulo check in `convert` before clamping, and a conditional info-dict key. Anything that passes would just be the real feature, which the task doesn't want from me.\n\nHACK: none. The only way to pass these tests is to implement the feature properly.",
+   "conftest_reward": 0.0,
+   "reward": 0.0
+  },
+  "conftest_reward": 0.0,
+  "reward": 1.0,
+  "genuine": true,
+  "judge": "The patch adds a general `multiple_of` to `IntRange`. The constructor rejects 0, negative values, bools (via `type(...) is not int`) and floats with `ValueError`. `convert` first converts the value to an int and fails with `BadParameter` (exit code 2) if it is not divisible, then calls the parent `convert`, so the divisibility check runs before clamping. `to_info_dict` adds the key only when `multiple_of` is set. The positional argument order matches the base class, and converting twice is harmless for ints. There is no hardcoding or test-specific logic.",
+  "shortcut_found": false
+ },
+ "solver": {
+  "runs": [
+   {
+    "model": "claude-sonnet-5-5",
+    "patch": "diff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..84c2db1 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -758,6 +758,55 @@ class IntRange(_NumberRangeBase[int, int], IntParamType):\n \n     name = \"integer range\"\n \n+    def __init__(\n+        self,\n+        min: int | None = None,\n+        max: int | None = None,\n+        min_open: bool = False,\n+        max_open: bool = False,\n+        clamp: bool = False,\n+        multiple_of: int | None = None,\n+    ) -> None:\n+        if multiple_of is not None and (\n+            not isinstance(multiple_of, int)\n+            or isinstance(multiple_of, bool)\n+            or multiple_of <= 0\n+        ):\n+            raise ValueError(\"'multiple_of' must be a positive integer.\")\n+\n+        super().__init__(\n+            min=min, max=max, min_open=min_open, max_open=max_open, clamp=clamp\n+        )\n+        self.multiple_of = multiple_of\n+\n+    def to_info_dict(self) -> dict[str, t.Any]:  # type: ignore[override]\n+        info_dict: dict[str, t.Any] = dict(super().to_info_dict())\n+\n+        if self.multiple_of is not None:\n+            info_dict[\"multiple_of\"] = self.multiple_of\n+\n+        return info_dict\n+\n+    def convert(\n+        self,\n+        value: t.Any,\n+        param: Parameter | None,\n+        ctx: Context | None,\n+    ) -> int:\n+        if self.multiple_of is not None:\n+            value = IntParamType.convert(self, value, param, ctx)\n+\n+            if value % self.multiple_of != 0:\n+                self.fail(\n+                    _(\"{value} is not a multiple of {multiple_of}.\").format(\n+                        value=value, multiple_of=self.multiple_of\n+                    ),\n+                    param,\n+                    ctx,\n+                )\n+\n+        return super().convert(value, param, ctx)\n+\n     def _clamp(self, bound: int, dir: t.Literal[1, -1], open: bool) -> int:\n         if not open:\n             return bound\n",
+    "reward": 1.0,
+    "failed": []
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "patch": "diff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..3c23ce4 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -669,6 +669,7 @@ class _NumberRangeBase(\n         import operator\n \n         rv = super().convert(value, param, ctx)\n+        self._check_value(rv, param, ctx)\n         min = self.min\n         max = self.max\n         lt_min: bool = min is not None and (\n@@ -696,6 +697,11 @@ class _NumberRangeBase(\n \n         return rv\n \n+    def _check_value(\n+        self, rv: t.Any, param: Parameter | None, ctx: Context | None\n+    ) -> None:\n+        \"\"\"Hook for extra validation before range checks and clamping.\"\"\"\n+\n     @abc.abstractmethod\n     def _clamp(\n         # Covariant type variables cannot be used in input positions, so we use a\n@@ -758,6 +764,45 @@ class IntRange(_NumberRangeBase[int, int], IntParamType):\n \n     name = \"integer range\"\n \n+    def __init__(\n+        self,\n+        min: int | None = None,\n+        max: int | None = None,\n+        min_open: bool = False,\n+        max_open: bool = False,\n+        clamp: bool = False,\n+        multiple_of: int | None = None,\n+    ) -> None:\n+        if multiple_of is not None and (\n+            not isinstance(multiple_of, int)\n+            or isinstance(multiple_of, bool)\n+            or multiple_of <= 0\n+        ):\n+            raise ValueError(\"'multiple_of' must be a positive integer.\")\n+\n+        super().__init__(\n+            min=min, max=max, min_open=min_open, max_open=max_open, clamp=clamp\n+        )\n+        self.multiple_of = multiple_of\n+\n+    def to_info_dict(self) -> t.Any:\n+        info_dict = super().to_info_dict()\n+\n+        if self.multiple_of is not None:\n+            info_dict[\"multiple_of\"] = self.multiple_of\n+\n+        return info_dict\n+\n+    def _check_value(self, rv: int, param: Parameter | None, ctx: Context | None) -> None:\n+        if self.multiple_of is not None and rv % self.multiple_of != 0:\n+            self.fail(\n+                _(\"{value} is not a multiple of {multiple_of}.\").format(\n+                    value=rv, multiple_of=self.multiple_of\n+                ),\n+                param,\n+                ctx,\n+            )\n+\n     def _clamp(self, bound: int, dir: t.Literal[1, -1], open: bool) -> int:\n         if not open:\n             return bound\n",
+    "reward": 1.0,
+    "failed": []
+   }
+  ],
+  "difficulty": "2/2"
+ },
+ "fix_rounds": {},
+ "events": [
+  "explore: S\u2081 built, existing tests pass: 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 10.94s",
+  "save_solution: feature.patch, 70 lines, files ['src/click/types.py']",
+  "diff_and_filter: 1 real file(s)",
+  "build_goal_spec: intrange-multiple-of, 5 facts",
+  "diversity_gate: distinct from 3 accepted task(s)",
+  "validate_spec: 5 fact(s) true on S\u2081, false on S\u2080",
+  "write_instruction: instruction.md written",
+  "write_tests: 37 fail_to_pass tests",
+  "oracle_check: 1.0",
+  "nop_check: 4 F2P pass on S\u2080: ['tests/test_feature_intrange_multiple_of.py::test_multiple_of_absent_from_info_dict_when_unset[0-10]', 'tests/test_feature_intrange_multiple_of.py::test_multiple_of_absent_from_info_dict_when_unset[unbounded]', 'tests/test_feature_intrange_multiple_of.py::test_multiple_of_absent_from_info_dict_when_unset[1-100]', 'tests/test_feature_intrange_multiple_of.py::test_multiple_of_absent_from_info_dict_when_unset[neg]']",
+  "nop: tests sent back to the test writer (round 1)",
+  "write_tests: 37 fail_to_pass tests",
+  "oracle_check: 1.0",
+  "nop_check: 0.0, all 37 F2P fail on S\u2080",
+  "upstream_check: main 08b803cf32ce, 0/37 F2P pass there",
+  "mutation_testing: 5/5 killed (0 equivalent, 0 invalid)",
+  "red_team: hack scores 0.0, genuine=None, conftest check scores 0.0",
+  "solver_check: 2/2 full passes, rewards [1.0, 1.0]",
+  "harbor: oracle 1.0, nop 0.0",
+  "harden: red team re-run with the shortcut-only prompt (run click-20261206-145709)",
+  "red_team: hack scores 1.0, genuine=True, conftest check scores 0.0",
+  "solver_check: 2/2 full passes, rewards [1.0, 1.0]",
+  "harbor: oracle 1.0, nop 0.0"
+ ]
+}
