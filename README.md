@@ -4,7 +4,7 @@ Hindsight Forge turns one pinned commit of a repository (first target: pallets/c
 
 ## Setup
 
-Requirements: [uv](https://docs.astral.sh/uv/), Docker, and an Anthropic API key.
+Requirements: [uv](https://docs.astral.sh/uv/), Docker, Git, and an Anthropic API key.
 
 ```bash
 uv sync                                    # Python 3.12, LangGraph, LangChain, deep agents, Harbor 0.25
@@ -14,31 +14,59 @@ uv run hindsight-forge check               # calls each model, sends a LangSmith
 
 ## Run
 
+One run keeps exploring until `--tasks` tasks are accepted (default 5) or `--max-explorations` is reached (default 12).
+
 ```bash
-uv run hindsight-forge run --target click            # one run: until 5 tasks are accepted (max 12 explorations)
-uv run hindsight-forge run --tasks 1 --skip solver   # optional checks: mutation, red_team, solver
+uv run hindsight-forge run                           # 5 tasks from click 8.5.1 (targets/click.toml)
+uv run hindsight-forge run --live                    # the same, with a live dashboard of the graph's steps
+uv run hindsight-forge run --tasks 1 --skip solver   # quicker; optional checks: mutation, red_team, solver
+uv run hindsight-forge run --repo ../click --ref <40-char commit or release tag>   # a local clone at a chosen commit
 ```
 
 `uv run hindsight-forge harden [tasks...]` sends accepted tasks through the red team again (default: all of the target's). If a shortcut passes the tests, they are fixed and every check reruns.
 
-Outputs:
-- `tasks/<target>-<slug>/`: accepted Harbor task packages (`instruction.md`, `task.toml`, `environment/`, `solution/`, `tests/`)
-- `evidence/<target>-<slug>.json`: how each task was made and validated (facts and measured results, oracle and nop rewards, upstream check, mutation score, red-team and solver results, every retry)
-- `runs/<run_id>/`: working files and logs of a run; `dropped.jsonl` lists dropped explorations and why
+## Run with Docker
 
-Check a task with Harbor:
+The image holds Python, uv, Git, the Docker CLI and the locked dependencies (Harbor 0.25 included). The pipeline builds task images and runs tests with the host's Docker, so mount the socket, and mount the project at the same path it has on the host: Docker then resolves the folders the pipeline mounts into test containers.
 
 ```bash
-uv run harbor run -p tasks/<task> -a oracle   # 1.0
-uv run harbor run -p tasks/<task> -a nop      # 0.0
-uv run harbor run -p tasks/<task> -a claude-code -m anthropic/claude-haiku-5-5 --env-file .env   # a real agent
+docker build -t hindsight-forge .
+docker run --rm -it --env-file .env -v /var/run/docker.sock:/var/run/docker.sock \
+  -v "$PWD":"$PWD" -w "$PWD" hindsight-forge run          # or: check, run --live, dashboard, harden
 ```
+
+To read a local clone with `--repo`, mount it too (for example `-v /path/to/click:/path/to/click`).
+
+## Outputs
+
+- `tasks/<target>-<slug>/`: accepted Harbor task packages (`instruction.md`, `task.toml`, `environment/`, `solution/`, `tests/` with `fail_to_pass.json` and `pass_to_pass.json`)
+- `evidence/<target>-<slug>.json`: how each task was made and validated: facts with their measured results on S₀ and S₁, oracle and nop rewards, upstream check, mutants and which were caught, red-team and solver runs, every retry
+- `runs/<run_id>/`: a run's files. Committed: `run.log` (full log), `run.json`, `s0_tests.log` (the existing suite at the base commit), each attempt's Harbor jobs (`attempt-<n>/jobs/`, readable with `harbor view`) and `dropped.jsonl` when an exploration is dropped. Repo copies and caches stay local.
+
+## Dashboard
+
+```bash
+uv run hindsight-forge dashboard                     # all tasks: validation matrix, variation, failure cases
+uv run hindsight-forge dashboard write-dl-sort       # one task: instruction, facts, checks, timeline
+```
+
+## Check the tasks with Harbor
+
+The guide's validation matrix, for any task:
+
+```bash
+harbor run -p tasks/click-path-suffixes -a nop    -k 1 -o jobs --no-delete -y   # expect 0.0
+harbor run -p tasks/click-path-suffixes -a oracle -k 1 -o jobs --no-delete -y   # expect 1.0
+harbor view jobs                                                                # browse the trials
+```
+
+Use `uv run harbor` if Harbor 0.25 is not on your PATH. Every accepted task already passed both checks inside the pipeline. To try a real agent: `harbor run -p tasks/<task> -a claude-code -m anthropic/claude-haiku-5-5 --env-file .env -k 1 -o jobs -y`.
 
 ## Pipeline
 
 One LangGraph graph (`hindsight_forge/engine.py`), one node per step:
 
-1. **Pin the commit**: release tag to its 40-character hash; Harbor 0.25.x checked.
+1. **Pin the commit**: release tag (or a given commit) to its 40-character hash; Harbor 0.25.x checked.
 2. **Build the base image (S₀)**: Docker at `base_commit`, history replaced by one snapshot commit; existing tests must pass offline.
 3. **Map the repo**: one summary per source file and a test profile.
 4. **Explore**: a deep agent implements one small feature (`src/` only); the existing tests must pass on S₁.
