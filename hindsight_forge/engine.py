@@ -6,6 +6,7 @@ A test fix from any check loops back through the oracle check (step 12).
 """
 
 import functools
+import hashlib
 import json
 import re
 import shutil
@@ -30,7 +31,7 @@ from hindsight_forge.package import (harbor_run, test_file_name, write_static,
                                      write_task_toml, write_tests)
 from hindsight_forge.parsers import (DiversityVerdict, GoalSpec, MutantSet,
                                      RevisedFacts, TestFile, UpstreamVerdict, Verdict)
-from hindsight_forge.repo import resolve_release, sync_bare_clone
+from hindsight_forge.repo import resolve_ref, sync_bare_clone
 from hindsight_forge.states import Attempt, Fact, ForgeInput, ForgeState
 from hindsight_forge.utils import run, update_manifest
 from hindsight_forge.workspace import (collect_tests, export_commit, failed_tests,
@@ -195,7 +196,7 @@ class ForgeEngine:
     ## Setup (once per repo)
 
     def pin_commit(self, state: ForgeState) -> Command[Literal[N.BUILD_BASE_IMAGE.value]]:  # type: ignore
-        """Step 1: resolve the target's release tag to its full 40-character hash.
+        """Step 1: resolve the target's release tag (or a given commit) to its full 40-character hash.
 
         Never `main`: it moves. Harbor is pinned too, to the 0.25.x the guide requires.
         """
@@ -204,8 +205,16 @@ class ForgeEngine:
             raise RuntimeError(f"Harbor {harbor_version} installed; the guide requires 0.25.x")
 
         target = load_target(state.target_name)
-        repo = sync_bare_clone(target.repo_url, REPO_CACHE_DIR / f"{target.name}.git")
-        base_ref, base_commit = resolve_release(repo, target.ref)
+        cache = REPO_CACHE_DIR / f"{target.name}.git"
+        if state.repo:  # a local clone (or another URL) in place of the target's repo_url
+            local = Path(state.repo).expanduser()
+            url = str(local.resolve()) if local.exists() else state.repo
+            target = target.model_copy(update={"repo_url": url})
+            cache = REPO_CACHE_DIR / f"{target.name}-{hashlib.sha1(url.encode()).hexdigest()[:8]}.git"
+        if state.ref:
+            target = target.model_copy(update={"ref": state.ref})
+        repo = sync_bare_clone(target.repo_url, cache)
+        base_ref, base_commit = resolve_ref(repo, target.ref)
         logger.info(f"Pinned {target.name} {base_ref} = {base_commit}")
 
         run_dir = RUNS_DIR / state.run_id

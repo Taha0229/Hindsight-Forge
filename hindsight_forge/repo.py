@@ -45,3 +45,11 @@ def resolve_release(repo: Path, ref: str) -> tuple[str, str]:
     if not FULL_HASH.match(commit):
         raise ValueError(f"{tag} resolved to {commit!r}, not a 40-character hash")
     return tag, commit
+
+
+def resolve_ref(repo: Path, ref: str) -> tuple[str, str]:
+    """(ref, full commit hash) for a 40-character commit, a release tag, or "latest"."""
+    if FULL_HASH.match(ref):
+        run(["git", "cat-file", "-e", f"{ref}^{{commit}}"], cwd=repo)  # raises if the commit is missing
+        return ref[:12], ref
+    return resolve_release(repo, ref)

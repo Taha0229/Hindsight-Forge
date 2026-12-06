@@ -69,6 +69,8 @@ class ForgeInput(BaseModel):
     max_explorations: int = 12
     skip: list[str] = Field(default_factory=list)  # optional checks to skip: red_team, solver
     harden: list[str] = Field(default_factory=list)  # accepted tasks to send through the red team again
+    repo: str | None = None  # local clone or URL to read the target from; default: the target's repo_url
+    ref: str | None = None  # release tag or 40-character commit; default: the target's ref
 
 
 class ForgeState(ForgeInput):

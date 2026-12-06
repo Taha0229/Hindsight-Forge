@@ -14,10 +14,12 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from hindsight_forge.config import RUNS_DIR
 from hindsight_forge.states import Target
 from hindsight_forge.utils import run
 
 TEMPLATES = Path(__file__).parent / "templates"
+SCRATCH_DIR = RUNS_DIR / "tmp"
 NODE_ID = re.compile(r"^\S+::\S+")
 SAFE_TEST_PATH = re.compile(r"^[\w./:\[\]-]*$")
 
@@ -98,6 +100,13 @@ def s0_passing_tests(image: str, target: Target, out_dir: Path) -> tuple[subproc
     return result, sorted(t for t, o in outcomes.items() if o == "passed")
 
 
+def scratch_dir() -> tempfile.TemporaryDirectory:
+    """A temporary folder under runs/, not /tmp: when the pipeline itself runs in a container,
+    the host's Docker can mount only paths it shares with the host (the project folder)."""
+    SCRATCH_DIR.mkdir(parents=True, exist_ok=True)
+    return tempfile.TemporaryDirectory(dir=SCRATCH_DIR)
+
+
 def collect_tests(image: str, target: Target, workdir: Path, test_file: str) -> tuple[list[str], str]:
     """Node ids in `test_file` (relative to the repo), collected on `workdir`."""
     command = f"{target.environment.test_command} --collect-only {shlex.quote(test_file)}"
@@ -108,7 +117,7 @@ def collect_tests(image: str, target: Target, workdir: Path, test_file: str) -> 
 
 def run_probe(image: str, code: str, workdir: Path | None = None) -> dict:
     """Run a fact's check script; its last stdout line is a JSON object of observations."""
-    with tempfile.TemporaryDirectory() as tmp:
+    with scratch_dir() as tmp:
         (Path(tmp) / "probe.py").write_text(code)
         mounts = {tmp: "/probe"}
         if workdir:
@@ -140,7 +149,7 @@ class Grade:
 
 def grade(image: str, tests_dir: Path, patch: str | None) -> Grade:
     """Grade S₀ + `patch` with the task's tests: same script, same rule as the Harbor verifier."""
-    with tempfile.TemporaryDirectory() as tmp:
+    with scratch_dir() as tmp:
         artifacts, verifier = Path(tmp) / "artifacts", Path(tmp) / "verifier"
         artifacts.mkdir()
         verifier.mkdir()
