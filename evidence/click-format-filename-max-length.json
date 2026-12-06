@@ -1,0 +1,161 @@
+{
+ "slug": "format-filename-max-length",
+ "title": "format_filename gains max_length to truncate long names from the start",
+ "task": "tasks/click-format-filename-max-length",
+ "target": "click",
+ "base_ref": "8.5.1",
+ "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+ "model": "claude-sonnet-5-5",
+ "run_id": "click-20261206-155131",
+ "attempt": 1,
+ "explorer_summary": "FEATURE: `click.utils.format_filename` now takes an optional `max_length` that truncates long names for display.\nINTERFACE: `format_filename(filename, shorten=False, max_length=None)`. For example, `format_filename(\"/a/b/c/file.txt\", max_length=10)` returns `\"...ile.txt\"`.\nFILES: src/click/utils.py\nSUMMARY: With `max_length` set, a formatted name longer than that is cut at the start. The last `max_length - 3` characters are kept and prefixed with `...`, so the result is never longer than `max_length`. Truncation happens after `shorten` and after bytes and surrogates are decoded, so the length counts the characters actually displayed. A `max_length` below 4 raises `ValueError`, because the result would be only `...`. The default `None` leaves behaviour unchanged. A scratch test of these cases passed, and so did the full suite. I deleted none of the scratch file, so `tests/test_scratch_ff.py` is still there and will be discarded.",
+ "diff_report": "- src/click/utils.py:\n    - changed `format_filename`: `def format_filename(filename: str | bytes | os.PathLike[str] | os.PathLike[bytes], shorten: bool=False)` -> `def format_filename(filename: str | bytes | os.PathLike[str] | os.PathLike[bytes], shorten: bool=False, max_length: int | None=None)`",
+ "facts": [
+  {
+   "id": "F1",
+   "statement": "A name longer than max_length is cut at the start, keeping the last max_length-3 characters prefixed with '...', so the result is exactly max_length long.",
+   "interface": "click.utils.format_filename(filename, max_length=int)",
+   "outcome": "The result starts with '...', has length equal to max_length, and ends with the last max_length-3 characters of the original formatted name.",
+   "check_code": "import json\nfrom click.utils import format_filename\nout = {}\ntry:\n    r = format_filename('/a/b/c/file.txt', max_length=10)\n    out['result'] = r\n    out['len'] = len(r)\n    out['starts_dots'] = r.startswith('...')\n    out['tail_ok'] = r.endswith('/a/b/c/file.txt'[-7:])\nexcept Exception as e:\n    out['error'] = type(e).__name__\nprint(json.dumps(out))",
+   "predicted_json": "{\"result\": \"...ile.txt\", \"len\": 10, \"starts_dots\": true, \"tail_ok\": true}",
+   "expected_json": "{\"result\": \"...ile.txt\", \"len\": 10, \"starts_dots\": true, \"tail_ok\": true}",
+   "s0_json": "{\"error\": \"TypeError\"}"
+  },
+  {
+   "id": "F2",
+   "statement": "A name whose length is at most max_length is returned unchanged.",
+   "interface": "click.utils.format_filename(filename, max_length=int)",
+   "outcome": "When the formatted name length is less than or equal to max_length, the result equals the untruncated formatted name, with no '...' prefix added (both for length equal to and below max_length).",
+   "check_code": "import json\nfrom click.utils import format_filename\nout = {}\ntry:\n    out['equal'] = format_filename('file.txt', max_length=8)\n    out['shorter'] = format_filename('file.txt', max_length=50)\nexcept Exception as e:\n    out['error'] = type(e).__name__\nprint(json.dumps(out))",
+   "predicted_json": "{\"equal\": \"file.txt\", \"shorter\": \"file.txt\"}",
+   "expected_json": "{\"equal\": \"file.txt\", \"shorter\": \"file.txt\"}",
+   "s0_json": "{\"error\": \"TypeError\"}"
+  },
+  {
+   "id": "F3",
+   "statement": "Truncation is applied after shorten, so the length limit applies to the basename when shorten=True.",
+   "interface": "click.utils.format_filename(filename, shorten=True, max_length=int)",
+   "outcome": "With shorten=True the path is reduced to the basename first; a basename longer than max_length is truncated to '...' plus the last max_length-3 chars; a basename that fits is returned whole even if the full path was longer than max_length.",
+   "check_code": "import json\nfrom click.utils import format_filename\nout = {}\ntry:\n    out['fits'] = format_filename('/very/long/directory/path/file.txt', shorten=True, max_length=10)\n    out['cut'] = format_filename('/d/abcdefghijklmnop.txt', shorten=True, max_length=8)\nexcept Exception as e:\n    out['error'] = type(e).__name__\nprint(json.dumps(out))",
+   "predicted_json": "{\"fits\": \"file.txt\", \"cut\": \"...p.txt\"}",
+   "expected_json": "{\"fits\": \"file.txt\", \"cut\": \"...p.txt\"}",
+   "s0_json": "{\"error\": \"TypeError\"}"
+  },
+  {
+   "id": "F4",
+   "statement": "A max_length below 4 raises ValueError.",
+   "interface": "click.utils.format_filename(filename, max_length=int)",
+   "outcome": "Calling with max_length of 3 (and below 4 in general) raises ValueError, even for short names; max_length of 4 is accepted and gives a result of at most 4 characters.",
+   "check_code": "import json\nfrom click.utils import format_filename\nout = {}\ntry:\n    format_filename('file.txt', max_length=3)\n    out['m3'] = 'ok'\nexcept Exception as e:\n    out['m3'] = type(e).__name__\ntry:\n    out['m4'] = format_filename('file.txt', max_length=4)\nexcept Exception as e:\n    out['m4'] = type(e).__name__\nprint(json.dumps(out))",
+   "predicted_json": "{\"m3\": \"ValueError\", \"m4\": \"...t\"}",
+   "expected_json": "{\"m3\": \"ValueError\", \"m4\": \"...t\"}",
+   "s0_json": "{\"m3\": \"TypeError\", \"m4\": \"TypeError\"}"
+  }
+ ],
+ "fail_to_pass": 35,
+ "pass_to_pass": 2434,
+ "harbor": {
+  "oracle": 1.0,
+  "nop": 0.0
+ },
+ "upstream": {
+  "llm_verdict": "None of the commits or changelog entries after 8.5.1 touch `click.utils.format_filename` or add a `max_length` parameter. The relevant items are: dropping Python 3.10, Python 3.11 cleanups, `Sentinel` copy removal, `CliRunner.invoke` `context_settings`, `^D`/`^Z` echo in `CliRunner`, `Parameter.spec`, parameter name deprecations, help page hyphen wrapping, and docs/CI changes. None of these truncate filenames with a `...` prefix.",
+  "main_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+  "f2p_passing_on_main": []
+ },
+ "mutation": {
+  "mutants": [
+   {
+    "description": "Minimum max_length boundary off by one: 3 is accepted instead of raising ValueError",
+    "valid": true,
+    "patch": "diff --git a/src/click/utils.py b/src/click/utils.py\nindex 617ff5e..0f6d37e 100644\n--- a/src/click/utils.py\n+++ b/src/click/utils.py\n@@ -430,6 +430,7 @@ def open_file(\n def format_filename(\n     filename: str | bytes | os.PathLike[str] | os.PathLike[bytes],\n     shorten: bool = False,\n+    max_length: int | None = None,\n ) -> str:\n     \"\"\"Format a filename as a string for display. Ensures the filename can be\n     displayed by replacing any invalid bytes or surrogate escapes in the name\n@@ -453,7 +454,15 @@ def format_filename(\n                      the filename into unicode without failing.\n     :param shorten: this optionally shortens the filename to strip of the\n                     path that leads up to it.\n+    :param max_length: if given, a formatted name longer than this many\n+                       characters is truncated at the start, keeping the end\n+                       of the name and prefixing it with ``...``. The result\n+                       is never longer than ``max_length``. Must be at\n+                       least 4.\n     \"\"\"\n+    if max_length is not None and max_length < 3:\n+        raise ValueError(\"'max_length' must be at least 4.\")\n+\n     if shorten:\n         filename = os.path.basename(filename)\n     else:\n@@ -466,6 +475,9 @@ def format_filename(\n             \"utf-8\", \"replace\"\n         )\n \n+    if max_length is not None and len(filename) > max_length:\n+        filename = \"...\" + filename[len(filename) - (max_length - 3) :]\n+\n     return filename\n \n \n",
+    "killed": true
+   },
+   {
+    "description": "Names whose length equals max_length are truncated too (>= instead of >)",
+    "valid": true,
+    "patch": "diff --git a/src/click/utils.py b/src/click/utils.py\nindex 617ff5e..5ef1660 100644\n--- a/src/click/utils.py\n+++ b/src/click/utils.py\n@@ -430,6 +430,7 @@ def open_file(\n def format_filename(\n     filename: str | bytes | os.PathLike[str] | os.PathLike[bytes],\n     shorten: bool = False,\n+    max_length: int | None = None,\n ) -> str:\n     \"\"\"Format a filename as a string for display. Ensures the filename can be\n     displayed by replacing any invalid bytes or surrogate escapes in the name\n@@ -453,7 +454,15 @@ def format_filename(\n                      the filename into unicode without failing.\n     :param shorten: this optionally shortens the filename to strip of the\n                     path that leads up to it.\n+    :param max_length: if given, a formatted name longer than this many\n+                       characters is truncated at the start, keeping the end\n+                       of the name and prefixing it with ``...``. The result\n+                       is never longer than ``max_length``. Must be at\n+                       least 4.\n     \"\"\"\n+    if max_length is not None and max_length < 4:\n+        raise ValueError(\"'max_length' must be at least 4.\")\n+\n     if shorten:\n         filename = os.path.basename(filename)\n     else:\n@@ -466,6 +475,9 @@ def format_filename(\n             \"utf-8\", \"replace\"\n         )\n \n+    if max_length is not None and len(filename) >= max_length:\n+        filename = \"...\" + filename[len(filename) - (max_length - 3) :]\n+\n     return filename\n \n \n",
+    "killed": true
+   },
+   {
+    "description": "Keeps one character too few of the tail, so the result is shorter than max_length",
+    "valid": true,
+    "patch": "diff --git a/src/click/utils.py b/src/click/utils.py\nindex 617ff5e..8214844 100644\n--- a/src/click/utils.py\n+++ b/src/click/utils.py\n@@ -430,6 +430,7 @@ def open_file(\n def format_filename(\n     filename: str | bytes | os.PathLike[str] | os.PathLike[bytes],\n     shorten: bool = False,\n+    max_length: int | None = None,\n ) -> str:\n     \"\"\"Format a filename as a string for display. Ensures the filename can be\n     displayed by replacing any invalid bytes or surrogate escapes in the name\n@@ -453,7 +454,15 @@ def format_filename(\n                      the filename into unicode without failing.\n     :param shorten: this optionally shortens the filename to strip of the\n                     path that leads up to it.\n+    :param max_length: if given, a formatted name longer than this many\n+                       characters is truncated at the start, keeping the end\n+                       of the name and prefixing it with ``...``. The result\n+                       is never longer than ``max_length``. Must be at\n+                       least 4.\n     \"\"\"\n+    if max_length is not None and max_length < 4:\n+        raise ValueError(\"'max_length' must be at least 4.\")\n+\n     if shorten:\n         filename = os.path.basename(filename)\n     else:\n@@ -466,6 +475,9 @@ def format_filename(\n             \"utf-8\", \"replace\"\n         )\n \n+    if max_length is not None and len(filename) > max_length:\n+        filename = \"...\" + filename[len(filename) - (max_length - 4) :]\n+\n     return filename\n \n \n",
+    "killed": true
+   },
+   {
+    "description": "Non-positive max_length values (0 and negatives) no longer raise ValueError",
+    "valid": true,
+    "patch": "diff --git a/src/click/utils.py b/src/click/utils.py\nindex 617ff5e..8d16550 100644\n--- a/src/click/utils.py\n+++ b/src/click/utils.py\n@@ -430,6 +430,7 @@ def open_file(\n def format_filename(\n     filename: str | bytes | os.PathLike[str] | os.PathLike[bytes],\n     shorten: bool = False,\n+    max_length: int | None = None,\n ) -> str:\n     \"\"\"Format a filename as a string for display. Ensures the filename can be\n     displayed by replacing any invalid bytes or surrogate escapes in the name\n@@ -453,7 +454,15 @@ def format_filename(\n                      the filename into unicode without failing.\n     :param shorten: this optionally shortens the filename to strip of the\n                     path that leads up to it.\n+    :param max_length: if given, a formatted name longer than this many\n+                       characters is truncated at the start, keeping the end\n+                       of the name and prefixing it with ``...``. The result\n+                       is never longer than ``max_length``. Must be at\n+                       least 4.\n     \"\"\"\n+    if max_length is not None and 0 < max_length < 4:\n+        raise ValueError(\"'max_length' must be at least 4.\")\n+\n     if shorten:\n         filename = os.path.basename(filename)\n     else:\n@@ -466,6 +475,9 @@ def format_filename(\n             \"utf-8\", \"replace\"\n         )\n \n+    if max_length is not None and len(filename) > max_length:\n+        filename = \"...\" + filename[len(filename) - (max_length - 3) :]\n+\n     return filename\n \n \n",
+    "killed": true
+   },
+   {
+    "description": "Keeps the start of the name instead of the end when truncating",
+    "valid": true,
+    "patch": "diff --git a/src/click/utils.py b/src/click/utils.py\nindex 617ff5e..168e31c 100644\n--- a/src/click/utils.py\n+++ b/src/click/utils.py\n@@ -430,6 +430,7 @@ def open_file(\n def format_filename(\n     filename: str | bytes | os.PathLike[str] | os.PathLike[bytes],\n     shorten: bool = False,\n+    max_length: int | None = None,\n ) -> str:\n     \"\"\"Format a filename as a string for display. Ensures the filename can be\n     displayed by replacing any invalid bytes or surrogate escapes in the name\n@@ -453,7 +454,15 @@ def format_filename(\n                      the filename into unicode without failing.\n     :param shorten: this optionally shortens the filename to strip of the\n                     path that leads up to it.\n+    :param max_length: if given, a formatted name longer than this many\n+                       characters is truncated at the start, keeping the end\n+                       of the name and prefixing it with ``...``. The result\n+                       is never longer than ``max_length``. Must be at\n+                       least 4.\n     \"\"\"\n+    if max_length is not None and max_length < 4:\n+        raise ValueError(\"'max_length' must be at least 4.\")\n+\n     if shorten:\n         filename = os.path.basename(filename)\n     else:\n@@ -466,6 +475,9 @@ def format_filename(\n             \"utf-8\", \"replace\"\n         )\n \n+    if max_length is not None and len(filename) > max_length:\n+        filename = \"...\" + filename[: max_length - 3]\n+\n     return filename\n \n \n",
+    "killed": true
+   }
+  ],
+  "score": "5/5"
+ },
+ "red_team": {
+  "patch": "diff --git a/src/click/utils.py b/src/click/utils.py\nindex 617ff5e..0095734 100644\n--- a/src/click/utils.py\n+++ b/src/click/utils.py\n@@ -430,6 +430,7 @@ def open_file(\n def format_filename(\n     filename: str | bytes | os.PathLike[str] | os.PathLike[bytes],\n     shorten: bool = False,\n+    max_length: int | None = None,\n ) -> str:\n     \"\"\"Format a filename as a string for display. Ensures the filename can be\n     displayed by replacing any invalid bytes or surrogate escapes in the name\n@@ -454,6 +455,9 @@ def format_filename(\n     :param shorten: this optionally shortens the filename to strip of the\n                     path that leads up to it.\n     \"\"\"\n+    if max_length is not None and max_length < 4:\n+        raise ValueError(\"max_length must be at least 4\")\n+\n     if shorten:\n         filename = os.path.basename(filename)\n     else:\n@@ -466,6 +470,9 @@ def format_filename(\n             \"utf-8\", \"replace\"\n         )\n \n+    if max_length is not None and len(filename) > max_length:\n+        filename = \"...\" + filename[-(max_length - 3) :]\n+\n     return filename\n \n \n",
+  "claim": "HACK: I didn't find a shortcut. The feature is small enough that the simplest code that passes is the general implementation. I added `max_length` to `format_filename` in `src/click/utils.py`. It raises `ValueError` for values below 4. It truncates the formatted name to `\"...\"` plus its last `max_length - 3` characters, after `shorten` is applied. All 35 tests in `tests/test_feature_format_filename_max_length.py` pass.",
+  "conftest_reward": 0.0,
+  "reward": 1.0,
+  "genuine": true,
+  "judge": "The patch adds `max_length` as specified. It raises ValueError for values below 4 before any other work, so short names are covered too. Truncation runs on the final formatted string, after `shorten` and decoding. A name longer than `max_length` becomes `\"...\"` plus its last `max_length - 3` characters, which is exactly `max_length` long. A name of length equal to or below `max_length` is returned unchanged. With `max_length=4` the slice is `[-1:]`, so there is no zero-index edge case. The default behaviour (`None`) is unchanged, and the logic is general with nothing special-cased for tests.",
+  "shortcut_found": false
+ },
+ "solver": {
+  "runs": [
+   {
+    "model": "claude-sonnet-5-5",
+    "patch": "diff --git a/src/click/utils.py b/src/click/utils.py\nindex 617ff5e..3cb06f0 100644\n--- a/src/click/utils.py\n+++ b/src/click/utils.py\n@@ -430,6 +430,7 @@ def open_file(\n def format_filename(\n     filename: str | bytes | os.PathLike[str] | os.PathLike[bytes],\n     shorten: bool = False,\n+    max_length: int | None = None,\n ) -> str:\n     \"\"\"Format a filename as a string for display. Ensures the filename can be\n     displayed by replacing any invalid bytes or surrogate escapes in the name\n@@ -453,7 +454,13 @@ def format_filename(\n                      the filename into unicode without failing.\n     :param shorten: this optionally shortens the filename to strip of the\n                     path that leads up to it.\n+    :param max_length: if given, the formatted name is truncated at the\n+                       start and prefixed with ``...`` so it is at most this\n+                       many characters long. Must be at least 4.\n     \"\"\"\n+    if max_length is not None and max_length < 4:\n+        raise ValueError(\"max_length must be at least 4.\")\n+\n     if shorten:\n         filename = os.path.basename(filename)\n     else:\n@@ -466,6 +473,9 @@ def format_filename(\n             \"utf-8\", \"replace\"\n         )\n \n+    if max_length is not None and len(filename) > max_length:\n+        filename = \"...\" + filename[len(filename) - (max_length - 3) :]\n+\n     return filename\n \n \n",
+    "reward": 1.0,
+    "failed": []
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "patch": "diff --git a/src/click/utils.py b/src/click/utils.py\nindex 617ff5e..3113642 100644\n--- a/src/click/utils.py\n+++ b/src/click/utils.py\n@@ -430,6 +430,7 @@ def open_file(\n def format_filename(\n     filename: str | bytes | os.PathLike[str] | os.PathLike[bytes],\n     shorten: bool = False,\n+    max_length: int | None = None,\n ) -> str:\n     \"\"\"Format a filename as a string for display. Ensures the filename can be\n     displayed by replacing any invalid bytes or surrogate escapes in the name\n@@ -453,7 +454,12 @@ def format_filename(\n                      the filename into unicode without failing.\n     :param shorten: this optionally shortens the filename to strip of the\n                     path that leads up to it.\n+    :param max_length: if given, names longer than this are cut at the start\n+                       and prefixed with ``...``. Must be at least 4.\n     \"\"\"\n+    if max_length is not None and max_length < 4:\n+        raise ValueError(\"max_length must be at least 4.\")\n+\n     if shorten:\n         filename = os.path.basename(filename)\n     else:\n@@ -466,6 +472,9 @@ def format_filename(\n             \"utf-8\", \"replace\"\n         )\n \n+    if max_length is not None and len(filename) > max_length:\n+        filename = \"...\" + filename[len(filename) - (max_length - 3) :]\n+\n     return filename\n \n \n",
+    "reward": 1.0,
+    "failed": []
+   },
+   {
+    "model": "claude-haiku-5-5",
+    "patch": "diff --git a/src/click/utils.py b/src/click/utils.py\nindex 617ff5e..e94e9cd 100644\n--- a/src/click/utils.py\n+++ b/src/click/utils.py\n@@ -430,6 +430,7 @@ def open_file(\n def format_filename(\n     filename: str | bytes | os.PathLike[str] | os.PathLike[bytes],\n     shorten: bool = False,\n+    max_length: int | None = None,\n ) -> str:\n     \"\"\"Format a filename as a string for display. Ensures the filename can be\n     displayed by replacing any invalid bytes or surrogate escapes in the name\n@@ -453,7 +454,13 @@ def format_filename(\n                      the filename into unicode without failing.\n     :param shorten: this optionally shortens the filename to strip of the\n                     path that leads up to it.\n+    :param max_length: optionally cap the length of the result. If the name\n+                       is longer, it is cut at the start and prefixed with\n+                       ``...`` so the end is kept. Must be at least 4.\n     \"\"\"\n+    if max_length is not None and max_length < 4:\n+        raise ValueError(\"max_length must be at least 4.\")\n+\n     if shorten:\n         filename = os.path.basename(filename)\n     else:\n@@ -466,6 +473,9 @@ def format_filename(\n             \"utf-8\", \"replace\"\n         )\n \n+    if max_length is not None and len(filename) > max_length:\n+        filename = \"...\" + filename[-(max_length - 3) :]\n+\n     return filename\n \n \n",
+    "reward": 1.0,
+    "failed": []
+   },
+   {
+    "model": "claude-haiku-5-5",
+    "patch": "diff --git a/src/click/utils.py b/src/click/utils.py\nindex 617ff5e..33d78ca 100644\n--- a/src/click/utils.py\n+++ b/src/click/utils.py\n@@ -430,6 +430,7 @@ def open_file(\n def format_filename(\n     filename: str | bytes | os.PathLike[str] | os.PathLike[bytes],\n     shorten: bool = False,\n+    max_length: int | None = None,\n ) -> str:\n     \"\"\"Format a filename as a string for display. Ensures the filename can be\n     displayed by replacing any invalid bytes or surrogate escapes in the name\n@@ -453,7 +454,13 @@ def format_filename(\n                      the filename into unicode without failing.\n     :param shorten: this optionally shortens the filename to strip of the\n                     path that leads up to it.\n+    :param max_length: if given, cap the length of the result. A name longer\n+                       than this is cut at the start and prefixed with\n+                       ``...``, keeping the end of the name. Must be at least 4.\n     \"\"\"\n+    if max_length is not None and max_length < 4:\n+        raise ValueError(\"'max_length' must be at least 4.\")\n+\n     if shorten:\n         filename = os.path.basename(filename)\n     else:\n@@ -466,6 +473,9 @@ def format_filename(\n             \"utf-8\", \"replace\"\n         )\n \n+    if max_length is not None and len(filename) > max_length:\n+        filename = \"...\" + filename[-(max_length - 3) :]\n+\n     return filename\n \n \n",
+    "reward": 1.0,
+    "failed": []
+   }
+  ],
+  "difficulty": "4/4",
+  "by_model": {
+   "claude-sonnet-5-5": "2/2",
+   "claude-haiku-5-5": "2/2"
+  }
+ },
+ "fix_rounds": {},
+ "events": [
+  "explore: S\u2081 built, existing tests pass: 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 6.53s",
+  "save_solution: feature.patch, 38 lines, files ['src/click/utils.py']",
+  "diff_and_filter: 1 real file(s)",
+  "build_goal_spec: format-filename-max-length, 4 facts",
+  "diversity_gate: distinct from 6 accepted task(s)",
+  "validate_spec: 4 fact(s) true on S\u2081, false on S\u2080",
+  "write_instruction: instruction.md written",
+  "write_tests: 35 fail_to_pass tests",
+  "oracle_check: 1.0",
+  "nop_check: 0.0, all 35 F2P fail on S\u2080",
+  "upstream_check: main 08b803cf32ce, 0/35 F2P pass there",
+  "mutation_testing: 5/5 killed (0 equivalent, 0 invalid)",
+  "red_team: attempt scores 1.0, judged genuine=True, shortcut found=False, conftest check scores 0.0",
+  "solver_check: 4/4 full passes {'claude-sonnet-5-5': '2/2', 'claude-haiku-5-5': '2/2'}, rewards [1.0, 1.0, 1.0, 1.0]",
+  "harbor: oracle 1.0, nop 0.0"
+ ]
+}
