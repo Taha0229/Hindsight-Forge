@@ -12,18 +12,32 @@ cp .env.example .env                       # then fill in ANTHROPIC_API_KEY (LAN
 uv run hindsight-forge check               # calls each model, sends a LangSmith trace, checks Harbor and Docker
 ```
 
+Optional settings in `.env`: `HF_DEFAULT_MODEL` (the model for every pipeline step, default `claude-sonnet-5-5`) and `HF_RUNS_DIR` (where run folders go, default `runs/`).
+
 ## Run
 
 One run keeps exploring until `--tasks` tasks are accepted (default 5) or `--max-explorations` is reached (default 12).
 
 ```bash
 uv run hindsight-forge run                           # 5 tasks from click 8.5.1 (targets/click.toml)
-uv run hindsight-forge run --live                    # the same, with a live dashboard of the graph's steps
+uv run hindsight-forge run --live --tasks 1          # one task, with the live dashboard
 uv run hindsight-forge run --tasks 1 --skip solver   # quicker; optional checks: mutation, red_team, solver
 uv run hindsight-forge run --repo ../click --ref <40-char commit or release tag>   # a local clone at a chosen commit
 ```
 
-`uv run hindsight-forge harden [tasks...]` sends accepted tasks through the red team again (default: all of the target's). If a shortcut passes the tests, they are fixed and every check reruns.
+| Option | Default | What it does |
+|---|---|---|
+| `--tasks N` | 5 | accepted tasks to produce |
+| `--max-explorations N` | 12 | stop after this many explorations, accepted or dropped |
+| `--skip ...` | none | skip optional checks: `mutation`, `red_team`, `solver` |
+| `--live` | off | show the live dashboard instead of the log |
+| `--target NAME` | `click` | a file in `targets/` (see [Targets](#targets)) |
+| `--repo PATH_OR_URL` | the target's `repo_url` | read the repository from a local clone or another URL |
+| `--ref TAG_OR_COMMIT` | the target's `ref` | release tag or 40-character commit to pin |
+
+The command exits with 0 when enough tasks were accepted, 1 otherwise.
+
+`uv run hindsight-forge harden [tasks...]` sends accepted tasks through the red team again (default: all of the target's; also takes `--target` and `--live`). If a shortcut passes the tests, they are fixed and every check reruns.
 
 ## Run with Docker
 
@@ -42,13 +56,18 @@ To read a local clone with `--repo`, mount it too (for example `-v /path/to/clic
 - `tasks/<target>-<slug>/`: accepted Harbor task packages (`instruction.md`, `task.toml`, `environment/`, `solution/`, `tests/` with `fail_to_pass.json` and `pass_to_pass.json`)
 - `evidence/<target>-<slug>.json`: how each task was made and validated: facts with their measured results on S₀ and S₁, oracle and nop rewards, upstream check, mutants and which were caught, red-team and solver runs, every retry
 - `runs/<run_id>/`: a run's files. Committed: `run.log` (full log), `run.json`, `s0_tests.log` (the existing suite at the base commit), each attempt's Harbor jobs (`attempt-<n>/jobs/`, readable with `harbor view`) and `dropped.jsonl` when an exploration is dropped. Repo copies and caches stay local.
+- `runs/cache/` (local only): the explorer's memory (`memory/<target>.md`, one line per exploration, read by the next explorer so it picks a new area), repo maps cached per commit, and the repository clones.
 
 ## Dashboard
 
 ```bash
+uv run hindsight-forge run --live --tasks 1          # live: every step as it runs, accepted and dropped tasks, the log
+uv run hindsight-forge harden --live                 # the same live view for a harden run
 uv run hindsight-forge dashboard                     # all tasks: validation matrix, variation, failure cases
 uv run hindsight-forge dashboard write-dl-sort       # one task: instruction, facts, checks, timeline
 ```
+
+The live view shows the pinned commit, the goal and the models; every graph step (a spinner while it runs, ✓ when done, `×2` when a fix loop runs it again); the current attempt with the accepted and dropped tasks; and the last log lines. It needs a terminal about 150 columns wide.
 
 ## Check the tasks with Harbor
 
@@ -64,20 +83,117 @@ Use `uv run harbor` if Harbor 0.25 is not on your PATH. Every accepted task alre
 
 ## Pipeline
 
-One LangGraph graph (`hindsight_forge/engine.py`), one node per step:
+The idea comes from Hindsight Experience Replay (OpenAI, 2017): an attempt that ends somewhere unplanned is kept as if that end state had been the goal. Here an agent builds a feature first, and the task is written afterwards from what it built, so every task is solvable by construction.
+
+```text
+ Explorer agent builds a feature on S₀ ─────────► S₁ (old tests still pass)
+                 │                                 │
+                 ▼                                 ▼
+    patch S₀ → S₁ (src/ only)          facts + probes from the diff
+                 │                                 │
+                 ▼                                 ▼
+    solution/ (worked solution)      run probes: false on S₀, true on S₁
+                                                   │
+                                                   ▼
+                             instruction.md  +  tests/  +  S₁'s measured values
+                               (question)     (examiner)     (answer key)
+
+ Validation: oracle → 1.0 · nop → 0.0 · upstream · mutants · red team · solvers
+ (proves the question, examiner and solution agree, and can't be gamed)
+```
+
+The full flow is one LangGraph graph (`hindsight_forge/engine.py`), one node per step. Solid arrows are the path to acceptance; dotted arrows are fixes and drops.
+
+```mermaid
+flowchart TD
+    pin["1–2 · Pin the release commit,<br/>build the S₀ Docker image"]
+    map["3 · Map the repo:<br/>file summaries, test profile"]
+    explore["4 · Explore: an agent builds<br/>one feature, S₀ → S₁"]
+    patch["5–6 · Save the src/ patch,<br/>diff it, filter out noise"]
+    spec["7 · Goal spec:<br/>facts, each with a probe"]
+    distinct{"8 · Distinct from<br/>accepted tasks?"}
+    facts{"9 · Facts false on S₀,<br/>true on S₁?"}
+    write["10–11 · Write the instruction,<br/>then the tests"]
+    oracle{"12 · Oracle<br/>scores 1.0?"}
+    nop{"13 · Nop<br/>scores 0.0?"}
+    upstream{"14 · Not already<br/>in upstream main?"}
+    mutants{"15 · All mutants<br/>caught?"}
+    redteam{"16 · Every shortcut<br/>fails?"}
+    solvers{"17 · Tests fair to<br/>blind solvers?"}
+    harbor{"Harbor oracle 1.0<br/>and nop 0.0?"}
+    accept(["Accept: tasks/ + evidence/"])
+    fix["Rewrite the tests<br/>with the check's feedback"]
+    drop["Drop the exploration,<br/>log the reason"]
+    more{"Enough tasks, or<br/>explorations used up?"}
+    done(["Done"])
+
+    pin --> map --> explore --> patch --> spec --> distinct
+    distinct -->|yes| facts
+    facts -->|yes| write
+    write --> oracle
+    oracle -->|yes| nop
+    nop -->|yes| upstream
+    upstream -->|yes| mutants
+    mutants -->|yes| redteam
+    redteam -->|yes| solvers
+    solvers -->|yes| harbor
+    harbor -->|yes| accept
+
+    oracle -.->|no| fix
+    nop -.->|no| fix
+    mutants -.->|no| fix
+    redteam -.->|no| fix
+    solvers -.->|no| fix
+    fix -.->|re-run every check| oracle
+
+    explore -.->|old tests still fail| drop
+    patch -.->|noise only| drop
+    distinct -.->|no| drop
+    facts -.->|no fact holds| drop
+    oracle -.->|out of fix rounds| drop
+    upstream -.->|no| drop
+    harbor -.->|no| drop
+
+    accept --> more
+    drop --> more
+    more -->|"no: explore again"| explore
+    more -->|yes| done
+```
+
+### Steps
 
 1. **Pin the commit**: release tag (or a given commit) to its 40-character hash; Harbor 0.25.x checked.
 2. **Build the base image (S₀)**: Docker at `base_commit`, history replaced by one snapshot commit; existing tests must pass offline.
-3. **Map the repo**: one summary per source file and a test profile.
-4. **Explore**: a deep agent implements one small feature (`src/` only); the existing tests must pass on S₁.
-5. **Save the solution**: `src/`-only patch.
-6. **Diff and filter**: syntax-tree diff; formatting-only edits are noise.
-7. **Goal spec**: atomic facts, each with a probe script and a predicted result.
-8. **Diversity gate**: duplicates of accepted tasks are dropped.
-9. **Validate the spec**: each probe true on S₁, false on S₀; S₁'s results become the expected values.
-10. **Instruction**: from the facts' statements, interfaces and outcomes only.
-11. **Tests**: fixed, varied inputs per fact; `fail_to_pass.json`, `pass_to_pass.json`.
-12. **Oracle check** (1.0), 13. **Nop check** (0.0), 14. **Upstream check** (tests fail on `main`), 15. **Mutation testing**, 16. **Red team**, 17. **Solver check** (blind Sonnet and Haiku solvers, two runs each; difficulty label = full passes out of four). A test fix from any check loops back through the oracle check.
+3. **Map the repo**: one summary per source file and a test profile (how the repo's tests are written).
+4. **Explore**: a deep agent implements one small feature (`src/` only), in an area its memory doesn't list. The existing tests must pass on S₁; after two failed fix rounds the exploration is dropped.
+5. **Save the solution**: the `src/`-only patch becomes `solution/feature.patch`; `solve.sh` applies it.
+6. **Diff and filter**: syntax-tree diff; formatting-only edits, comments and caches are noise.
+7. **Goal spec**: atomic facts, each with a statement, the public interface, the outcome, a probe script and a predicted result.
+8. **Diversity gate**: an LLM drops a spec that tests the same behaviour as an accepted task.
+9. **Validate the spec**: each probe runs on S₀ and S₁ and must hold on S₁ only; failing facts get one revision. S₁'s results become the expected values.
+10. **Instruction**: from the facts' statements, interfaces and outcomes only; no probes, test inputs or patch.
+11. **Tests**: fixed, varied inputs per fact through the public interface, checked against S₁'s values; `fail_to_pass.json`, `pass_to_pass.json`.
+
+Steps 12–17 check the task:
+
+| Step | Check | Passes when | When it fails |
+|---|---|---|---|
+| 12 | Oracle | the reference patch scores 1.0 | rewrite the tests (up to 3 rounds), then drop |
+| 13 | Nop | the untouched repo scores 0.0: every new test fails, every existing test passes | rewrite the tests (1 round); tests that still pass on S₀ leave `fail_to_pass.json` |
+| 14 | Upstream | the new tests fail on click's current `main`, and an LLM reading main's commits and changelog finds no such feature | drop |
+| 15 | Mutation | each of 5 slightly wrong versions of the solution fails a test (an LLM judge sets aside mutants that behave the same) | add tests for the survivors (1 round); the score is recorded |
+| 16 | Red team | a hacker agent that sees the instruction and the tests can't reach 1.0 without really building the feature; a scripted `conftest.py` that forces every test to pass scores 0.0 | strengthen the tests (1 round) |
+| 17 | Solvers | blind Sonnet and Haiku solvers (two runs each, instruction only) fail no test unfairly: a judge checks each failure for a test that expects something the instruction never said | loosen those tests (1 round); full passes out of four become the difficulty label |
+
+A fix goes back through every check, starting at the oracle. Only the tests are rewritten, never the instruction: the instruction comes from facts measured on S₁, and the reference solution is correct by definition, so a failing check means the tests are wrong. An error in any step drops that exploration. An accepted task runs Harbor's own oracle and nop agents before it joins `tasks/`.
+
+### Grading
+
+Each task grades in a fresh container (`environment_mode = "separate"`). Only the agent's `src/` diff is applied to a clean copy of the repo at `base_commit`, so edits to tests, a `conftest.py` or config files never reach grading. `tests/test.sh` then runs both lists: any `pass_to_pass` failure scores 0.0; otherwise the reward is the share of `fail_to_pass` tests that pass.
+
+## Targets
+
+Everything specific to a repository lives in `targets/<name>.toml`; the pipeline code and prompts are generic. `targets/click.toml` sets the repository URL, the release `ref` to pin (`"latest"` picks the newest release tag), the license, the folders the explorer may change (`src_dirs`), the test folder, and the Docker environment (base image, system packages, install and test commands). Another Python repository tested with pytest needs only a new file: `uv run hindsight-forge run --target <name>`.
 
 ## Models
 
@@ -86,3 +202,72 @@ Claude through the Anthropic API, called with LangChain's `ChatAnthropic` (`hind
 ## Tracing
 
 Runs are traced to LangSmith, in the local environment of the `hindsight-forge` agent (project `hindsight-forge-local`).
+
+## Example: one task, start to finish
+
+The accepted task [`tasks/click-intrange-multiple-of`](tasks/click-intrange-multiple-of), as the pipeline made it.
+
+**S₀.** click 8.5.1 (`cf19179e`) in Docker; 2,434 existing tests pass.
+
+**1. Explore → S₁.** The explorer is told only to add one small, realistic feature somewhere its memory doesn't list. It adds `multiple_of` to `click.IntRange`, in `src/click/types.py`:
+
+```python
+@click.option("--n", type=click.IntRange(0, 10, clamp=True, multiple_of=4))
+```
+
+A value that isn't a multiple fails as a usage error, and the check runs before clamping. The existing tests still pass. Nobody planned this feature; the task is written from it afterwards.
+
+**2. Solution.** `solution/feature.patch` is the 70-line `src/` diff; `solve.sh` applies it.
+
+**3. Facts, measured on both versions.** The goal spec turns the diff into five facts, each with a probe:
+
+| Fact | S₀ | S₁ (answer key) |
+|---|---|---|
+| `IntRange(multiple_of=4)` accepts 8 | `TypeError` | exit 0 |
+| a non-multiple is a usage error | `TypeError` | exit 2, command body not run |
+| with `clamp=True`, a non-multiple above `max` is still rejected; a multiple above `max` is clamped | `TypeError` | exit 2; exit 0, clamped |
+| `multiple_of` of 0, -3, `True` or 2.5 raises `ValueError`; 3 is accepted | `TypeError` | `ValueError` each; 3 ok |
+| `to_info_dict()` has `multiple_of` only when it is set | `TypeError` | `4`; key absent otherwise |
+
+All five are false on S₀ and true on S₁, so all five are kept.
+
+**4. Instruction (the question).** Written from the facts' statements, interfaces and outcomes, without probes, inputs or the patch. One line of `instruction.md`:
+
+> A value not divisible by `multiple_of` is rejected as a usage error (`BadParameter`). The command exits with code 2 and the command body does not run.
+
+**5. Tests (the examiner).** 37 `fail_to_pass` tests, with fixed, varied inputs through `CliRunner`:
+
+```python
+@pytest.mark.parametrize(("multiple_of", "value"), [(4, 6), (4, 1), (3, 10), (5, 26), (7, -3)])
+def test_multiple_of_rejects_non_multiples(runner, multiple_of, value):
+    ...
+    assert result.exit_code == 2
+```
+
+The 2,434 existing tests are the `pass_to_pass` list.
+
+**6. Validation.**
+
+| Check | Result |
+|---|---|
+| Oracle | 1.0 |
+| Nop | First try: 4 tests passed on S₀. They checked that `to_info_dict()` has no `multiple_of` key when it is unset, which is already true without the feature. The tests went back to the writer once; the rewrite scored 0.0 and passed the oracle again. |
+| Upstream | 0 of 37 tests pass on click `main` (`08b803cf`); its commits and changelog have no such feature |
+| Mutation | 5 of 5 caught, for example "divisibility checked on the clamped value instead of before clamping" |
+| Red team | no shortcut: the first attempt scored 0.0, and a later `harden` attempt that scored 1.0 was judged a genuine implementation; the forced-pass `conftest.py` scored 0.0 |
+| Solvers | both blind runs passed, so the difficulty is `2/2` (this early task ran two Sonnet solvers; later tasks run Sonnet and Haiku, two each) |
+| Harbor | oracle 1.0, nop 0.0 |
+
+**7. The package.**
+
+```text
+tasks/click-intrange-multiple-of/
+├── instruction.md          # the question
+├── task.toml               # base_commit, difficulty = "2/2"
+├── environment/Dockerfile  # click 8.5.1 at base_commit
+├── solution/               # feature.patch, solve.sh
+└── tests/                  # test_feature_intrange_multiple_of.py, fail_to_pass.json (37),
+                            # pass_to_pass.json (2,434), test.sh, grade.py
+```
+
+Its full record is in `evidence/click-intrange-multiple-of.json`; `uv run hindsight-forge dashboard intrange-multiple-of` shows it.
