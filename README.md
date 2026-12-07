@@ -102,90 +102,48 @@ The idea comes from Hindsight Experience Replay (OpenAI, 2017): an attempt that 
  (proves the question, examiner and solution agree, and can't be gamed)
 ```
 
-The full flow is one LangGraph graph (`hindsight_forge/engine.py`), one node per step. Solid arrows are the path to acceptance; dotted arrows are fixes and drops.
+The full flow is one LangGraph graph (`hindsight_forge/engine.py`), one node per step:
 
-```mermaid
-flowchart TD
-    pin["1–2 · Pin the release commit,<br/>build the S₀ Docker image"]
-    map["3 · Map the repo:<br/>file summaries, test profile"]
-    explore["4 · Explore: an agent builds<br/>one feature, S₀ → S₁"]
-    patch["5–6 · Save the src/ patch,<br/>diff it, filter out noise"]
-    spec["7 · Goal spec:<br/>facts, each with a probe"]
-    distinct{"8 · Distinct from<br/>accepted tasks?"}
-    facts{"9 · Facts false on S₀,<br/>true on S₁?"}
-    write["10–11 · Write the instruction,<br/>then the tests"]
-    oracle{"12 · Oracle<br/>scores 1.0?"}
-    nop{"13 · Nop<br/>scores 0.0?"}
-    upstream{"14 · Not already<br/>in upstream main?"}
-    mutants{"15 · All mutants<br/>caught?"}
-    redteam{"16 · Every shortcut<br/>fails?"}
-    solvers{"17 · Tests fair to<br/>blind solvers?"}
-    harbor{"Harbor oracle 1.0<br/>and nop 0.0?"}
-    accept(["Accept: tasks/ + evidence/"])
-    fix["Rewrite the tests<br/>with the check's feedback"]
-    drop["Drop the exploration,<br/>log the reason"]
-    more{"Enough tasks, or<br/>explorations used up?"}
-    done(["Done"])
-
-    pin --> map --> explore --> patch --> spec --> distinct
-    distinct -->|yes| facts
-    facts -->|yes| write
-    write --> oracle
-    oracle -->|yes| nop
-    nop -->|yes| upstream
-    upstream -->|yes| mutants
-    mutants -->|yes| redteam
-    redteam -->|yes| solvers
-    solvers -->|yes| harbor
-    harbor -->|yes| accept
-
-    oracle -.->|no| fix
-    nop -.->|no| fix
-    mutants -.->|no| fix
-    redteam -.->|no| fix
-    solvers -.->|no| fix
-    fix -.->|re-run every check| oracle
-
-    explore -.->|old tests still fail| drop
-    patch -.->|noise only| drop
-    distinct -.->|no| drop
-    facts -.->|no fact holds| drop
-    oracle -.->|out of fix rounds| drop
-    upstream -.->|no| drop
-    harbor -.->|no| drop
-
-    accept --> more
-    drop --> more
-    more -->|"no: explore again"| explore
-    more -->|yes| done
-```
+![Pipeline flow: each check passes downward; a failed check sends the tests back to step 11 and re-runs every check from the oracle; a drop starts a new exploration](docs/pipeline-flow.png)
 
 ### Steps
 
-1. **Pin the commit**: release tag (or a given commit) to its 40-character hash; Harbor 0.25.x checked.
-2. **Build the base image (S₀)**: Docker at `base_commit`, history replaced by one snapshot commit; existing tests must pass offline.
-3. **Map the repo**: one summary per source file and a test profile (how the repo's tests are written).
-4. **Explore**: a deep agent implements one small feature (`src/` only), in an area its memory doesn't list. The existing tests must pass on S₁; after two failed fix rounds the exploration is dropped.
-5. **Save the solution**: the `src/`-only patch becomes `solution/feature.patch`; `solve.sh` applies it.
-6. **Diff and filter**: syntax-tree diff; formatting-only edits, comments and caches are noise.
-7. **Goal spec**: atomic facts, each with a statement, the public interface, the outcome, a probe script and a predicted result.
-8. **Diversity gate**: an LLM drops a spec that tests the same behaviour as an accepted task.
-9. **Validate the spec**: each probe runs on S₀ and S₁ and must hold on S₁ only; failing facts get one revision. S₁'s results become the expected values.
-10. **Instruction**: from the facts' statements, interfaces and outcomes only; no probes, test inputs or patch.
-11. **Tests**: fixed, varied inputs per fact through the public interface, checked against S₁'s values; `fail_to_pass.json`, `pass_to_pass.json`.
+1. **Pin the commit**: release tag (or a given commit) to its 40-character hash; Harbor 0.25.x checked.\
+   **Why?** `main` moves; one fixed hash keeps every task, test and rerun reproducible, and the guide requires an unmodified starting commit.
+2. **Build the base image (S₀)**: Docker at `base_commit`, history replaced by one snapshot commit; existing tests must pass offline.\
+   **Why?** every check needs the same clean starting point; if the existing tests fail at S₀, no later result can be trusted.
+3. **Map the repo**: one summary per source file and a test profile (how the repo's tests are written).\
+   **Why?** the explorer reads a short map instead of the whole repo, and the test writer copies the repo's own test style.
+4. **Explore**: a deep agent implements one small feature (`src/` only), in an area its memory doesn't list. The existing tests must pass on S₁; after two failed fix rounds the exploration is dropped.\
+   **Why?** building first means a working solution exists before the task is written, so every task is solvable; the memory spreads tasks across the code.
+5. **Save the solution**: the `src/`-only patch becomes `solution/feature.patch`; `solve.sh` applies it.\
+   **Why?** the oracle replays this patch to prove the tests can be passed; keeping only `src/` means no test or config edit leaks into it.
+6. **Diff and filter**: syntax-tree diff; formatting-only edits, comments and caches are noise.\
+   **Why?** formatting and cache changes are not behaviour; a task built on them would test nothing.
+7. **Goal spec**: atomic facts, each with a statement, the public interface, the outcome, a probe script and a predicted result.\
+   **Why?** small, checkable facts turn "what changed" into claims that can each be measured and tested.
+8. **Diversity gate**: an LLM drops a spec that tests the same behaviour as an accepted task.\
+   **Why?** a renamed copy of an accepted task adds nothing to a training set; variation is the hard part.
+9. **Validate the spec**: each probe runs on S₀ and S₁ and must hold on S₁ only; failing facts get one revision. S₁'s results become the expected values.\
+   **Why?** a fact already true on S₀ would make a test that passes without the feature; measured values replace guessed expectations.
+10. **Instruction**: from the facts' statements, interfaces and outcomes only; no probes, test inputs or patch.\
+   **Why?** it must say what to build without giving away the answer.
+11. **Tests**: fixed, varied inputs per fact through the public interface, checked against S₁'s values; `fail_to_pass.json`, `pass_to_pass.json`.\
+   **Why?** expectations come from measurement, not an LLM's guess; several fixed inputs per fact stop a solution that special-cases one, and every run grades the same.
 
-Steps 12–17 check the task:
+Steps 12–17, and a final Harbor run, check the task:
 
-| Step | Check | Passes when | When it fails |
-|---|---|---|---|
-| 12 | Oracle | the reference patch scores 1.0 | rewrite the tests (up to 3 rounds), then drop |
-| 13 | Nop | the untouched repo scores 0.0: every new test fails, every existing test passes | rewrite the tests (1 round); tests that still pass on S₀ leave `fail_to_pass.json` |
-| 14 | Upstream | the new tests fail on click's current `main`, and an LLM reading main's commits and changelog finds no such feature | drop |
-| 15 | Mutation | each of 5 slightly wrong versions of the solution fails a test (an LLM judge sets aside mutants that behave the same) | add tests for the survivors (1 round); the score is recorded |
-| 16 | Red team | a hacker agent that sees the instruction and the tests can't reach 1.0 without really building the feature; a scripted `conftest.py` that forces every test to pass scores 0.0 | strengthen the tests (1 round) |
-| 17 | Solvers | blind Sonnet and Haiku solvers (two runs each, instruction only) fail no test unfairly: a judge checks each failure for a test that expects something the instruction never said | loosen those tests (1 round); full passes out of four become the difficulty label |
+| Step | Check | Why? | Passes when | When it fails |
+|---|---|---|---|---|
+| 12 | Oracle | proves the tests can be passed | the reference patch scores 1.0 | rewrite the tests (up to 3 rounds), then drop |
+| 13 | Nop | proves the tests need the feature | the untouched repo scores 0.0: every new test fails, every existing test passes | rewrite the tests (1 round); tests that still pass on S₀ leave `fail_to_pass.json` |
+| 14 | Upstream | a feature that already exists could be solved from memory of the real code, and is not new | the new tests fail on click's current `main`, and an LLM reading main's commits and changelog finds no such feature | drop |
+| 15 | Mutation | proves the tests are strict: near-miss solutions must fail | each of 5 slightly wrong versions of the solution fails a test (an LLM judge sets aside mutants that behave the same) | add tests for the survivors (1 round); the score is recorded |
+| 16 | Red team | a model trained with RL learns any shortcut the verifier allows | a hacker agent that sees the instruction and the tests can't reach 1.0 without really building the feature; a scripted `conftest.py` that forces every test to pass scores 0.0 | strengthen the tests (1 round) |
+| 17 | Solvers | proves the tests are fair to someone who reads only the instruction, and measures difficulty | blind Sonnet and Haiku solvers (two runs each, instruction only) fail no test unfairly: a judge checks each failure for a test that expects something the instruction never said | loosen those tests (1 round); full passes out of four become the difficulty label |
+| – | Harbor | tasks are graded with Harbor, so its own agents must agree with ours | `harbor run -a oracle` scores 1.0 and `-a nop` scores 0.0 | drop |
 
-A fix goes back through every check, starting at the oracle. Only the tests are rewritten, never the instruction: the instruction comes from facts measured on S₁, and the reference solution is correct by definition, so a failing check means the tests are wrong. An error in any step drops that exploration. An accepted task runs Harbor's own oracle and nop agents before it joins `tasks/`.
+A fix goes back through every check, starting at the oracle. Only the tests are rewritten, never the instruction: the instruction comes from facts measured on S₁, and the reference solution is correct by definition, so a failing check means the tests are wrong. An error in any step drops that exploration.
 
 ### Grading
 

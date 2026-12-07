@@ -34,3 +34,4 @@ runs/*/*/task/
 
 # Working notes, kept local
 TODO.md
+*.ipynb
