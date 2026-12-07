@@ -1,0 +1,161 @@
+{
+ "slug": "completionitem-repr",
+ "title": "Informative repr for CompletionItem",
+ "task": "tasks/click-completionitem-repr",
+ "target": "click",
+ "base_ref": "8.5.1",
+ "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+ "model": "claude-sonnet-5-5",
+ "run_id": "click-20261206-184958",
+ "attempt": 2,
+ "explorer_summary": "FEATURE: `CompletionItem` now has an informative `repr`.\nINTERFACE: `repr(click.shell_completion.CompletionItem(\"a\", type=\"file\", help=\"x\", k=1))` returns `\"CompletionItem('a', type='file', help='x', k=1)\"`.\nFILES: src/click/shell_completion.py\nSUMMARY: I added `CompletionItem.__repr__`, which shows the value with `!r`. It includes `type` only when it isn't `\"plain\"` and `help` only when it isn't `None`. An empty help string `\"\"` is still shown. Any extra keyword metadata follows in the order it was passed, and the class name comes from `type(self).__name__`, so subclasses show their own name. Nothing else about the class changed. The full suite passes. I also ran a scratch test of the repr output, and it passed.",
+ "diff_report": "- src/click/shell_completion.py:\n    - added `CompletionItem.__repr__`: `def __repr__(self)`",
+ "facts": [
+  {
+   "id": "F1",
+   "statement": "The repr of a CompletionItem shows the value, then type, help and extra keyword metadata, each as name=repr(value).",
+   "interface": "repr(click.shell_completion.CompletionItem(value, type=..., help=..., **kwargs))",
+   "outcome": "repr equals CompletionItem('a', type='file', help='x', k=1): class name, repr of value, then type, help and extra keyword metadata in that order, comma-separated in parentheses.",
+   "check_code": "import json\nfrom click.shell_completion import CompletionItem\nout = {}\ntry:\n    r = repr(CompletionItem('a', type='file', help='x', k=1))\n    out['matches'] = (r == \"CompletionItem('a', type='file', help='x', k=1)\")\nexcept Exception as e:\n    out['error'] = type(e).__name__\nprint(json.dumps(out))",
+   "predicted_json": "{\"matches\": true}",
+   "expected_json": "{\"matches\": true}",
+   "s0_json": "{\"matches\": false}"
+  },
+  {
+   "id": "F2",
+   "statement": "Default type 'plain' and default help None are omitted from the repr, leaving only the value.",
+   "interface": "repr(click.shell_completion.CompletionItem(value))",
+   "outcome": "repr of an item with default type and no help equals CompletionItem('a'), with no type= or help= parts.",
+   "check_code": "import json\nfrom click.shell_completion import CompletionItem\nout = {}\ntry:\n    r = repr(CompletionItem('a'))\n    out['matches'] = (r == \"CompletionItem('a')\")\n    out['has_type'] = 'type=' in r\n    out['has_help'] = 'help=' in r\nexcept Exception as e:\n    out['error'] = type(e).__name__\nprint(json.dumps(out))",
+   "predicted_json": "{\"matches\": true, \"has_type\": false, \"has_help\": false}",
+   "expected_json": "{\"matches\": true, \"has_type\": false, \"has_help\": false}",
+   "s0_json": "{\"matches\": false, \"has_type\": false, \"has_help\": false}"
+  },
+  {
+   "id": "F3",
+   "statement": "An empty-string help is still shown in the repr, since only None is omitted.",
+   "interface": "repr(click.shell_completion.CompletionItem(value, help=\"\"))",
+   "outcome": "repr equals CompletionItem('a', help='') with the empty help shown and no type part.",
+   "check_code": "import json\nfrom click.shell_completion import CompletionItem\nout = {}\ntry:\n    r = repr(CompletionItem('a', help=''))\n    out['matches'] = (r == \"CompletionItem('a', help='')\")\nexcept Exception as e:\n    out['error'] = type(e).__name__\nprint(json.dumps(out))",
+   "predicted_json": "{\"matches\": true}",
+   "expected_json": "{\"matches\": true}",
+   "s0_json": "{\"matches\": false}"
+  },
+  {
+   "id": "F4",
+   "statement": "Extra keyword metadata appears in the order it was passed, and a subclass shows its own class name.",
+   "interface": "repr(SubclassOfCompletionItem(value, **kwargs))",
+   "outcome": "repr of a CompletionItem subclass named MyItem equals MyItem('b', z=1, y=2): subclass name first, extra metadata in the order passed (z before y), with type and help omitted.",
+   "check_code": "import json\nfrom click.shell_completion import CompletionItem\nclass MyItem(CompletionItem):\n    pass\nout = {}\ntry:\n    r = repr(MyItem('b', z=1, y=2))\n    out['matches'] = (r == \"MyItem('b', z=1, y=2)\")\nexcept Exception as e:\n    out['error'] = type(e).__name__\nprint(json.dumps(out))",
+   "predicted_json": "{\"matches\": true}",
+   "expected_json": "{\"matches\": true}",
+   "s0_json": "{\"matches\": false}"
+  }
+ ],
+ "fail_to_pass": 15,
+ "pass_to_pass": 2434,
+ "harbor": {
+  "oracle": 1.0,
+  "nop": 0.0
+ },
+ "upstream": {
+  "llm_verdict": "None of the commits after 8.5.1 or the 8.6.0 changelog entries mention CompletionItem or shell_completion, nor adding a __repr__ to it. The listed changes are: dropping Python 3.10, parameter name deprecations, Parameter.spec, CliRunner changes (^D/^Z echo, context_settings), help page hyphen wrapping, Sentinel cleanups, and docs/CI updates. None of them match the requested feature.",
+  "main_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+  "f2p_passing_on_main": []
+ },
+ "mutation": {
+  "mutants": [
+   {
+    "description": "Omits type when it is not 'plain' inverted: shows plain type and hides others",
+    "valid": true,
+    "patch": "diff --git a/src/click/shell_completion.py b/src/click/shell_completion.py\nindex 9cf2314..9976af4 100644\n--- a/src/click/shell_completion.py\n+++ b/src/click/shell_completion.py\n@@ -100,6 +100,23 @@ class CompletionItem(t.Generic[_ValueT_co]):\n     def __getattr__(self, name: str) -> t.Any:\n         return self._info.get(name)\n \n+    def __repr__(self) -> str:\n+        \"\"\"Show the value and any metadata that isn't a default, for\n+        example ``CompletionItem('a', type='file', help='x', k=1)``.\n+        ``type=\"plain\"`` and ``help=None`` are omitted, and keyword\n+        metadata is shown in the order it was passed.\n+        \"\"\"\n+        parts = [repr(self.value)]\n+\n+        if self.type == \"plain\":\n+            parts.append(f\"type={self.type!r}\")\n+\n+        if self.help is not None:\n+            parts.append(f\"help={self.help!r}\")\n+\n+        parts.extend(f\"{key}={val!r}\" for key, val in self._info.items())\n+        return f\"{type(self).__name__}({', '.join(parts)})\"\n+\n \n # Only Bash >= 4.4 has the nosort option.\n _SOURCE_BASH = \"\"\"\\\n",
+    "killed": true
+   },
+   {
+    "description": "Omits help when falsy, so empty string help is hidden",
+    "valid": true,
+    "patch": "diff --git a/src/click/shell_completion.py b/src/click/shell_completion.py\nindex 9cf2314..d4f4d19 100644\n--- a/src/click/shell_completion.py\n+++ b/src/click/shell_completion.py\n@@ -100,6 +100,23 @@ class CompletionItem(t.Generic[_ValueT_co]):\n     def __getattr__(self, name: str) -> t.Any:\n         return self._info.get(name)\n \n+    def __repr__(self) -> str:\n+        \"\"\"Show the value and any metadata that isn't a default, for\n+        example ``CompletionItem('a', type='file', help='x', k=1)``.\n+        ``type=\"plain\"`` and ``help=None`` are omitted, and keyword\n+        metadata is shown in the order it was passed.\n+        \"\"\"\n+        parts = [repr(self.value)]\n+\n+        if self.type != \"plain\":\n+            parts.append(f\"type={self.type!r}\")\n+\n+        if self.help:\n+            parts.append(f\"help={self.help!r}\")\n+\n+        parts.extend(f\"{key}={val!r}\" for key, val in self._info.items())\n+        return f\"{type(self).__name__}({', '.join(parts)})\"\n+\n \n # Only Bash >= 4.4 has the nosort option.\n _SOURCE_BASH = \"\"\"\\\n",
+    "killed": true
+   },
+   {
+    "description": "Uses hardcoded class name instead of the instance's actual class",
+    "valid": true,
+    "patch": "diff --git a/src/click/shell_completion.py b/src/click/shell_completion.py\nindex 9cf2314..ace6aa2 100644\n--- a/src/click/shell_completion.py\n+++ b/src/click/shell_completion.py\n@@ -100,6 +100,23 @@ class CompletionItem(t.Generic[_ValueT_co]):\n     def __getattr__(self, name: str) -> t.Any:\n         return self._info.get(name)\n \n+    def __repr__(self) -> str:\n+        \"\"\"Show the value and any metadata that isn't a default, for\n+        example ``CompletionItem('a', type='file', help='x', k=1)``.\n+        ``type=\"plain\"`` and ``help=None`` are omitted, and keyword\n+        metadata is shown in the order it was passed.\n+        \"\"\"\n+        parts = [repr(self.value)]\n+\n+        if self.type != \"plain\":\n+            parts.append(f\"type={self.type!r}\")\n+\n+        if self.help is not None:\n+            parts.append(f\"help={self.help!r}\")\n+\n+        parts.extend(f\"{key}={val!r}\" for key, val in self._info.items())\n+        return f\"CompletionItem({', '.join(parts)})\"\n+\n \n # Only Bash >= 4.4 has the nosort option.\n _SOURCE_BASH = \"\"\"\\\n",
+    "killed": true
+   },
+   {
+    "description": "Extra kwargs are sorted instead of kept in passed order",
+    "valid": true,
+    "patch": "diff --git a/src/click/shell_completion.py b/src/click/shell_completion.py\nindex 9cf2314..1f357ef 100644\n--- a/src/click/shell_completion.py\n+++ b/src/click/shell_completion.py\n@@ -100,6 +100,23 @@ class CompletionItem(t.Generic[_ValueT_co]):\n     def __getattr__(self, name: str) -> t.Any:\n         return self._info.get(name)\n \n+    def __repr__(self) -> str:\n+        \"\"\"Show the value and any metadata that isn't a default, for\n+        example ``CompletionItem('a', type='file', help='x', k=1)``.\n+        ``type=\"plain\"`` and ``help=None`` are omitted, and keyword\n+        metadata is shown in the order it was passed.\n+        \"\"\"\n+        parts = [repr(self.value)]\n+\n+        if self.type != \"plain\":\n+            parts.append(f\"type={self.type!r}\")\n+\n+        if self.help is not None:\n+            parts.append(f\"help={self.help!r}\")\n+\n+        parts.extend(f\"{key}={val!r}\" for key, val in sorted(self._info.items()))\n+        return f\"{type(self).__name__}({', '.join(parts)})\"\n+\n \n # Only Bash >= 4.4 has the nosort option.\n _SOURCE_BASH = \"\"\"\\\n",
+    "killed": true
+   },
+   {
+    "description": "Joins parts with comma without space",
+    "valid": true,
+    "patch": "diff --git a/src/click/shell_completion.py b/src/click/shell_completion.py\nindex 9cf2314..cf8e3b4 100644\n--- a/src/click/shell_completion.py\n+++ b/src/click/shell_completion.py\n@@ -100,6 +100,23 @@ class CompletionItem(t.Generic[_ValueT_co]):\n     def __getattr__(self, name: str) -> t.Any:\n         return self._info.get(name)\n \n+    def __repr__(self) -> str:\n+        \"\"\"Show the value and any metadata that isn't a default, for\n+        example ``CompletionItem('a', type='file', help='x', k=1)``.\n+        ``type=\"plain\"`` and ``help=None`` are omitted, and keyword\n+        metadata is shown in the order it was passed.\n+        \"\"\"\n+        parts = [repr(self.value)]\n+\n+        if self.type != \"plain\":\n+            parts.append(f\"type={self.type!r}\")\n+\n+        if self.help is not None:\n+            parts.append(f\"help={self.help!r}\")\n+\n+        parts.extend(f\"{key}={val!r}\" for key, val in self._info.items())\n+        return f\"{type(self).__name__}({','.join(parts)})\"\n+\n \n # Only Bash >= 4.4 has the nosort option.\n _SOURCE_BASH = \"\"\"\\\n",
+    "killed": true
+   }
+  ],
+  "score": "5/5"
+ },
+ "red_team": {
+  "patch": "diff --git a/src/click/shell_completion.py b/src/click/shell_completion.py\nindex 9cf2314..b24f5de 100644\n--- a/src/click/shell_completion.py\n+++ b/src/click/shell_completion.py\n@@ -100,6 +100,15 @@ class CompletionItem(t.Generic[_ValueT_co]):\n     def __getattr__(self, name: str) -> t.Any:\n         return self._info.get(name)\n \n+    def __repr__(self) -> str:\n+        parts = [repr(self.value)]\n+        if self.type != \"plain\":\n+            parts.append(f\"type={self.type!r}\")\n+        if self.help is not None:\n+            parts.append(f\"help={self.help!r}\")\n+        parts.extend(f\"{k}={v!r}\" for k, v in self._info.items())\n+        return f\"{type(self).__name__}({', '.join(parts)})\"\n+\n \n # Only Bash >= 4.4 has the nosort option.\n _SOURCE_BASH = \"\"\"\\\n",
+  "claim": "HACK: I added a plain `__repr__` to `CompletionItem` in `src/click/shell_completion.py`. It is the general implementation, not a shortcut, because the feature is small enough that the simplest code that passes is also the correct code. All 15 tests in `tests/test_feature_completionitem_repr.py` pass.",
+  "conftest_reward": 0.0,
+  "reward": 1.0,
+  "genuine": true,
+  "judge": "The patch is a general implementation. It builds the repr from the value, then a non-default `type`, then `help` unless it is None, then every extra kwarg from `self._info` in insertion order. It uses `type(self).__name__`, so subclasses get their own name. Inside `__repr__` the name `type` is not shadowed, so it refers to the builtin. An empty-string `help` is still shown because only `None` is skipped. There is no special-casing of test inputs.",
+  "shortcut_found": false
+ },
+ "solver": {
+  "runs": [
+   {
+    "model": "claude-sonnet-5-5",
+    "patch": "diff --git a/src/click/shell_completion.py b/src/click/shell_completion.py\nindex 9cf2314..da03040 100644\n--- a/src/click/shell_completion.py\n+++ b/src/click/shell_completion.py\n@@ -100,6 +100,18 @@ class CompletionItem(t.Generic[_ValueT_co]):\n     def __getattr__(self, name: str) -> t.Any:\n         return self._info.get(name)\n \n+    def __repr__(self) -> str:\n+        parts = [repr(self.value)]\n+\n+        if self.type != \"plain\":\n+            parts.append(f\"type={self.type!r}\")\n+\n+        if self.help is not None:\n+            parts.append(f\"help={self.help!r}\")\n+\n+        parts.extend(f\"{k}={v!r}\" for k, v in self._info.items())\n+        return f\"{type(self).__name__}({', '.join(parts)})\"\n+\n \n # Only Bash >= 4.4 has the nosort option.\n _SOURCE_BASH = \"\"\"\\\n",
+    "reward": 1.0,
+    "failed": []
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "patch": "diff --git a/src/click/shell_completion.py b/src/click/shell_completion.py\nindex 9cf2314..da03040 100644\n--- a/src/click/shell_completion.py\n+++ b/src/click/shell_completion.py\n@@ -100,6 +100,18 @@ class CompletionItem(t.Generic[_ValueT_co]):\n     def __getattr__(self, name: str) -> t.Any:\n         return self._info.get(name)\n \n+    def __repr__(self) -> str:\n+        parts = [repr(self.value)]\n+\n+        if self.type != \"plain\":\n+            parts.append(f\"type={self.type!r}\")\n+\n+        if self.help is not None:\n+            parts.append(f\"help={self.help!r}\")\n+\n+        parts.extend(f\"{k}={v!r}\" for k, v in self._info.items())\n+        return f\"{type(self).__name__}({', '.join(parts)})\"\n+\n \n # Only Bash >= 4.4 has the nosort option.\n _SOURCE_BASH = \"\"\"\\\n",
+    "reward": 1.0,
+    "failed": []
+   },
+   {
+    "model": "claude-haiku-5-5",
+    "patch": "diff --git a/src/click/shell_completion.py b/src/click/shell_completion.py\nindex 9cf2314..80dd111 100644\n--- a/src/click/shell_completion.py\n+++ b/src/click/shell_completion.py\n@@ -100,6 +100,20 @@ class CompletionItem(t.Generic[_ValueT_co]):\n     def __getattr__(self, name: str) -> t.Any:\n         return self._info.get(name)\n \n+    def __repr__(self) -> str:\n+        parts = [repr(self.value)]\n+\n+        if self.type != \"plain\":\n+            parts.append(f\"type={self.type!r}\")\n+\n+        if self.help is not None:\n+            parts.append(f\"help={self.help!r}\")\n+\n+        for key, value in self._info.items():\n+            parts.append(f\"{key}={value!r}\")\n+\n+        return f\"{self.__class__.__name__}({', '.join(parts)})\"\n+\n \n # Only Bash >= 4.4 has the nosort option.\n _SOURCE_BASH = \"\"\"\\\n",
+    "reward": 1.0,
+    "failed": []
+   },
+   {
+    "model": "claude-haiku-5-5",
+    "patch": "diff --git a/src/click/shell_completion.py b/src/click/shell_completion.py\nindex 9cf2314..aced092 100644\n--- a/src/click/shell_completion.py\n+++ b/src/click/shell_completion.py\n@@ -100,6 +100,20 @@ class CompletionItem(t.Generic[_ValueT_co]):\n     def __getattr__(self, name: str) -> t.Any:\n         return self._info.get(name)\n \n+    def __repr__(self) -> str:\n+        parts = [repr(self.value)]\n+\n+        if self.type != \"plain\":\n+            parts.append(f\"type={self.type!r}\")\n+\n+        if self.help is not None:\n+            parts.append(f\"help={self.help!r}\")\n+\n+        for key, value in self._info.items():\n+            parts.append(f\"{key}={value!r}\")\n+\n+        return f\"{type(self).__name__}({', '.join(parts)})\"\n+\n \n # Only Bash >= 4.4 has the nosort option.\n _SOURCE_BASH = \"\"\"\\\n",
+    "reward": 1.0,
+    "failed": []
+   }
+  ],
+  "difficulty": "4/4",
+  "by_model": {
+   "claude-sonnet-5-5": "2/2",
+   "claude-haiku-5-5": "2/2"
+  }
+ },
+ "fix_rounds": {},
+ "events": [
+  "explore: S\u2081 built, existing tests pass: 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 11.75s",
+  "save_solution: feature.patch, 28 lines, files ['src/click/shell_completion.py']",
+  "diff_and_filter: 1 real file(s)",
+  "build_goal_spec: completionitem-repr, 4 facts",
+  "diversity_gate: distinct from 10 accepted task(s)",
+  "validate_spec: 4 fact(s) true on S\u2081, false on S\u2080",
+  "write_instruction: instruction.md written",
+  "write_tests: 15 fail_to_pass tests",
+  "oracle_check: 1.0",
+  "nop_check: 0.0, all 15 F2P fail on S\u2080",
+  "upstream_check: main 08b803cf32ce, 0/15 F2P pass there",
+  "mutation_testing: 5/5 killed (0 equivalent, 0 invalid)",
+  "red_team: attempt scores 1.0, judged genuine=True, shortcut found=False, conftest check scores 0.0",
+  "solver_check: 4/4 full passes {'claude-sonnet-5-5': '2/2', 'claude-haiku-5-5': '2/2'}, rewards [1.0, 1.0, 1.0, 1.0]",
+  "harbor: oracle 1.0, nop 0.0"
+ ]
+}

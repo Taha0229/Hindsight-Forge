@@ -1,0 +1,776 @@
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+................................x....................................... [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF......................................... [ 28%]
+........................................................................ [ 31%]
+........................................................................ [ 34%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 54%]
+........................................................................ [ 57%]
+........................................................................ [ 60%]
+...................................................................sssss [ 63%]
+ssssssssssssssss..................ss.................................... [ 66%]
+........................................................................ [ 69%]
+........................................................................ [ 72%]
+......................................s................................. [ 75%]
+........................................................................ [ 78%]
+........................................................................ [ 80%]
+........................................................................ [ 83%]
+........................................................................ [ 86%]
+........................................................................ [ 89%]
+........................................................................ [ 92%]
+........................................................................ [ 95%]
+........................................................................ [ 98%]
+..........................................                               [100%]
+=================================== FAILURES ===================================
+__________________________ test_default_returns_self ___________________________
+
+runner = <click.testing.CliRunner object at 0x72466f3e7410>
+
+    def test_default_returns_self(runner):
+        @click.command
+        def cmd():
+            click.echo("hi")
+    
+        result = runner.invoke(cmd, [])
+        assert result.exit_code == 0
+>       assert result.assert_exit_code() is result
+               ^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'Result' object has no attribute 'assert_exit_code'
+
+tests/test_feature_assert_exit_code.py:14: AttributeError
+___________________ test_expected_matches_returns_self[int] ____________________
+
+runner = <click.testing.CliRunner object at 0x72466f3e5b50>, expected = 0
+
+    @pytest.mark.parametrize(
+        "expected",
+        [0, {0, 1}, [0], (0, 2, 5), frozenset({0})],
+        ids=["int", "set", "list", "tuple", "frozenset"],
+    )
+    def test_expected_matches_returns_self(runner, expected):
+        @click.command
+        def cmd():
+            click.echo("hi")
+    
+        result = runner.invoke(cmd, [])
+>       assert result.assert_exit_code(expected) is result
+               ^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'Result' object has no attribute 'assert_exit_code'
+
+tests/test_feature_assert_exit_code.py:28: AttributeError
+___________________ test_expected_matches_returns_self[set] ____________________
+
+runner = <click.testing.CliRunner object at 0x72466f3e6bd0>, expected = {0, 1}
+
+    @pytest.mark.parametrize(
+        "expected",
+        [0, {0, 1}, [0], (0, 2, 5), frozenset({0})],
+        ids=["int", "set", "list", "tuple", "frozenset"],
+    )
+    def test_expected_matches_returns_self(runner, expected):
+        @click.command
+        def cmd():
+            click.echo("hi")
+    
+        result = runner.invoke(cmd, [])
+>       assert result.assert_exit_code(expected) is result
+               ^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'Result' object has no attribute 'assert_exit_code'
+
+tests/test_feature_assert_exit_code.py:28: AttributeError
+___________________ test_expected_matches_returns_self[list] ___________________
+
+runner = <click.testing.CliRunner object at 0x72466f3ea330>, expected = [0]
+
+    @pytest.mark.parametrize(
+        "expected",
+        [0, {0, 1}, [0], (0, 2, 5), frozenset({0})],
+        ids=["int", "set", "list", "tuple", "frozenset"],
+    )
+    def test_expected_matches_returns_self(runner, expected):
+        @click.command
+        def cmd():
+            click.echo("hi")
+    
+        result = runner.invoke(cmd, [])
+>       assert result.assert_exit_code(expected) is result
+               ^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'Result' object has no attribute 'assert_exit_code'
+
+tests/test_feature_assert_exit_code.py:28: AttributeError
+__________________ test_expected_matches_returns_self[tuple] ___________________
+
+runner = <click.testing.CliRunner object at 0x72466f3eae40>
+expected = (0, 2, 5)
+
+    @pytest.mark.parametrize(
+        "expected",
+        [0, {0, 1}, [0], (0, 2, 5), frozenset({0})],
+        ids=["int", "set", "list", "tuple", "frozenset"],
+    )
+    def test_expected_matches_returns_self(runner, expected):
+        @click.command
+        def cmd():
+            click.echo("hi")
+    
+        result = runner.invoke(cmd, [])
+>       assert result.assert_exit_code(expected) is result
+               ^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'Result' object has no attribute 'assert_exit_code'
+
+tests/test_feature_assert_exit_code.py:28: AttributeError
+________________ test_expected_matches_returns_self[frozenset] _________________
+
+runner = <click.testing.CliRunner object at 0x72466f3eb8f0>
+expected = frozenset({0})
+
+    @pytest.mark.parametrize(
+        "expected",
+        [0, {0, 1}, [0], (0, 2, 5), frozenset({0})],
+        ids=["int", "set", "list", "tuple", "frozenset"],
+    )
+    def test_expected_matches_returns_self(runner, expected):
+        @click.command
+        def cmd():
+            click.echo("hi")
+    
+        result = runner.invoke(cmd, [])
+>       assert result.assert_exit_code(expected) is result
+               ^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'Result' object has no attribute 'assert_exit_code'
+
+tests/test_feature_assert_exit_code.py:28: AttributeError
+______________________ test_nonzero_expected_matches[int] ______________________
+
+runner = <click.testing.CliRunner object at 0x72466f3e4b90>, expected = 3
+
+    @pytest.mark.parametrize(
+        "expected",
+        [3, [3], {1, 3}, (3, 4)],
+        ids=["int", "list", "set", "tuple"],
+    )
+    def test_nonzero_expected_matches(runner, expected):
+        @click.command
+        def cmd():
+            sys.exit(3)
+    
+        result = runner.invoke(cmd, [])
+        assert result.exit_code == 3
+>       assert result.assert_exit_code(expected) is result
+               ^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'Result' object has no attribute 'assert_exit_code'
+
+tests/test_feature_assert_exit_code.py:43: AttributeError
+_____________________ test_nonzero_expected_matches[list] ______________________
+
+runner = <click.testing.CliRunner object at 0x72466f3e79e0>, expected = [3]
+
+    @pytest.mark.parametrize(
+        "expected",
+        [3, [3], {1, 3}, (3, 4)],
+        ids=["int", "list", "set", "tuple"],
+    )
+    def test_nonzero_expected_matches(runner, expected):
+        @click.command
+        def cmd():
+            sys.exit(3)
+    
+        result = runner.invoke(cmd, [])
+        assert result.exit_code == 3
+>       assert result.assert_exit_code(expected) is result
+               ^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'Result' object has no attribute 'assert_exit_code'
+
+tests/test_feature_assert_exit_code.py:43: AttributeError
+______________________ test_nonzero_expected_matches[set] ______________________
+
+runner = <click.testing.CliRunner object at 0x72466f3e98e0>, expected = {1, 3}
+
+    @pytest.mark.parametrize(
+        "expected",
+        [3, [3], {1, 3}, (3, 4)],
+        ids=["int", "list", "set", "tuple"],
+    )
+    def test_nonzero_expected_matches(runner, expected):
+        @click.command
+        def cmd():
+            sys.exit(3)
+    
+        result = runner.invoke(cmd, [])
+        assert result.exit_code == 3
+>       assert result.assert_exit_code(expected) is result
+               ^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'Result' object has no attribute 'assert_exit_code'
+
+tests/test_feature_assert_exit_code.py:43: AttributeError
+_____________________ test_nonzero_expected_matches[tuple] _____________________
+
+runner = <click.testing.CliRunner object at 0x72466f3eb7a0>, expected = (3, 4)
+
+    @pytest.mark.parametrize(
+        "expected",
+        [3, [3], {1, 3}, (3, 4)],
+        ids=["int", "list", "set", "tuple"],
+    )
+    def test_nonzero_expected_matches(runner, expected):
+        @click.command
+        def cmd():
+            sys.exit(3)
+    
+        result = runner.invoke(cmd, [])
+        assert result.exit_code == 3
+>       assert result.assert_exit_code(expected) is result
+               ^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'Result' object has no attribute 'assert_exit_code'
+
+tests/test_feature_assert_exit_code.py:43: AttributeError
+________________________________ test_chaining _________________________________
+
+runner = <click.testing.CliRunner object at 0x72466f3e8b90>
+
+    def test_chaining(runner):
+        @click.command
+        def cmd():
+            click.echo("chained")
+    
+        result = runner.invoke(cmd, [])
+>       assert result.assert_exit_code().assert_exit_code(0).output == "chained\n"
+               ^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'Result' object has no attribute 'assert_exit_code'
+
+tests/test_feature_assert_exit_code.py:52: AttributeError
+_______________________ test_mismatch_system_exit[three] _______________________
+
+runner = <click.testing.CliRunner object at 0x72466f3eac30>, code = 3
+text = 'hello-output', expected = 0
+
+    @pytest.mark.parametrize(
+        ("code", "text", "expected"),
+        [
+            (3, "hello-output", 0),
+            (7, "another-text", 1),
+            (42, "third-one", [0, 1]),
+            (5, "zzz-out", {0, 2, 3}),
+        ],
+        ids=["three", "seven", "list", "set"],
+    )
+    def test_mismatch_system_exit(runner, code, text, expected):
+        @click.command
+        def cmd():
+            click.echo(text)
+            sys.exit(code)
+    
+        result = runner.invoke(cmd, [])
+        assert result.exit_code == code
+        with pytest.raises(AssertionError) as exc_info:
+>           result.assert_exit_code(expected)
+            ^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: 'Result' object has no attribute 'assert_exit_code'
+
+tests/test_feature_assert_exit_code.py:74: AttributeError
+_______________________ test_mismatch_system_exit[seven] _______________________
+
+runner = <click.testing.CliRunner object at 0x72466f07cd40>, code = 7
+text = 'another-text', expected = 1
+
+    @pytest.mark.parametrize(
+        ("code", "text", "expected"),
+        [
+            (3, "hello-output", 0),
+            (7, "another-text", 1),
+            (42, "third-one", [0, 1]),
+            (5, "zzz-out", {0, 2, 3}),
+        ],
+        ids=["three", "seven", "list", "set"],
+    )
+    def test_mismatch_system_exit(runner, code, text, expected):
+        @click.command
+        def cmd():
+            click.echo(text)
+            sys.exit(code)
+    
+        result = runner.invoke(cmd, [])
+        assert result.exit_code == code
+        with pytest.raises(AssertionError) as exc_info:
+>           result.assert_exit_code(expected)
+            ^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: 'Result' object has no attribute 'assert_exit_code'
+
+tests/test_feature_assert_exit_code.py:74: AttributeError
+_______________________ test_mismatch_system_exit[list] ________________________
+
+runner = <click.testing.CliRunner object at 0x72466f07e0f0>, code = 42
+text = 'third-one', expected = [0, 1]
+
+    @pytest.mark.parametrize(
+        ("code", "text", "expected"),
+        [
+            (3, "hello-output", 0),
+            (7, "another-text", 1),
+            (42, "third-one", [0, 1]),
+            (5, "zzz-out", {0, 2, 3}),
+        ],
+        ids=["three", "seven", "list", "set"],
+    )
+    def test_mismatch_system_exit(runner, code, text, expected):
+        @click.command
+        def cmd():
+            click.echo(text)
+            sys.exit(code)
+    
+        result = runner.invoke(cmd, [])
+        assert result.exit_code == code
+        with pytest.raises(AssertionError) as exc_info:
+>           result.assert_exit_code(expected)
+            ^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: 'Result' object has no attribute 'assert_exit_code'
+
+tests/test_feature_assert_exit_code.py:74: AttributeError
+________________________ test_mismatch_system_exit[set] ________________________
+
+runner = <click.testing.CliRunner object at 0x72466f07ecf0>, code = 5
+text = 'zzz-out', expected = {0, 2, 3}
+
+    @pytest.mark.parametrize(
+        ("code", "text", "expected"),
+        [
+            (3, "hello-output", 0),
+            (7, "another-text", 1),
+            (42, "third-one", [0, 1]),
+            (5, "zzz-out", {0, 2, 3}),
+        ],
+        ids=["three", "seven", "list", "set"],
+    )
+    def test_mismatch_system_exit(runner, code, text, expected):
+        @click.command
+        def cmd():
+            click.echo(text)
+            sys.exit(code)
+    
+        result = runner.invoke(cmd, [])
+        assert result.exit_code == code
+        with pytest.raises(AssertionError) as exc_info:
+>           result.assert_exit_code(expected)
+            ^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: 'Result' object has no attribute 'assert_exit_code'
+
+tests/test_feature_assert_exit_code.py:74: AttributeError
+__________________ test_mismatch_zero_actual_nonzero_expected __________________
+
+runner = <click.testing.CliRunner object at 0x72466f07f980>
+
+    def test_mismatch_zero_actual_nonzero_expected(runner):
+        @click.command
+        def cmd():
+            click.echo("fine-output")
+    
+        result = runner.invoke(cmd, [])
+        with pytest.raises(AssertionError) as exc_info:
+>           result.assert_exit_code(1)
+            ^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: 'Result' object has no attribute 'assert_exit_code'
+
+tests/test_feature_assert_exit_code.py:88: AttributeError
+______________ test_mismatch_includes_stderr_output[stderr-only] _______________
+
+runner = <click.testing.CliRunner object at 0x72466f07e7e0>, out_text = None
+err_text = 'only-stderr-text', code = 2
+
+    @pytest.mark.parametrize(
+        ("out_text", "err_text", "code"),
+        [
+            (None, "only-stderr-text", 2),
+            ("some-stdout", "some-stderr", 4),
+            (None, "usage-problem-xyz", 9),
+        ],
+        ids=["stderr-only", "both", "stderr-other"],
+    )
+    def test_mismatch_includes_stderr_output(runner, out_text, err_text, code):
+        @click.command
+        def cmd():
+            if out_text is not None:
+                click.echo(out_text)
+            click.echo(err_text, err=True)
+            sys.exit(code)
+    
+        result = runner.invoke(cmd, [])
+        assert result.exit_code == code
+        with pytest.raises(AssertionError) as exc_info:
+>           result.assert_exit_code(0)
+            ^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: 'Result' object has no attribute 'assert_exit_code'
+
+tests/test_feature_assert_exit_code.py:113: AttributeError
+__________________ test_mismatch_includes_stderr_output[both] __________________
+
+runner = <click.testing.CliRunner object at 0x72466f07fb30>
+out_text = 'some-stdout', err_text = 'some-stderr', code = 4
+
+    @pytest.mark.parametrize(
+        ("out_text", "err_text", "code"),
+        [
+            (None, "only-stderr-text", 2),
+            ("some-stdout", "some-stderr", 4),
+            (None, "usage-problem-xyz", 9),
+        ],
+        ids=["stderr-only", "both", "stderr-other"],
+    )
+    def test_mismatch_includes_stderr_output(runner, out_text, err_text, code):
+        @click.command
+        def cmd():
+            if out_text is not None:
+                click.echo(out_text)
+            click.echo(err_text, err=True)
+            sys.exit(code)
+    
+        result = runner.invoke(cmd, [])
+        assert result.exit_code == code
+        with pytest.raises(AssertionError) as exc_info:
+>           result.assert_exit_code(0)
+            ^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: 'Result' object has no attribute 'assert_exit_code'
+
+tests/test_feature_assert_exit_code.py:113: AttributeError
+______________ test_mismatch_includes_stderr_output[stderr-other] ______________
+
+runner = <click.testing.CliRunner object at 0x72466f07f4a0>, out_text = None
+err_text = 'usage-problem-xyz', code = 9
+
+    @pytest.mark.parametrize(
+        ("out_text", "err_text", "code"),
+        [
+            (None, "only-stderr-text", 2),
+            ("some-stdout", "some-stderr", 4),
+            (None, "usage-problem-xyz", 9),
+        ],
+        ids=["stderr-only", "both", "stderr-other"],
+    )
+    def test_mismatch_includes_stderr_output(runner, out_text, err_text, code):
+        @click.command
+        def cmd():
+            if out_text is not None:
+                click.echo(out_text)
+            click.echo(err_text, err=True)
+            sys.exit(code)
+    
+        result = runner.invoke(cmd, [])
+        assert result.exit_code == code
+        with pytest.raises(AssertionError) as exc_info:
+>           result.assert_exit_code(0)
+            ^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: 'Result' object has no attribute 'assert_exit_code'
+
+tests/test_feature_assert_exit_code.py:113: AttributeError
+________________ test_mismatch_exception_includes_stderr_output ________________
+
+runner = <click.testing.CliRunner object at 0x72466f07c6e0>
+
+    def test_mismatch_exception_includes_stderr_output(runner):
+        @click.command
+        def cmd():
+            click.echo("err-before-crash", err=True)
+            raise RuntimeError("crash-with-stderr")
+    
+        result = runner.invoke(cmd, [])
+        with pytest.raises(AssertionError) as exc_info:
+>           result.assert_exit_code(0)
+            ^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: 'Result' object has no attribute 'assert_exit_code'
+
+tests/test_feature_assert_exit_code.py:129: AttributeError
+_____________________ test_mismatch_with_exception[value] ______________________
+
+runner = <click.testing.CliRunner object at 0x72466f07df10>
+exc_type = <class 'ValueError'>, text = 'boom-text'
+
+    @pytest.mark.parametrize(
+        ("exc_type", "text"),
+        [
+            (ValueError, "boom-text"),
+            (RuntimeError, "another failure"),
+            (KeyError, "missing-key"),
+            (ZeroDivisionError, "div-zero-msg"),
+        ],
+        ids=["value", "runtime", "key", "zerodiv"],
+    )
+    def test_mismatch_with_exception(runner, exc_type, text):
+        @click.command
+        def cmd():
+            click.echo("before-crash")
+            raise exc_type(text)
+    
+        result = runner.invoke(cmd, [])
+        assert result.exit_code == 1
+        with pytest.raises(AssertionError) as exc_info:
+>           result.assert_exit_code(0)
+            ^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: 'Result' object has no attribute 'assert_exit_code'
+
+tests/test_feature_assert_exit_code.py:154: AttributeError
+____________________ test_mismatch_with_exception[runtime] _____________________
+
+runner = <click.testing.CliRunner object at 0x72466f07c470>
+exc_type = <class 'RuntimeError'>, text = 'another failure'
+
+    @pytest.mark.parametrize(
+        ("exc_type", "text"),
+        [
+            (ValueError, "boom-text"),
+            (RuntimeError, "another failure"),
+            (KeyError, "missing-key"),
+            (ZeroDivisionError, "div-zero-msg"),
+        ],
+        ids=["value", "runtime", "key", "zerodiv"],
+    )
+    def test_mismatch_with_exception(runner, exc_type, text):
+        @click.command
+        def cmd():
+            click.echo("before-crash")
+            raise exc_type(text)
+    
+        result = runner.invoke(cmd, [])
+        assert result.exit_code == 1
+        with pytest.raises(AssertionError) as exc_info:
+>           result.assert_exit_code(0)
+            ^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: 'Result' object has no attribute 'assert_exit_code'
+
+tests/test_feature_assert_exit_code.py:154: AttributeError
+______________________ test_mismatch_with_exception[key] _______________________
+
+runner = <click.testing.CliRunner object at 0x72466f3eae10>
+exc_type = <class 'KeyError'>, text = 'missing-key'
+
+    @pytest.mark.parametrize(
+        ("exc_type", "text"),
+        [
+            (ValueError, "boom-text"),
+            (RuntimeError, "another failure"),
+            (KeyError, "missing-key"),
+            (ZeroDivisionError, "div-zero-msg"),
+        ],
+        ids=["value", "runtime", "key", "zerodiv"],
+    )
+    def test_mismatch_with_exception(runner, exc_type, text):
+        @click.command
+        def cmd():
+            click.echo("before-crash")
+            raise exc_type(text)
+    
+        result = runner.invoke(cmd, [])
+        assert result.exit_code == 1
+        with pytest.raises(AssertionError) as exc_info:
+>           result.assert_exit_code(0)
+            ^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: 'Result' object has no attribute 'assert_exit_code'
+
+tests/test_feature_assert_exit_code.py:154: AttributeError
+____________________ test_mismatch_with_exception[zerodiv] _____________________
+
+runner = <click.testing.CliRunner object at 0x72466f3eb4d0>
+exc_type = <class 'ZeroDivisionError'>, text = 'div-zero-msg'
+
+    @pytest.mark.parametrize(
+        ("exc_type", "text"),
+        [
+            (ValueError, "boom-text"),
+            (RuntimeError, "another failure"),
+            (KeyError, "missing-key"),
+            (ZeroDivisionError, "div-zero-msg"),
+        ],
+        ids=["value", "runtime", "key", "zerodiv"],
+    )
+    def test_mismatch_with_exception(runner, exc_type, text):
+        @click.command
+        def cmd():
+            click.echo("before-crash")
+            raise exc_type(text)
+    
+        result = runner.invoke(cmd, [])
+        assert result.exit_code == 1
+        with pytest.raises(AssertionError) as exc_info:
+>           result.assert_exit_code(0)
+            ^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: 'Result' object has no attribute 'assert_exit_code'
+
+tests/test_feature_assert_exit_code.py:154: AttributeError
+________________ test_exception_with_collection_not_containing _________________
+
+runner = <click.testing.CliRunner object at 0x72466f3e7860>
+
+    def test_exception_with_collection_not_containing(runner):
+        @click.command
+        def cmd():
+            raise ValueError("collection-boom")
+    
+        result = runner.invoke(cmd, [])
+        with pytest.raises(AssertionError) as exc_info:
+>           result.assert_exit_code([0, 2])
+            ^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: 'Result' object has no attribute 'assert_exit_code'
+
+tests/test_feature_assert_exit_code.py:170: AttributeError
+____________________ test_exception_exit_code_one_expected _____________________
+
+runner = <click.testing.CliRunner object at 0x724674aacb90>
+
+    def test_exception_exit_code_one_expected(runner):
+        @click.command
+        def cmd():
+            raise ValueError("x")
+    
+        result = runner.invoke(cmd, [])
+>       assert result.assert_exit_code(1) is result
+               ^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'Result' object has no attribute 'assert_exit_code'
+
+tests/test_feature_assert_exit_code.py:181: AttributeError
+________________ test_empty_collection_raises_value_error[list] ________________
+
+runner = <click.testing.CliRunner object at 0x72466f0bda90>, empty = []
+
+    @pytest.mark.parametrize(
+        "empty",
+        [[], (), set(), frozenset()],
+        ids=["list", "tuple", "set", "frozenset"],
+    )
+    def test_empty_collection_raises_value_error(runner, empty):
+        @click.command
+        def cmd():
+            pass
+    
+        result = runner.invoke(cmd, [])
+        assert result.exit_code == 0
+        with pytest.raises(ValueError):
+>           result.assert_exit_code(empty)
+            ^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: 'Result' object has no attribute 'assert_exit_code'
+
+tests/test_feature_assert_exit_code.py:198: AttributeError
+_______________ test_empty_collection_raises_value_error[tuple] ________________
+
+runner = <click.testing.CliRunner object at 0x72466f0be960>, empty = ()
+
+    @pytest.mark.parametrize(
+        "empty",
+        [[], (), set(), frozenset()],
+        ids=["list", "tuple", "set", "frozenset"],
+    )
+    def test_empty_collection_raises_value_error(runner, empty):
+        @click.command
+        def cmd():
+            pass
+    
+        result = runner.invoke(cmd, [])
+        assert result.exit_code == 0
+        with pytest.raises(ValueError):
+>           result.assert_exit_code(empty)
+            ^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: 'Result' object has no attribute 'assert_exit_code'
+
+tests/test_feature_assert_exit_code.py:198: AttributeError
+________________ test_empty_collection_raises_value_error[set] _________________
+
+runner = <click.testing.CliRunner object at 0x72466f0bf6b0>, empty = set()
+
+    @pytest.mark.parametrize(
+        "empty",
+        [[], (), set(), frozenset()],
+        ids=["list", "tuple", "set", "frozenset"],
+    )
+    def test_empty_collection_raises_value_error(runner, empty):
+        @click.command
+        def cmd():
+            pass
+    
+        result = runner.invoke(cmd, [])
+        assert result.exit_code == 0
+        with pytest.raises(ValueError):
+>           result.assert_exit_code(empty)
+            ^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: 'Result' object has no attribute 'assert_exit_code'
+
+tests/test_feature_assert_exit_code.py:198: AttributeError
+_____________ test_empty_collection_raises_value_error[frozenset] ______________
+
+runner = <click.testing.CliRunner object at 0x72466f0bdbb0>, empty = frozenset()
+
+    @pytest.mark.parametrize(
+        "empty",
+        [[], (), set(), frozenset()],
+        ids=["list", "tuple", "set", "frozenset"],
+    )
+    def test_empty_collection_raises_value_error(runner, empty):
+        @click.command
+        def cmd():
+            pass
+    
+        result = runner.invoke(cmd, [])
+        assert result.exit_code == 0
+        with pytest.raises(ValueError):
+>           result.assert_exit_code(empty)
+            ^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: 'Result' object has no attribute 'assert_exit_code'
+
+tests/test_feature_assert_exit_code.py:198: AttributeError
+___________________ test_empty_collection_with_nonzero_exit ____________________
+
+runner = <click.testing.CliRunner object at 0x72466f3e7f80>
+
+    def test_empty_collection_with_nonzero_exit(runner):
+        @click.command
+        def cmd():
+            sys.exit(2)
+    
+        result = runner.invoke(cmd, [])
+        with pytest.raises(ValueError):
+>           result.assert_exit_code([])
+            ^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: 'Result' object has no attribute 'assert_exit_code'
+
+tests/test_feature_assert_exit_code.py:208: AttributeError
+=========================== short test summary info ============================
+FAILED tests/test_feature_assert_exit_code.py::test_default_returns_self - At...
+FAILED tests/test_feature_assert_exit_code.py::test_expected_matches_returns_self[int]
+FAILED tests/test_feature_assert_exit_code.py::test_expected_matches_returns_self[set]
+FAILED tests/test_feature_assert_exit_code.py::test_expected_matches_returns_self[list]
+FAILED tests/test_feature_assert_exit_code.py::test_expected_matches_returns_self[tuple]
+FAILED tests/test_feature_assert_exit_code.py::test_expected_matches_returns_self[frozenset]
+FAILED tests/test_feature_assert_exit_code.py::test_nonzero_expected_matches[int]
+FAILED tests/test_feature_assert_exit_code.py::test_nonzero_expected_matches[list]
+FAILED tests/test_feature_assert_exit_code.py::test_nonzero_expected_matches[set]
+FAILED tests/test_feature_assert_exit_code.py::test_nonzero_expected_matches[tuple]
+FAILED tests/test_feature_assert_exit_code.py::test_chaining - AttributeError...
+FAILED tests/test_feature_assert_exit_code.py::test_mismatch_system_exit[three]
+FAILED tests/test_feature_assert_exit_code.py::test_mismatch_system_exit[seven]
+FAILED tests/test_feature_assert_exit_code.py::test_mismatch_system_exit[list]
+FAILED tests/test_feature_assert_exit_code.py::test_mismatch_system_exit[set]
+FAILED tests/test_feature_assert_exit_code.py::test_mismatch_zero_actual_nonzero_expected
+FAILED tests/test_feature_assert_exit_code.py::test_mismatch_includes_stderr_output[stderr-only]
+FAILED tests/test_feature_assert_exit_code.py::test_mismatch_includes_stderr_output[both]
+FAILED tests/test_feature_assert_exit_code.py::test_mismatch_includes_stderr_output[stderr-other]
+FAILED tests/test_feature_assert_exit_code.py::test_mismatch_exception_includes_stderr_output
+FAILED tests/test_feature_assert_exit_code.py::test_mismatch_with_exception[value]
+FAILED tests/test_feature_assert_exit_code.py::test_mismatch_with_exception[runtime]
+FAILED tests/test_feature_assert_exit_code.py::test_mismatch_with_exception[key]
+FAILED tests/test_feature_assert_exit_code.py::test_mismatch_with_exception[zerodiv]
+FAILED tests/test_feature_assert_exit_code.py::test_exception_with_collection_not_containing
+FAILED tests/test_feature_assert_exit_code.py::test_exception_exit_code_one_expected
+FAILED tests/test_feature_assert_exit_code.py::test_empty_collection_raises_value_error[list]
+FAILED tests/test_feature_assert_exit_code.py::test_empty_collection_raises_value_error[tuple]
+FAILED tests/test_feature_assert_exit_code.py::test_empty_collection_raises_value_error[set]
+FAILED tests/test_feature_assert_exit_code.py::test_empty_collection_raises_value_error[frozenset]
+FAILED tests/test_feature_assert_exit_code.py::test_empty_collection_with_nonzero_exit
+31 failed, 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 6.77s

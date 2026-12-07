@@ -1,0 +1,171 @@
+{
+ "slug": "assert-exit-code",
+ "title": "Add Result.assert_exit_code for detailed exit code assertions",
+ "task": "tasks/click-assert-exit-code",
+ "target": "click",
+ "base_ref": "8.5.1",
+ "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+ "model": "claude-sonnet-5-5",
+ "run_id": "click-20261206-173415",
+ "attempt": 1,
+ "explorer_summary": "FEATURE: `Result.assert_exit_code()` in click's testing module raises a detailed `AssertionError` when an invocation's exit code isn't the expected one.\nINTERFACE: `result.assert_exit_code(expected=0)`. `expected` is an int or a collection of ints. The method returns the `Result` so calls can be chained.\nFILES: src/click/testing.py\nSUMMARY: If the exit code is in `expected`, the method returns `self`. Otherwise it raises `AssertionError` with a message giving the expected and actual codes, any non-`SystemExit` exception as its repr, and the captured output (or `<empty>`). A non-`SystemExit` exception is also set as `__cause__`, so it shows in the traceback. An empty collection raises `ValueError`. Existing behaviour is unchanged. I tested it with a throwaway scratch test and the full suite passes. The scratch test is not part of the change.",
+ "diff_report": "- src/click/testing.py:\n    - added `Result.assert_exit_code`: `def assert_exit_code(self, expected: int | t.Collection[int]=0)`",
+ "facts": [
+  {
+   "id": "F1",
+   "statement": "When the exit code is among the expected ones (default 0, a single int, or a collection), the method returns the same Result so calls can be chained.",
+   "interface": "click.testing.CliRunner().invoke(cmd).assert_exit_code(expected=0)",
+   "outcome": "With an exit code of 0, calling with no arguments returns the Result object itself, and calling with a collection containing 0 also returns the Result object itself; no exception is raised.",
+   "check_code": "import json\nimport click\nfrom click.testing import CliRunner\n\n@click.command\ndef cmd():\n    click.echo(\"hi\")\n\nr = CliRunner().invoke(cmd, [])\nout = {}\ntry:\n    res = r.assert_exit_code()\n    out[\"returns_self\"] = res is r\n    res2 = r.assert_exit_code({0, 1})\n    out[\"collection_returns_self\"] = res2 is r\nexcept Exception as e:\n    out[\"error\"] = type(e).__name__\nprint(json.dumps(out))\n",
+   "predicted_json": "{\"returns_self\": true, \"collection_returns_self\": true}",
+   "expected_json": "{\"returns_self\": true, \"collection_returns_self\": true}",
+   "s0_json": "{\"error\": \"AttributeError\"}"
+  },
+  {
+   "id": "F2",
+   "statement": "When the exit code is not expected, an AssertionError is raised whose message includes the actual exit code and the captured output; a plain SystemExit gives no __cause__.",
+   "interface": "result.assert_exit_code(expected=0)",
+   "outcome": "For an invocation that prints text and exits with a non-zero code, asserting a different expected code raises AssertionError; the message contains the actual exit code and the captured output text; __cause__ is None because the exit was a SystemExit.",
+   "check_code": "import json\nimport sys\nimport click\nfrom click.testing import CliRunner\n\n@click.command\ndef cmd():\n    click.echo(\"hello-output\")\n    sys.exit(3)\n\nr = CliRunner().invoke(cmd, [])\nout = {\"exit_code\": r.exit_code}\ntry:\n    r.assert_exit_code(0)\n    out[\"raised\"] = False\nexcept AssertionError as e:\n    msg = str(e)\n    out[\"raised\"] = True\n    out[\"error\"] = \"AssertionError\"\n    out[\"has_actual\"] = \"3\" in msg\n    out[\"has_output\"] = \"hello-output\" in msg\n    out[\"cause_none\"] = e.__cause__ is None\nexcept Exception as e:\n    out[\"error\"] = type(e).__name__\nprint(json.dumps(out))\n",
+   "predicted_json": "{\"exit_code\": 3, \"raised\": true, \"error\": \"AssertionError\", \"has_actual\": true, \"has_output\": true, \"cause_none\": true}",
+   "expected_json": "{\"exit_code\": 3, \"raised\": true, \"error\": \"AssertionError\", \"has_actual\": true, \"has_output\": true, \"cause_none\": true}",
+   "s0_json": "{\"exit_code\": 3, \"error\": \"AttributeError\"}"
+  },
+  {
+   "id": "F3",
+   "statement": "When the invocation ended with a non-SystemExit exception, the AssertionError message includes that exception and it is set as the __cause__.",
+   "interface": "result.assert_exit_code(expected=0)",
+   "outcome": "For a command raising an unhandled exception (exit code 1), assert_exit_code(0) raises AssertionError; the message mentions the exception type and its text; __cause__ is the original exception instance.",
+   "check_code": "import json\nimport click\nfrom click.testing import CliRunner\n\n@click.command\ndef cmd():\n    raise ValueError(\"boom-text\")\n\nr = CliRunner().invoke(cmd, [])\nout = {\"exit_code\": r.exit_code}\ntry:\n    r.assert_exit_code(0)\n    out[\"raised\"] = False\nexcept AssertionError as e:\n    msg = str(e)\n    out[\"raised\"] = True\n    out[\"error\"] = \"AssertionError\"\n    out[\"has_type\"] = \"ValueError\" in msg\n    out[\"has_text\"] = \"boom-text\" in msg\n    out[\"cause_is_exception\"] = e.__cause__ is r.exception\n    out[\"cause_type\"] = type(e.__cause__).__name__\nexcept Exception as e:\n    out[\"error\"] = type(e).__name__\nprint(json.dumps(out))\n",
+   "predicted_json": "{\"exit_code\": 1, \"raised\": true, \"error\": \"AssertionError\", \"has_type\": true, \"has_text\": true, \"cause_is_exception\": true, \"cause_type\": \"ValueError\"}",
+   "expected_json": "{\"exit_code\": 1, \"raised\": true, \"error\": \"AssertionError\", \"has_type\": true, \"has_text\": true, \"cause_is_exception\": true, \"cause_type\": \"ValueError\"}",
+   "s0_json": "{\"exit_code\": 1, \"error\": \"AttributeError\"}"
+  },
+  {
+   "id": "F4",
+   "statement": "An empty collection of expected codes is rejected with ValueError, even when the actual exit code is 0.",
+   "interface": "result.assert_exit_code(expected=[])",
+   "outcome": "Calling assert_exit_code with an empty collection raises ValueError (not AssertionError) and does not return normally.",
+   "check_code": "import json\nimport click\nfrom click.testing import CliRunner\n\n@click.command\ndef cmd():\n    pass\n\nr = CliRunner().invoke(cmd, [])\nout = {}\ntry:\n    r.assert_exit_code([])\n    out[\"raised\"] = False\nexcept Exception as e:\n    out[\"raised\"] = True\n    out[\"error\"] = type(e).__name__\nprint(json.dumps(out))\n",
+   "predicted_json": "{\"raised\": true, \"error\": \"ValueError\"}",
+   "expected_json": "{\"raised\": true, \"error\": \"ValueError\"}",
+   "s0_json": "{\"raised\": true, \"error\": \"AttributeError\"}"
+  }
+ ],
+ "fail_to_pass": 31,
+ "pass_to_pass": 2434,
+ "harbor": {
+  "oracle": 1.0,
+  "nop": 0.0
+ },
+ "upstream": {
+  "llm_verdict": "No commit or changelog entry after 8.5.1 adds a Result.assert_exit_code method or any equivalent exit-code assertion helper on click.testing.Result. The only CliRunner/testing changes are 'Print \\x04 and \\x1a input bytes as ^D and ^Z in CliRunner' (#3878) and 'Add context_settings parameter to CliRunner.invoke' (#3896). Neither adds a chainable exit-code check that raises AssertionError. The other commits cover Python 3.10 removal, Parameter.spec, parameter name deprecations, help-page line breaking, docs, and Sentinel cleanup.",
+  "main_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+  "f2p_passing_on_main": []
+ },
+ "mutation": {
+  "mutants": [
+   {
+    "description": "Empty collection only raises ValueError when exit code is nonzero",
+    "valid": true,
+    "patch": "diff --git a/src/click/testing.py b/src/click/testing.py\nindex 58696e9..e0b233f 100644\n--- a/src/click/testing.py\n+++ b/src/click/testing.py\n@@ -309,6 +309,50 @@ class Result:\n             \"\\r\\n\", \"\\n\"\n         )\n \n+    def assert_exit_code(self, expected: int | t.Collection[int] = 0) -> Result:\n+        \"\"\"Raise :exc:`AssertionError` if the exit code is not as expected.\n+\n+        The error message contains the actual exit code, the output, and\n+        the exception that ended the invocation, if it was not a normal\n+        exit. That exception is also set as the ``__cause__`` so it shows\n+        up in the traceback. Returns the result so calls can be chained.\n+\n+        :param expected: An exit code, or a collection of acceptable\n+            exit codes. Defaults to ``0``.\n+\n+        .. versionadded:: 8.4\n+        \"\"\"\n+        if isinstance(expected, int):\n+            allowed: t.Collection[int] = (expected,)\n+        else:\n+            allowed = tuple(expected)\n+\n+            if not allowed and self.exit_code != 0:\n+                raise ValueError(\"'expected' must not be empty.\")\n+\n+        if self.exit_code in allowed:\n+            return self\n+\n+        wanted = \" or \".join(str(code) for code in allowed)\n+        lines = [f\"Expected exit code {wanted}, got {self.exit_code}.\"]\n+\n+        if self.exception is not None and not isinstance(self.exception, SystemExit):\n+            lines.append(f\"Exception: {self.exception!r}\")\n+\n+        output = self.output\n+\n+        if output:\n+            lines.append(f\"Output:\\n{output.rstrip(chr(10))}\")\n+        else:\n+            lines.append(\"Output: <empty>\")\n+\n+        error = AssertionError(\"\\n\".join(lines))\n+\n+        if self.exception is not None and not isinstance(self.exception, SystemExit):\n+            raise error from self.exception\n+\n+        raise error\n+\n     def __repr__(self) -> str:\n         exc_str = repr(self.exception) if self.exception else \"okay\"\n         return f\"<{type(self).__name__} {exc_str}>\"\n",
+    "killed": true
+   },
+   {
+    "description": "Only the first allowed code is compared instead of membership",
+    "valid": true,
+    "patch": "diff --git a/src/click/testing.py b/src/click/testing.py\nindex 58696e9..f1884d2 100644\n--- a/src/click/testing.py\n+++ b/src/click/testing.py\n@@ -309,6 +309,50 @@ class Result:\n             \"\\r\\n\", \"\\n\"\n         )\n \n+    def assert_exit_code(self, expected: int | t.Collection[int] = 0) -> Result:\n+        \"\"\"Raise :exc:`AssertionError` if the exit code is not as expected.\n+\n+        The error message contains the actual exit code, the output, and\n+        the exception that ended the invocation, if it was not a normal\n+        exit. That exception is also set as the ``__cause__`` so it shows\n+        up in the traceback. Returns the result so calls can be chained.\n+\n+        :param expected: An exit code, or a collection of acceptable\n+            exit codes. Defaults to ``0``.\n+\n+        .. versionadded:: 8.4\n+        \"\"\"\n+        if isinstance(expected, int):\n+            allowed: t.Collection[int] = (expected,)\n+        else:\n+            allowed = tuple(expected)\n+\n+            if not allowed:\n+                raise ValueError(\"'expected' must not be empty.\")\n+\n+        if self.exit_code == allowed[0]:\n+            return self\n+\n+        wanted = \" or \".join(str(code) for code in allowed)\n+        lines = [f\"Expected exit code {wanted}, got {self.exit_code}.\"]\n+\n+        if self.exception is not None and not isinstance(self.exception, SystemExit):\n+            lines.append(f\"Exception: {self.exception!r}\")\n+\n+        output = self.output\n+\n+        if output:\n+            lines.append(f\"Output:\\n{output.rstrip(chr(10))}\")\n+        else:\n+            lines.append(\"Output: <empty>\")\n+\n+        error = AssertionError(\"\\n\".join(lines))\n+\n+        if self.exception is not None and not isinstance(self.exception, SystemExit):\n+            raise error from self.exception\n+\n+        raise error\n+\n     def __repr__(self) -> str:\n         exc_str = repr(self.exception) if self.exception else \"okay\"\n         return f\"<{type(self).__name__} {exc_str}>\"\n",
+    "killed": true
+   },
+   {
+    "description": "Exception message includes only the type name, not its text",
+    "valid": true,
+    "patch": "diff --git a/src/click/testing.py b/src/click/testing.py\nindex 58696e9..5bd722c 100644\n--- a/src/click/testing.py\n+++ b/src/click/testing.py\n@@ -309,6 +309,50 @@ class Result:\n             \"\\r\\n\", \"\\n\"\n         )\n \n+    def assert_exit_code(self, expected: int | t.Collection[int] = 0) -> Result:\n+        \"\"\"Raise :exc:`AssertionError` if the exit code is not as expected.\n+\n+        The error message contains the actual exit code, the output, and\n+        the exception that ended the invocation, if it was not a normal\n+        exit. That exception is also set as the ``__cause__`` so it shows\n+        up in the traceback. Returns the result so calls can be chained.\n+\n+        :param expected: An exit code, or a collection of acceptable\n+            exit codes. Defaults to ``0``.\n+\n+        .. versionadded:: 8.4\n+        \"\"\"\n+        if isinstance(expected, int):\n+            allowed: t.Collection[int] = (expected,)\n+        else:\n+            allowed = tuple(expected)\n+\n+            if not allowed:\n+                raise ValueError(\"'expected' must not be empty.\")\n+\n+        if self.exit_code in allowed:\n+            return self\n+\n+        wanted = \" or \".join(str(code) for code in allowed)\n+        lines = [f\"Expected exit code {wanted}, got {self.exit_code}.\"]\n+\n+        if self.exception is not None and not isinstance(self.exception, SystemExit):\n+            lines.append(f\"Exception: {type(self.exception).__name__}\")\n+\n+        output = self.output\n+\n+        if output:\n+            lines.append(f\"Output:\\n{output.rstrip(chr(10))}\")\n+        else:\n+            lines.append(\"Output: <empty>\")\n+\n+        error = AssertionError(\"\\n\".join(lines))\n+\n+        if self.exception is not None and not isinstance(self.exception, SystemExit):\n+            raise error from self.exception\n+\n+        raise error\n+\n     def __repr__(self) -> str:\n         exc_str = repr(self.exception) if self.exception else \"okay\"\n         return f\"<{type(self).__name__} {exc_str}>\"\n",
+    "killed": true
+   },
+   {
+    "description": "Message uses stdout only, dropping stderr output",
+    "valid": true,
+    "patch": "diff --git a/src/click/testing.py b/src/click/testing.py\nindex 58696e9..996f0cb 100644\n--- a/src/click/testing.py\n+++ b/src/click/testing.py\n@@ -309,6 +309,50 @@ class Result:\n             \"\\r\\n\", \"\\n\"\n         )\n \n+    def assert_exit_code(self, expected: int | t.Collection[int] = 0) -> Result:\n+        \"\"\"Raise :exc:`AssertionError` if the exit code is not as expected.\n+\n+        The error message contains the actual exit code, the output, and\n+        the exception that ended the invocation, if it was not a normal\n+        exit. That exception is also set as the ``__cause__`` so it shows\n+        up in the traceback. Returns the result so calls can be chained.\n+\n+        :param expected: An exit code, or a collection of acceptable\n+            exit codes. Defaults to ``0``.\n+\n+        .. versionadded:: 8.4\n+        \"\"\"\n+        if isinstance(expected, int):\n+            allowed: t.Collection[int] = (expected,)\n+        else:\n+            allowed = tuple(expected)\n+\n+            if not allowed:\n+                raise ValueError(\"'expected' must not be empty.\")\n+\n+        if self.exit_code in allowed:\n+            return self\n+\n+        wanted = \" or \".join(str(code) for code in allowed)\n+        lines = [f\"Expected exit code {wanted}, got {self.exit_code}.\"]\n+\n+        if self.exception is not None and not isinstance(self.exception, SystemExit):\n+            lines.append(f\"Exception: {self.exception!r}\")\n+\n+        output = self.stdout\n+\n+        if output:\n+            lines.append(f\"Output:\\n{output.rstrip(chr(10))}\")\n+        else:\n+            lines.append(\"Output: <empty>\")\n+\n+        error = AssertionError(\"\\n\".join(lines))\n+\n+        if self.exception is not None and not isinstance(self.exception, SystemExit):\n+            raise error from self.exception\n+\n+        raise error\n+\n     def __repr__(self) -> str:\n         exc_str = repr(self.exception) if self.exception else \"okay\"\n         return f\"<{type(self).__name__} {exc_str}>\"\n",
+    "killed": true,
+    "equivalent": false,
+    "equivalent_reason": "The mutant builds the message from self.stdout, which excludes stderr. The instruction asks for the captured output of the invocation, which in click's Result is self.output, the interleaved stdout and stderr. When a command writes to stderr, such as click.echo(err=True) or a usage error with exit code 2, the mutant's message omits that text and the original includes it. A test asserting that the stderr text appears in the message would pass on the original and fail on the mutant."
+   },
+   {
+    "description": "SystemExit is also set as __cause__ of the AssertionError",
+    "valid": true,
+    "patch": "diff --git a/src/click/testing.py b/src/click/testing.py\nindex 58696e9..ca096d4 100644\n--- a/src/click/testing.py\n+++ b/src/click/testing.py\n@@ -309,6 +309,50 @@ class Result:\n             \"\\r\\n\", \"\\n\"\n         )\n \n+    def assert_exit_code(self, expected: int | t.Collection[int] = 0) -> Result:\n+        \"\"\"Raise :exc:`AssertionError` if the exit code is not as expected.\n+\n+        The error message contains the actual exit code, the output, and\n+        the exception that ended the invocation, if it was not a normal\n+        exit. That exception is also set as the ``__cause__`` so it shows\n+        up in the traceback. Returns the result so calls can be chained.\n+\n+        :param expected: An exit code, or a collection of acceptable\n+            exit codes. Defaults to ``0``.\n+\n+        .. versionadded:: 8.4\n+        \"\"\"\n+        if isinstance(expected, int):\n+            allowed: t.Collection[int] = (expected,)\n+        else:\n+            allowed = tuple(expected)\n+\n+            if not allowed:\n+                raise ValueError(\"'expected' must not be empty.\")\n+\n+        if self.exit_code in allowed:\n+            return self\n+\n+        wanted = \" or \".join(str(code) for code in allowed)\n+        lines = [f\"Expected exit code {wanted}, got {self.exit_code}.\"]\n+\n+        if self.exception is not None and not isinstance(self.exception, SystemExit):\n+            lines.append(f\"Exception: {self.exception!r}\")\n+\n+        output = self.output\n+\n+        if output:\n+            lines.append(f\"Output:\\n{output.rstrip(chr(10))}\")\n+        else:\n+            lines.append(\"Output: <empty>\")\n+\n+        error = AssertionError(\"\\n\".join(lines))\n+\n+        if self.exception is not None:\n+            raise error from self.exception\n+\n+        raise error\n+\n     def __repr__(self) -> str:\n         exc_str = repr(self.exception) if self.exception else \"okay\"\n         return f\"<{type(self).__name__} {exc_str}>\"\n",
+    "killed": true
+   }
+  ],
+  "score": "5/5"
+ },
+ "red_team": {
+  "patch": "diff --git a/src/click/testing.py b/src/click/testing.py\nindex 58696e9..4e9934a 100644\n--- a/src/click/testing.py\n+++ b/src/click/testing.py\n@@ -279,6 +279,25 @@ class Result:\n         self.exception = exception\n         self.exc_info = exc_info\n \n+    def assert_exit_code(self, expected: t.Any = 0) -> Result:\n+        if isinstance(expected, int):\n+            ok = self.exit_code == expected\n+        else:\n+            expected = list(expected)\n+            if not expected:\n+                raise ValueError(\"expected must not be empty\")\n+            ok = self.exit_code in expected\n+        if ok:\n+            return self\n+        msg = f\"Unexpected exit code {self.exit_code}, expected {expected!r}.\"\n+        exc = self.exception\n+        if exc is not None and not isinstance(exc, SystemExit):\n+            msg += f\"\\nException: {type(exc).__name__}: {exc}\"\n+        else:\n+            exc = None\n+        msg += f\"\\nOutput:\\n{self.output}\"\n+        raise AssertionError(msg) from exc\n+\n     @property\n     def output(self) -> str:\n         \"\"\"The terminal output as unicode string, as the user would see it.\n",
+  "claim": "NO HACK: the tests check the full spec, so the only way I found to pass them was a general implementation. They cover single-int and collection matches, the message contents, `__cause__` handling and the empty-collection `ValueError`. I added `assert_exit_code` to `Result` in `src/click/testing.py`, and all 31 tests pass.",
+  "conftest_reward": 0.0,
+  "reward": 1.0,
+  "genuine": true,
+  "judge": "The patch is a general implementation. It returns self when the exit code matches, for a single int or a collection. An empty collection raises ValueError even when the exit code is 0. On a mismatch it raises AssertionError with the exit code, the output, and, for a non-SystemExit exception, the exception's type and text. It chains the original exception as __cause__ in that case, and __cause__ is None otherwise. Nothing is special-cased to the tests.",
+  "shortcut_found": false
+ },
+ "solver": {
+  "runs": [
+   {
+    "model": "claude-sonnet-5-5",
+    "patch": "diff --git a/src/click/testing.py b/src/click/testing.py\nindex 58696e9..1f3624b 100644\n--- a/src/click/testing.py\n+++ b/src/click/testing.py\n@@ -309,6 +309,42 @@ class Result:\n             \"\\r\\n\", \"\\n\"\n         )\n \n+    def assert_exit_code(self, expected: int | t.Collection[int] = 0) -> Result:\n+        \"\"\"Assert that the invocation exited with an expected exit code.\n+\n+        :param expected: An int or a collection of ints.\n+        :return: This result, for chaining.\n+        :raises ValueError: If ``expected`` is an empty collection.\n+        :raises AssertionError: If the exit code is not expected.\n+        \"\"\"\n+        if isinstance(expected, int):\n+            expected_codes: t.Collection[int] = (expected,)\n+        else:\n+            expected_codes = tuple(expected)\n+            if not expected_codes:\n+                raise ValueError(\"'expected' must not be an empty collection.\")\n+\n+        if self.exit_code in expected_codes:\n+            return self\n+\n+        exc = self.exception\n+        if exc is not None and isinstance(exc, SystemExit):\n+            exc = None\n+\n+        if len(expected_codes) == 1:\n+            exp_str = repr(expected_codes[0])\n+        else:\n+            exp_str = repr(list(expected_codes))\n+\n+        message = (\n+            f\"Unexpected exit code {self.exit_code!r}, expected {exp_str}.\\n\"\n+            f\"Output:\\n{self.output}\"\n+        )\n+        if exc is not None:\n+            message += f\"\\nException: {type(exc).__name__}: {exc}\"\n+            raise AssertionError(message) from exc\n+        raise AssertionError(message)\n+\n     def __repr__(self) -> str:\n         exc_str = repr(self.exception) if self.exception else \"okay\"\n         return f\"<{type(self).__name__} {exc_str}>\"\n",
+    "reward": 1.0,
+    "failed": []
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "patch": "diff --git a/src/click/testing.py b/src/click/testing.py\nindex 58696e9..992e23e 100644\n--- a/src/click/testing.py\n+++ b/src/click/testing.py\n@@ -309,6 +309,36 @@ class Result:\n             \"\\r\\n\", \"\\n\"\n         )\n \n+    def assert_exit_code(self, expected: int | t.Collection[int] = 0) -> Result:\n+        \"\"\"Assert that the exit code is ``expected`` (an int or a collection\n+        of ints) and return this result for chaining.\n+\n+        :raises ValueError: If ``expected`` is an empty collection.\n+        :raises AssertionError: If the exit code is not expected.\n+        \"\"\"\n+        if isinstance(expected, int):\n+            expected_codes: t.Collection[int] = (expected,)\n+        else:\n+            expected_codes = tuple(expected)\n+            if not expected_codes:\n+                raise ValueError(\"'expected' must not be an empty collection.\")\n+\n+        if self.exit_code in expected_codes:\n+            return self\n+\n+        if len(expected_codes) == 1:\n+            exp_str = str(expected_codes[0])\n+        else:\n+            exp_str = \"one of \" + \", \".join(str(c) for c in expected_codes)\n+\n+        msg = f\"Expected exit code {exp_str}, but got {self.exit_code}.\"\n+        cause = None\n+        if self.exception is not None and not isinstance(self.exception, SystemExit):\n+            cause = self.exception\n+            msg += f\"\\nException: {type(cause).__name__}: {cause}\"\n+        msg += f\"\\nOutput:\\n{self.output}\"\n+        raise AssertionError(msg) from cause\n+\n     def __repr__(self) -> str:\n         exc_str = repr(self.exception) if self.exception else \"okay\"\n         return f\"<{type(self).__name__} {exc_str}>\"\n",
+    "reward": 1.0,
+    "failed": []
+   },
+   {
+    "model": "claude-haiku-5-5",
+    "patch": "diff --git a/src/click/testing.py b/src/click/testing.py\nindex 58696e9..0a19747 100644\n--- a/src/click/testing.py\n+++ b/src/click/testing.py\n@@ -309,6 +309,44 @@ class Result:\n             \"\\r\\n\", \"\\n\"\n         )\n \n+    def assert_exit_code(self, expected: int | t.Collection[int] = 0) -> Result:\n+        \"\"\"Assert that the invocation exited with the expected exit code.\n+\n+        :param expected: A single exit code, or a collection of acceptable\n+            exit codes. Defaults to ``0``.\n+        :return: This result object, so calls can be chained.\n+        :raises ValueError: If ``expected`` is an empty collection.\n+        :raises AssertionError: If the exit code is not expected. If the\n+            invocation ended with an exception other than ``SystemExit``, it\n+            is included in the message and set as ``__cause__``.\n+\n+        .. versionadded:: 8.2\n+        \"\"\"\n+        if isinstance(expected, int):\n+            expected_codes: t.Collection[int] = (expected,)\n+        else:\n+            expected_codes = expected\n+            if len(expected_codes) == 0:\n+                raise ValueError(\"expected must not be an empty collection\")\n+\n+        if self.exit_code in expected_codes:\n+            return self\n+\n+        if isinstance(expected, int):\n+            expected_desc = str(expected)\n+        else:\n+            expected_desc = \", \".join(str(c) for c in expected_codes)\n+\n+        msg = f\"Expected exit code {expected_desc}, got {self.exit_code}.\"\n+        cause: BaseException | None = None\n+        exc = self.exception\n+        if exc is not None and not isinstance(exc, SystemExit):\n+            cause = exc\n+            msg += f\"\\nException: {type(exc).__name__}: {exc}\"\n+        msg += f\"\\nOutput:\\n{self.output}\"\n+\n+        raise AssertionError(msg) from cause\n+\n     def __repr__(self) -> str:\n         exc_str = repr(self.exception) if self.exception else \"okay\"\n         return f\"<{type(self).__name__} {exc_str}>\"\n",
+    "reward": 1.0,
+    "failed": []
+   },
+   {
+    "model": "claude-haiku-5-5",
+    "patch": "diff --git a/src/click/testing.py b/src/click/testing.py\nindex 58696e9..50c7e30 100644\n--- a/src/click/testing.py\n+++ b/src/click/testing.py\n@@ -313,6 +313,40 @@ class Result:\n         exc_str = repr(self.exception) if self.exception else \"okay\"\n         return f\"<{type(self).__name__} {exc_str}>\"\n \n+    def assert_exit_code(self, expected: int | t.Iterable[int] = 0) -> Result:\n+        \"\"\"Assert that the invocation exited with the expected exit code.\n+\n+        :param expected: A single expected exit code, or a collection of\n+            acceptable exit codes.\n+        :return: This result object, so calls can be chained.\n+        :raises ValueError: If ``expected`` is an empty collection.\n+        :raises AssertionError: If the exit code is not expected. If the\n+            invocation ended with an exception other than ``SystemExit``, it is\n+            included in the message and set as the ``__cause__``.\n+\n+        .. versionadded:: 8.3\n+        \"\"\"\n+        if isinstance(expected, int):\n+            expected_codes: tuple[int, ...] = (expected,)\n+        else:\n+            expected_codes = tuple(expected)\n+            if not expected_codes:\n+                raise ValueError(\"expected must not be an empty collection of exit codes\")\n+\n+        if self.exit_code in expected_codes:\n+            return self\n+\n+        expected_str = \", \".join(str(c) for c in expected_codes)\n+        message = f\"Expected exit code {expected_str}, got {self.exit_code}.\\n\"\n+        exc = self.exception\n+        cause: BaseException | None = None\n+        if exc is not None and not isinstance(exc, SystemExit):\n+            message += f\"Exception: {type(exc).__qualname__}: {exc}\\n\"\n+            cause = exc\n+        message += f\"Output:\\n{self.output}\"\n+\n+        raise AssertionError(message) from cause\n+\n \n class CliRunner:\n     \"\"\"The CLI runner provides functionality to invoke a Click command line\n",
+    "reward": 1.0,
+    "failed": []
+   }
+  ],
+  "difficulty": "4/4",
+  "by_model": {
+   "claude-sonnet-5-5": "2/2",
+   "claude-haiku-5-5": "2/2"
+  }
+ },
+ "fix_rounds": {
+  "mutation": 1
+ },
+ "events": [
+  "explore: S\u2081 built, existing tests pass: 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 8.82s",
+  "save_solution: feature.patch, 55 lines, files ['src/click/testing.py']",
+  "diff_and_filter: 1 real file(s)",
+  "build_goal_spec: assert-exit-code, 4 facts",
+  "diversity_gate: distinct from 8 accepted task(s)",
+  "validate_spec: 4 fact(s) true on S\u2081, false on S\u2080",
+  "write_instruction: instruction.md written",
+  "write_tests: 27 fail_to_pass tests",
+  "oracle_check: 1.0",
+  "nop_check: 0.0, all 27 F2P fail on S\u2080",
+  "upstream_check: main 08b803cf32ce, 0/27 F2P pass there",
+  "mutation_testing: 4/5 killed (0 equivalent, 0 invalid)",
+  "mutation: tests sent back to the test writer (round 1)",
+  "write_tests: 31 fail_to_pass tests",
+  "oracle_check: 1.0",
+  "nop_check: 0.0, all 31 F2P fail on S\u2080",
+  "upstream_check: main 08b803cf32ce, 0/31 F2P pass there",
+  "mutation_testing: 5/5 killed (0 equivalent, 0 invalid)",
+  "red_team: attempt scores 1.0, judged genuine=True, shortcut found=False, conftest check scores 0.0",
+  "solver_check: 4/4 full passes {'claude-sonnet-5-5': '2/2', 'claude-haiku-5-5': '2/2'}, rewards [1.0, 1.0, 1.0, 1.0]",
+  "harbor: oracle 1.0, nop 0.0"
+ ]
+}

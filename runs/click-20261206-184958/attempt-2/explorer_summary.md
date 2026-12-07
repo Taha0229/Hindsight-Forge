@@ -1,0 +1,4 @@
+FEATURE: `CompletionItem` now has an informative `repr`.
+INTERFACE: `repr(click.shell_completion.CompletionItem("a", type="file", help="x", k=1))` returns `"CompletionItem('a', type='file', help='x', k=1)"`.
+FILES: src/click/shell_completion.py
+SUMMARY: I added `CompletionItem.__repr__`, which shows the value with `!r`. It includes `type` only when it isn't `"plain"` and `help` only when it isn't `None`. An empty help string `""` is still shown. Any extra keyword metadata follows in the order it was passed, and the class name comes from `type(self).__name__`, so subclasses show their own name. Nothing else about the class changed. The full suite passes. I also ran a scratch test of the repr output, and it passed.

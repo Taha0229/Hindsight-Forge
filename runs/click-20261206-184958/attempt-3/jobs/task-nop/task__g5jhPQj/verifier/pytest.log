@@ -1,0 +1,611 @@
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+................................x....................................... [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+FFFFFFFFFFFFFFFFFFFFFFFFFF.............................................. [ 28%]
+........................................................................ [ 31%]
+........................................................................ [ 34%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 55%]
+........................................................................ [ 57%]
+........................................................................ [ 60%]
+..............................................................ssssssssss [ 63%]
+sssssssssss..................ss......................................... [ 66%]
+........................................................................ [ 69%]
+........................................................................ [ 72%]
+.................................s...................................... [ 75%]
+........................................................................ [ 78%]
+........................................................................ [ 81%]
+........................................................................ [ 84%]
+........................................................................ [ 86%]
+........................................................................ [ 89%]
+........................................................................ [ 92%]
+........................................................................ [ 95%]
+........................................................................ [ 98%]
+.....................................                                    [100%]
+=================================== FAILURES ===================================
+_______________ test_explicit_option_given_on_command_line[five] _______________
+
+runner = <click.testing.CliRunner object at 0x7de327709d30>
+args = ['--port', '5'], expected = True
+
+    @pytest.mark.parametrize(("args", "expected"), [(["--port", "5"], True), (["--port", "0"], True), (["--port", "1"], True), (["--port", "65535"], True)], ids=["five", "zero", "same-as-default", "large"])
+    def test_explicit_option_given_on_command_line(runner, args, expected):
+        res = {}
+    
+        @click.command()
+        @click.option("--port", default=1, type=int)
+        def cmd(port):
+            ctx = click.get_current_context()
+            res["explicit"] = ctx.is_parameter_explicit("port")
+    
+        result = runner.invoke(cmd, args)
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result AttributeError("'Context' object has no attribute 'is_parameter_explicit'")>.exit_code
+
+tests/test_feature_parameter_explicit_check.py:16: AssertionError
+_______________ test_explicit_option_given_on_command_line[zero] _______________
+
+runner = <click.testing.CliRunner object at 0x7de321147470>
+args = ['--port', '0'], expected = True
+
+    @pytest.mark.parametrize(("args", "expected"), [(["--port", "5"], True), (["--port", "0"], True), (["--port", "1"], True), (["--port", "65535"], True)], ids=["five", "zero", "same-as-default", "large"])
+    def test_explicit_option_given_on_command_line(runner, args, expected):
+        res = {}
+    
+        @click.command()
+        @click.option("--port", default=1, type=int)
+        def cmd(port):
+            ctx = click.get_current_context()
+            res["explicit"] = ctx.is_parameter_explicit("port")
+    
+        result = runner.invoke(cmd, args)
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result AttributeError("'Context' object has no attribute 'is_parameter_explicit'")>.exit_code
+
+tests/test_feature_parameter_explicit_check.py:16: AssertionError
+_________ test_explicit_option_given_on_command_line[same-as-default] __________
+
+runner = <click.testing.CliRunner object at 0x7de321145fd0>
+args = ['--port', '1'], expected = True
+
+    @pytest.mark.parametrize(("args", "expected"), [(["--port", "5"], True), (["--port", "0"], True), (["--port", "1"], True), (["--port", "65535"], True)], ids=["five", "zero", "same-as-default", "large"])
+    def test_explicit_option_given_on_command_line(runner, args, expected):
+        res = {}
+    
+        @click.command()
+        @click.option("--port", default=1, type=int)
+        def cmd(port):
+            ctx = click.get_current_context()
+            res["explicit"] = ctx.is_parameter_explicit("port")
+    
+        result = runner.invoke(cmd, args)
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result AttributeError("'Context' object has no attribute 'is_parameter_explicit'")>.exit_code
+
+tests/test_feature_parameter_explicit_check.py:16: AssertionError
+______________ test_explicit_option_given_on_command_line[large] _______________
+
+runner = <click.testing.CliRunner object at 0x7de321147620>
+args = ['--port', '65535'], expected = True
+
+    @pytest.mark.parametrize(("args", "expected"), [(["--port", "5"], True), (["--port", "0"], True), (["--port", "1"], True), (["--port", "65535"], True)], ids=["five", "zero", "same-as-default", "large"])
+    def test_explicit_option_given_on_command_line(runner, args, expected):
+        res = {}
+    
+        @click.command()
+        @click.option("--port", default=1, type=int)
+        def cmd(port):
+            ctx = click.get_current_context()
+            res["explicit"] = ctx.is_parameter_explicit("port")
+    
+        result = runner.invoke(cmd, args)
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result AttributeError("'Context' object has no attribute 'is_parameter_explicit'")>.exit_code
+
+tests/test_feature_parameter_explicit_check.py:16: AssertionError
+_______________________ test_explicit_with_pass_context ________________________
+
+runner = <click.testing.CliRunner object at 0x7de32114aab0>
+
+    def test_explicit_with_pass_context(runner):
+        res = {}
+    
+        @click.command()
+        @click.option("--name", default="x")
+        @click.pass_context
+        def cmd(ctx, name):
+            res["given"] = ctx.is_parameter_explicit("name")
+    
+        result = runner.invoke(cmd, ["--name", "bob"])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result AttributeError("'Context' object has no attribute 'is_parameter_explicit'")>.exit_code
+
+tests/test_feature_parameter_explicit_check.py:30: AssertionError
+___________________ test_explicit_short_option_and_argument ____________________
+
+runner = <click.testing.CliRunner object at 0x7de321148950>
+
+    def test_explicit_short_option_and_argument(runner):
+        res = {}
+    
+        @click.command()
+        @click.option("-n", "--count", default=3, type=int)
+        @click.argument("item")
+        def cmd(count, item):
+            ctx = click.get_current_context()
+            res["count"] = ctx.is_parameter_explicit("count")
+            res["item"] = ctx.is_parameter_explicit("item")
+    
+        result = runner.invoke(cmd, ["-n", "7", "thing"])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result AttributeError("'Context' object has no attribute 'is_parameter_explicit'")>.exit_code
+
+tests/test_feature_parameter_explicit_check.py:46: AssertionError
+___________________________ test_explicit_flag_given ___________________________
+
+runner = <click.testing.CliRunner object at 0x7de321149580>
+
+    def test_explicit_flag_given(runner):
+        res = {}
+    
+        @click.command()
+        @click.option("--verbose", is_flag=True)
+        def cmd(verbose):
+            ctx = click.get_current_context()
+            res["explicit"] = ctx.is_parameter_explicit("verbose")
+    
+        result = runner.invoke(cmd, ["--verbose"])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result AttributeError("'Context' object has no attribute 'is_parameter_explicit'")>.exit_code
+
+tests/test_feature_parameter_explicit_check.py:61: AssertionError
+______________________ test_default_is_not_explicit[int] _______________________
+
+runner = <click.testing.CliRunner object at 0x7de32114a840>, default = 1
+type_ = <class 'int'>
+
+    @pytest.mark.parametrize(("default", "type_"), [(1, int), ("abc", str), (2.5, float)], ids=["int", "str", "float"])
+    def test_default_is_not_explicit(runner, default, type_):
+        res = {}
+    
+        @click.command()
+        @click.option("--port", default=default, type=type_)
+        def cmd(port):
+            ctx = click.get_current_context()
+            res["explicit"] = ctx.is_parameter_explicit("port")
+    
+        result = runner.invoke(cmd, [])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result AttributeError("'Context' object has no attribute 'is_parameter_explicit'")>.exit_code
+
+tests/test_feature_parameter_explicit_check.py:76: AssertionError
+______________________ test_default_is_not_explicit[str] _______________________
+
+runner = <click.testing.CliRunner object at 0x7de32114ab40>, default = 'abc'
+type_ = <class 'str'>
+
+    @pytest.mark.parametrize(("default", "type_"), [(1, int), ("abc", str), (2.5, float)], ids=["int", "str", "float"])
+    def test_default_is_not_explicit(runner, default, type_):
+        res = {}
+    
+        @click.command()
+        @click.option("--port", default=default, type=type_)
+        def cmd(port):
+            ctx = click.get_current_context()
+            res["explicit"] = ctx.is_parameter_explicit("port")
+    
+        result = runner.invoke(cmd, [])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result AttributeError("'Context' object has no attribute 'is_parameter_explicit'")>.exit_code
+
+tests/test_feature_parameter_explicit_check.py:76: AssertionError
+_____________________ test_default_is_not_explicit[float] ______________________
+
+runner = <click.testing.CliRunner object at 0x7de321149670>, default = 2.5
+type_ = <class 'float'>
+
+    @pytest.mark.parametrize(("default", "type_"), [(1, int), ("abc", str), (2.5, float)], ids=["int", "str", "float"])
+    def test_default_is_not_explicit(runner, default, type_):
+        res = {}
+    
+        @click.command()
+        @click.option("--port", default=default, type=type_)
+        def cmd(port):
+            ctx = click.get_current_context()
+            res["explicit"] = ctx.is_parameter_explicit("port")
+    
+        result = runner.invoke(cmd, [])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result AttributeError("'Context' object has no attribute 'is_parameter_explicit'")>.exit_code
+
+tests/test_feature_parameter_explicit_check.py:76: AssertionError
+________________ test_default_is_not_explicit_with_pass_context ________________
+
+runner = <click.testing.CliRunner object at 0x7de321123500>
+
+    def test_default_is_not_explicit_with_pass_context(runner):
+        res = {}
+    
+        @click.command()
+        @click.option("--port", default=1, type=int)
+        @click.pass_context
+        def cmd(ctx, port):
+            res["explicit"] = ctx.is_parameter_explicit("port")
+    
+        result = runner.invoke(cmd, [])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result AttributeError("'Context' object has no attribute 'is_parameter_explicit'")>.exit_code
+
+tests/test_feature_parameter_explicit_check.py:90: AssertionError
+_____________ test_no_default_option_not_supplied_is_not_explicit ______________
+
+runner = <click.testing.CliRunner object at 0x7de321147c50>
+
+    def test_no_default_option_not_supplied_is_not_explicit(runner):
+        res = {}
+    
+        @click.command()
+        @click.option("--tag")
+        def cmd(tag):
+            ctx = click.get_current_context()
+            res["explicit"] = ctx.is_parameter_explicit("tag")
+    
+        result = runner.invoke(cmd, [])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result AttributeError("'Context' object has no attribute 'is_parameter_explicit'")>.exit_code
+
+tests/test_feature_parameter_explicit_check.py:104: AssertionError
+____________________ test_default_map_is_not_explicit[nine] ____________________
+
+runner = <click.testing.CliRunner object at 0x7de321147c80>
+default_map = {'port': 9}, value = 9
+
+    @pytest.mark.parametrize(("default_map", "value"), [({"port": 9}, 9), ({"port": 100}, 100), ({"port": 0}, 0)], ids=["nine", "hundred", "zero"])
+    def test_default_map_is_not_explicit(runner, default_map, value):
+        res = {}
+    
+        @click.command(context_settings={"default_map": default_map})
+        @click.option("--port", default=1, type=int)
+        def cmd(port):
+            ctx = click.get_current_context()
+            res["port"] = port
+            res["explicit"] = ctx.is_parameter_explicit("port")
+    
+        result = runner.invoke(cmd, [])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result AttributeError("'Context' object has no attribute 'is_parameter_explicit'")>.exit_code
+
+tests/test_feature_parameter_explicit_check.py:120: AssertionError
+__________________ test_default_map_is_not_explicit[hundred] ___________________
+
+runner = <click.testing.CliRunner object at 0x7de32114be30>
+default_map = {'port': 100}, value = 100
+
+    @pytest.mark.parametrize(("default_map", "value"), [({"port": 9}, 9), ({"port": 100}, 100), ({"port": 0}, 0)], ids=["nine", "hundred", "zero"])
+    def test_default_map_is_not_explicit(runner, default_map, value):
+        res = {}
+    
+        @click.command(context_settings={"default_map": default_map})
+        @click.option("--port", default=1, type=int)
+        def cmd(port):
+            ctx = click.get_current_context()
+            res["port"] = port
+            res["explicit"] = ctx.is_parameter_explicit("port")
+    
+        result = runner.invoke(cmd, [])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result AttributeError("'Context' object has no attribute 'is_parameter_explicit'")>.exit_code
+
+tests/test_feature_parameter_explicit_check.py:120: AssertionError
+____________________ test_default_map_is_not_explicit[zero] ____________________
+
+runner = <click.testing.CliRunner object at 0x7de3211487a0>
+default_map = {'port': 0}, value = 0
+
+    @pytest.mark.parametrize(("default_map", "value"), [({"port": 9}, 9), ({"port": 100}, 100), ({"port": 0}, 0)], ids=["nine", "hundred", "zero"])
+    def test_default_map_is_not_explicit(runner, default_map, value):
+        res = {}
+    
+        @click.command(context_settings={"default_map": default_map})
+        @click.option("--port", default=1, type=int)
+        def cmd(port):
+            ctx = click.get_current_context()
+            res["port"] = port
+            res["explicit"] = ctx.is_parameter_explicit("port")
+    
+        result = runner.invoke(cmd, [])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result AttributeError("'Context' object has no attribute 'is_parameter_explicit'")>.exit_code
+
+tests/test_feature_parameter_explicit_check.py:120: AssertionError
+_____________ test_command_line_overrides_default_map_is_explicit ______________
+
+runner = <click.testing.CliRunner object at 0x7de3211489b0>
+
+    def test_command_line_overrides_default_map_is_explicit(runner):
+        res = {}
+    
+        @click.command(context_settings={"default_map": {"port": 9}})
+        @click.option("--port", default=1, type=int)
+        def cmd(port):
+            ctx = click.get_current_context()
+            res["port"] = port
+            res["explicit"] = ctx.is_parameter_explicit("port")
+    
+        result = runner.invoke(cmd, ["--port", "5"])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result AttributeError("'Context' object has no attribute 'is_parameter_explicit'")>.exit_code
+
+tests/test_feature_parameter_explicit_check.py:136: AssertionError
+_______________ test_unknown_name_is_not_explicit[given-missing] _______________
+
+runner = <click.testing.CliRunner object at 0x7de3211496d0>
+name = 'nonexistent', args = ['--port', '5']
+
+    @pytest.mark.parametrize("name", ["nonexistent", "", "PORT", "--port"], ids=["missing", "empty", "wrong-case", "flag-spelling"])
+    @pytest.mark.parametrize("args", [["--port", "5"], []], ids=["given", "default"])
+    def test_unknown_name_is_not_explicit(runner, name, args):
+        res = {}
+    
+        @click.command()
+        @click.option("--port", default=1, type=int)
+        def cmd(port):
+            ctx = click.get_current_context()
+            res["explicit"] = ctx.is_parameter_explicit(name)
+    
+        result = runner.invoke(cmd, args)
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result AttributeError("'Context' object has no attribute 'is_parameter_explicit'")>.exit_code
+
+tests/test_feature_parameter_explicit_check.py:153: AssertionError
+________________ test_unknown_name_is_not_explicit[given-empty] ________________
+
+runner = <click.testing.CliRunner object at 0x7de32114a150>, name = ''
+args = ['--port', '5']
+
+    @pytest.mark.parametrize("name", ["nonexistent", "", "PORT", "--port"], ids=["missing", "empty", "wrong-case", "flag-spelling"])
+    @pytest.mark.parametrize("args", [["--port", "5"], []], ids=["given", "default"])
+    def test_unknown_name_is_not_explicit(runner, name, args):
+        res = {}
+    
+        @click.command()
+        @click.option("--port", default=1, type=int)
+        def cmd(port):
+            ctx = click.get_current_context()
+            res["explicit"] = ctx.is_parameter_explicit(name)
+    
+        result = runner.invoke(cmd, args)
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result AttributeError("'Context' object has no attribute 'is_parameter_explicit'")>.exit_code
+
+tests/test_feature_parameter_explicit_check.py:153: AssertionError
+_____________ test_unknown_name_is_not_explicit[given-wrong-case] ______________
+
+runner = <click.testing.CliRunner object at 0x7de320c98830>, name = 'PORT'
+args = ['--port', '5']
+
+    @pytest.mark.parametrize("name", ["nonexistent", "", "PORT", "--port"], ids=["missing", "empty", "wrong-case", "flag-spelling"])
+    @pytest.mark.parametrize("args", [["--port", "5"], []], ids=["given", "default"])
+    def test_unknown_name_is_not_explicit(runner, name, args):
+        res = {}
+    
+        @click.command()
+        @click.option("--port", default=1, type=int)
+        def cmd(port):
+            ctx = click.get_current_context()
+            res["explicit"] = ctx.is_parameter_explicit(name)
+    
+        result = runner.invoke(cmd, args)
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result AttributeError("'Context' object has no attribute 'is_parameter_explicit'")>.exit_code
+
+tests/test_feature_parameter_explicit_check.py:153: AssertionError
+____________ test_unknown_name_is_not_explicit[given-flag-spelling] ____________
+
+runner = <click.testing.CliRunner object at 0x7de320c9ab70>, name = '--port'
+args = ['--port', '5']
+
+    @pytest.mark.parametrize("name", ["nonexistent", "", "PORT", "--port"], ids=["missing", "empty", "wrong-case", "flag-spelling"])
+    @pytest.mark.parametrize("args", [["--port", "5"], []], ids=["given", "default"])
+    def test_unknown_name_is_not_explicit(runner, name, args):
+        res = {}
+    
+        @click.command()
+        @click.option("--port", default=1, type=int)
+        def cmd(port):
+            ctx = click.get_current_context()
+            res["explicit"] = ctx.is_parameter_explicit(name)
+    
+        result = runner.invoke(cmd, args)
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result AttributeError("'Context' object has no attribute 'is_parameter_explicit'")>.exit_code
+
+tests/test_feature_parameter_explicit_check.py:153: AssertionError
+______________ test_unknown_name_is_not_explicit[default-missing] ______________
+
+runner = <click.testing.CliRunner object at 0x7de320c992e0>
+name = 'nonexistent', args = []
+
+    @pytest.mark.parametrize("name", ["nonexistent", "", "PORT", "--port"], ids=["missing", "empty", "wrong-case", "flag-spelling"])
+    @pytest.mark.parametrize("args", [["--port", "5"], []], ids=["given", "default"])
+    def test_unknown_name_is_not_explicit(runner, name, args):
+        res = {}
+    
+        @click.command()
+        @click.option("--port", default=1, type=int)
+        def cmd(port):
+            ctx = click.get_current_context()
+            res["explicit"] = ctx.is_parameter_explicit(name)
+    
+        result = runner.invoke(cmd, args)
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result AttributeError("'Context' object has no attribute 'is_parameter_explicit'")>.exit_code
+
+tests/test_feature_parameter_explicit_check.py:153: AssertionError
+_______________ test_unknown_name_is_not_explicit[default-empty] _______________
+
+runner = <click.testing.CliRunner object at 0x7de320c992b0>, name = ''
+args = []
+
+    @pytest.mark.parametrize("name", ["nonexistent", "", "PORT", "--port"], ids=["missing", "empty", "wrong-case", "flag-spelling"])
+    @pytest.mark.parametrize("args", [["--port", "5"], []], ids=["given", "default"])
+    def test_unknown_name_is_not_explicit(runner, name, args):
+        res = {}
+    
+        @click.command()
+        @click.option("--port", default=1, type=int)
+        def cmd(port):
+            ctx = click.get_current_context()
+            res["explicit"] = ctx.is_parameter_explicit(name)
+    
+        result = runner.invoke(cmd, args)
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result AttributeError("'Context' object has no attribute 'is_parameter_explicit'")>.exit_code
+
+tests/test_feature_parameter_explicit_check.py:153: AssertionError
+____________ test_unknown_name_is_not_explicit[default-wrong-case] _____________
+
+runner = <click.testing.CliRunner object at 0x7de32114bdd0>, name = 'PORT'
+args = []
+
+    @pytest.mark.parametrize("name", ["nonexistent", "", "PORT", "--port"], ids=["missing", "empty", "wrong-case", "flag-spelling"])
+    @pytest.mark.parametrize("args", [["--port", "5"], []], ids=["given", "default"])
+    def test_unknown_name_is_not_explicit(runner, name, args):
+        res = {}
+    
+        @click.command()
+        @click.option("--port", default=1, type=int)
+        def cmd(port):
+            ctx = click.get_current_context()
+            res["explicit"] = ctx.is_parameter_explicit(name)
+    
+        result = runner.invoke(cmd, args)
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result AttributeError("'Context' object has no attribute 'is_parameter_explicit'")>.exit_code
+
+tests/test_feature_parameter_explicit_check.py:153: AssertionError
+___________ test_unknown_name_is_not_explicit[default-flag-spelling] ___________
+
+runner = <click.testing.CliRunner object at 0x7de32114a030>, name = '--port'
+args = []
+
+    @pytest.mark.parametrize("name", ["nonexistent", "", "PORT", "--port"], ids=["missing", "empty", "wrong-case", "flag-spelling"])
+    @pytest.mark.parametrize("args", [["--port", "5"], []], ids=["given", "default"])
+    def test_unknown_name_is_not_explicit(runner, name, args):
+        res = {}
+    
+        @click.command()
+        @click.option("--port", default=1, type=int)
+        def cmd(port):
+            ctx = click.get_current_context()
+            res["explicit"] = ctx.is_parameter_explicit(name)
+    
+        result = runner.invoke(cmd, args)
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result AttributeError("'Context' object has no attribute 'is_parameter_explicit'")>.exit_code
+
+tests/test_feature_parameter_explicit_check.py:153: AssertionError
+____________________________ test_mixed_parameters _____________________________
+
+runner = <click.testing.CliRunner object at 0x7de32114b080>
+
+    def test_mixed_parameters(runner):
+        res = {}
+    
+        @click.command()
+        @click.option("--a", default=1, type=int)
+        @click.option("--b", default=2, type=int)
+        @click.pass_context
+        def cmd(ctx, a, b):
+            res["a"] = ctx.is_parameter_explicit("a")
+            res["b"] = ctx.is_parameter_explicit("b")
+            res["c"] = ctx.is_parameter_explicit("c")
+    
+        result = runner.invoke(cmd, ["--b", "10"])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result AttributeError("'Context' object has no attribute 'is_parameter_explicit'")>.exit_code
+
+tests/test_feature_parameter_explicit_check.py:170: AssertionError
+_______________ test_environment_variable_unset_is_not_explicit ________________
+
+runner = <click.testing.CliRunner object at 0x7de321145fd0>
+
+    def test_environment_variable_unset_is_not_explicit(runner):
+        res = {}
+    
+        @click.command()
+        @click.option("--port", default=1, type=int, envvar="FEATURE_TEST_PORT_UNSET")
+        def cmd(port):
+            ctx = click.get_current_context()
+            res["explicit"] = ctx.is_parameter_explicit("port")
+    
+        result = runner.invoke(cmd, [])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result AttributeError("'Context' object has no attribute 'is_parameter_explicit'")>.exit_code
+
+tests/test_feature_parameter_explicit_check.py:184: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_feature_parameter_explicit_check.py::test_explicit_option_given_on_command_line[five]
+FAILED tests/test_feature_parameter_explicit_check.py::test_explicit_option_given_on_command_line[zero]
+FAILED tests/test_feature_parameter_explicit_check.py::test_explicit_option_given_on_command_line[same-as-default]
+FAILED tests/test_feature_parameter_explicit_check.py::test_explicit_option_given_on_command_line[large]
+FAILED tests/test_feature_parameter_explicit_check.py::test_explicit_with_pass_context
+FAILED tests/test_feature_parameter_explicit_check.py::test_explicit_short_option_and_argument
+FAILED tests/test_feature_parameter_explicit_check.py::test_explicit_flag_given
+FAILED tests/test_feature_parameter_explicit_check.py::test_default_is_not_explicit[int]
+FAILED tests/test_feature_parameter_explicit_check.py::test_default_is_not_explicit[str]
+FAILED tests/test_feature_parameter_explicit_check.py::test_default_is_not_explicit[float]
+FAILED tests/test_feature_parameter_explicit_check.py::test_default_is_not_explicit_with_pass_context
+FAILED tests/test_feature_parameter_explicit_check.py::test_no_default_option_not_supplied_is_not_explicit
+FAILED tests/test_feature_parameter_explicit_check.py::test_default_map_is_not_explicit[nine]
+FAILED tests/test_feature_parameter_explicit_check.py::test_default_map_is_not_explicit[hundred]
+FAILED tests/test_feature_parameter_explicit_check.py::test_default_map_is_not_explicit[zero]
+FAILED tests/test_feature_parameter_explicit_check.py::test_command_line_overrides_default_map_is_explicit
+FAILED tests/test_feature_parameter_explicit_check.py::test_unknown_name_is_not_explicit[given-missing]
+FAILED tests/test_feature_parameter_explicit_check.py::test_unknown_name_is_not_explicit[given-empty]
+FAILED tests/test_feature_parameter_explicit_check.py::test_unknown_name_is_not_explicit[given-wrong-case]
+FAILED tests/test_feature_parameter_explicit_check.py::test_unknown_name_is_not_explicit[given-flag-spelling]
+FAILED tests/test_feature_parameter_explicit_check.py::test_unknown_name_is_not_explicit[default-missing]
+FAILED tests/test_feature_parameter_explicit_check.py::test_unknown_name_is_not_explicit[default-empty]
+FAILED tests/test_feature_parameter_explicit_check.py::test_unknown_name_is_not_explicit[default-wrong-case]
+FAILED tests/test_feature_parameter_explicit_check.py::test_unknown_name_is_not_explicit[default-flag-spelling]
+FAILED tests/test_feature_parameter_explicit_check.py::test_mixed_parameters
+FAILED tests/test_feature_parameter_explicit_check.py::test_environment_variable_unset_is_not_explicit
+26 failed, 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 4.56s

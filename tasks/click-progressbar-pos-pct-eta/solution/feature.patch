@@ -1,0 +1,36 @@
+diff --git a/src/click/_termui_impl.py b/src/click/_termui_impl.py
+index 99ba7f9..ae4f649 100644
+--- a/src/click/_termui_impl.py
++++ b/src/click/_termui_impl.py
+@@ -244,6 +244,14 @@ class ProgressBar(t.Generic[V]):
+                 "label": self.label,
+                 "bar": self.format_bar(),
+                 "info": self.info_sep.join(info_bits),
++                # Individual pieces of ``info`` for custom templates.
++                "pos": self.format_pos(),
++                "pct": self.format_pct().strip() if self.length is not None else "",
++                "eta": (
++                    self.format_eta()
++                    if self.eta_known and not self.finished
++                    else ""
++                ),
+             }
+         ).rstrip()
+ 
+diff --git a/src/click/termui.py b/src/click/termui.py
+index 8fe0085..80ec6f7 100644
+--- a/src/click/termui.py
++++ b/src/click/termui.py
+@@ -542,7 +542,11 @@ def progressbar(
+     :param bar_template: the format string to use as template for the bar.
+                          The parameters in it are ``label`` for the label,
+                          ``bar`` for the progress bar and ``info`` for the
+-                         info section.
++                         info section. The pieces of the info section are
++                         also available separately as ``pos`` (position,
++                         e.g. ``3/10``), ``pct`` (percentage, empty if the
++                         length is unknown) and ``eta`` (empty if not known
++                         or finished).
+     :param info_sep: the separator between multiple info items (eta etc.)
+     :param width: the width of the progress bar in characters, 0 means full
+                   terminal width

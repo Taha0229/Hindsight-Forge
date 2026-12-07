@@ -1,0 +1,33 @@
+{
+ "p2p_total": 2434,
+ "p2p_broken": [],
+ "f2p_total": 26,
+ "f2p_passed": [
+  "tests/test_feature_long_option_abbrev.py::test_abbrev_unambiguous_prefix_accepted[verb]",
+  "tests/test_feature_long_option_abbrev.py::test_abbrev_unambiguous_prefix_accepted[verbo]",
+  "tests/test_feature_long_option_abbrev.py::test_abbrev_unambiguous_prefix_accepted[v]",
+  "tests/test_feature_long_option_abbrev.py::test_abbrev_unambiguous_prefix_accepted[full]",
+  "tests/test_feature_long_option_abbrev.py::test_abbrev_prefix_with_value",
+  "tests/test_feature_long_option_abbrev.py::test_abbrev_explicit_false_rejects_prefix[--verb]",
+  "tests/test_feature_long_option_abbrev.py::test_abbrev_explicit_false_rejects_prefix[--verbo]",
+  "tests/test_feature_long_option_abbrev.py::test_abbrev_explicit_false_rejects_prefix[--v]",
+  "tests/test_feature_long_option_abbrev.py::test_abbrev_opt_in_differs_from_default[--verb]",
+  "tests/test_feature_long_option_abbrev.py::test_abbrev_opt_in_differs_from_default[--verbo]",
+  "tests/test_feature_long_option_abbrev.py::test_abbrev_opt_in_differs_from_default[--v]",
+  "tests/test_feature_long_option_abbrev.py::test_abbrev_ambiguous_prefix_rejected[--ver]",
+  "tests/test_feature_long_option_abbrev.py::test_abbrev_ambiguous_prefix_rejected[--ve]",
+  "tests/test_feature_long_option_abbrev.py::test_abbrev_ambiguous_prefix_rejected[--v]",
+  "tests/test_feature_long_option_abbrev.py::test_abbrev_ambiguous_three_candidates",
+  "tests/test_feature_long_option_abbrev.py::test_abbrev_aliases_of_same_option_not_ambiguous[--verb]",
+  "tests/test_feature_long_option_abbrev.py::test_abbrev_aliases_of_same_option_not_ambiguous[--verbo]",
+  "tests/test_feature_long_option_abbrev.py::test_abbrev_aliases_of_same_option_not_ambiguous[--verbos]",
+  "tests/test_feature_long_option_abbrev.py::test_abbrev_exact_match_wins[exact_x]",
+  "tests/test_feature_long_option_abbrev.py::test_abbrev_exact_match_wins[exact_hello]",
+  "tests/test_feature_long_option_abbrev.py::test_abbrev_exact_match_wins[full_output]",
+  "tests/test_feature_long_option_abbrev.py::test_abbrev_exact_match_wins[prefix_output]",
+  "tests/test_feature_long_option_abbrev.py::test_context_allow_abbrev_root_default",
+  "tests/test_feature_long_option_abbrev.py::test_context_allow_abbrev_explicit",
+  "tests/test_feature_long_option_abbrev.py::test_context_allow_abbrev_inherited_from_parent",
+  "tests/test_feature_long_option_abbrev.py::test_context_allow_abbrev_child_override"
+ ]
+}

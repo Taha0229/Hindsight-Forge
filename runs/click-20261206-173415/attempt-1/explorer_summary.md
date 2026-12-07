@@ -1,0 +1,4 @@
+FEATURE: `Result.assert_exit_code()` in click's testing module raises a detailed `AssertionError` when an invocation's exit code isn't the expected one.
+INTERFACE: `result.assert_exit_code(expected=0)`. `expected` is an int or a collection of ints. The method returns the `Result` so calls can be chained.
+FILES: src/click/testing.py
+SUMMARY: If the exit code is in `expected`, the method returns `self`. Otherwise it raises `AssertionError` with a message giving the expected and actual codes, any non-`SystemExit` exception as its repr, and the captured output (or `<empty>`). A non-`SystemExit` exception is also set as `__cause__`, so it shows in the traceback. An empty collection raises `ValueError`. Existing behaviour is unchanged. I tested it with a throwaway scratch test and the full suite passes. The scratch test is not part of the change.

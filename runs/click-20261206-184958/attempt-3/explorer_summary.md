@@ -1,0 +1,4 @@
+FEATURE: `Context.is_parameter_explicit(name)` tells you whether the user explicitly supplied a parameter's value.
+INTERFACE: `ctx.is_parameter_explicit("port")` returns a `bool`.
+FILES: src/click/core.py
+SUMMARY: The method returns `True` when the parameter's source is the command line, an environment variable, or a prompt. It returns `False` for values from `default_map` or the parameter's own default. It also returns `False` for unknown names and for parameters not processed yet, and it never raises. It reads `_parameter_source` directly and compares against `ParameterSource.DEFAULT_MAP`, so the existing `get_parameter_source` is unchanged. A scratch test passed, covering command line, environment, `default_map`, default and unknown name. The full suite also passes.

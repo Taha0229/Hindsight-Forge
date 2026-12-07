@@ -1,0 +1,33 @@
+{
+ "p2p_total": 2434,
+ "p2p_broken": [],
+ "f2p_total": 26,
+ "f2p_passed": [
+  "tests/test_feature_parameter_explicit_check.py::test_explicit_option_given_on_command_line[five]",
+  "tests/test_feature_parameter_explicit_check.py::test_explicit_option_given_on_command_line[zero]",
+  "tests/test_feature_parameter_explicit_check.py::test_explicit_option_given_on_command_line[same-as-default]",
+  "tests/test_feature_parameter_explicit_check.py::test_explicit_option_given_on_command_line[large]",
+  "tests/test_feature_parameter_explicit_check.py::test_explicit_with_pass_context",
+  "tests/test_feature_parameter_explicit_check.py::test_explicit_short_option_and_argument",
+  "tests/test_feature_parameter_explicit_check.py::test_explicit_flag_given",
+  "tests/test_feature_parameter_explicit_check.py::test_default_is_not_explicit[int]",
+  "tests/test_feature_parameter_explicit_check.py::test_default_is_not_explicit[str]",
+  "tests/test_feature_parameter_explicit_check.py::test_default_is_not_explicit[float]",
+  "tests/test_feature_parameter_explicit_check.py::test_default_is_not_explicit_with_pass_context",
+  "tests/test_feature_parameter_explicit_check.py::test_no_default_option_not_supplied_is_not_explicit",
+  "tests/test_feature_parameter_explicit_check.py::test_default_map_is_not_explicit[nine]",
+  "tests/test_feature_parameter_explicit_check.py::test_default_map_is_not_explicit[hundred]",
+  "tests/test_feature_parameter_explicit_check.py::test_default_map_is_not_explicit[zero]",
+  "tests/test_feature_parameter_explicit_check.py::test_command_line_overrides_default_map_is_explicit",
+  "tests/test_feature_parameter_explicit_check.py::test_unknown_name_is_not_explicit[given-missing]",
+  "tests/test_feature_parameter_explicit_check.py::test_unknown_name_is_not_explicit[given-empty]",
+  "tests/test_feature_parameter_explicit_check.py::test_unknown_name_is_not_explicit[given-wrong-case]",
+  "tests/test_feature_parameter_explicit_check.py::test_unknown_name_is_not_explicit[given-flag-spelling]",
+  "tests/test_feature_parameter_explicit_check.py::test_unknown_name_is_not_explicit[default-missing]",
+  "tests/test_feature_parameter_explicit_check.py::test_unknown_name_is_not_explicit[default-empty]",
+  "tests/test_feature_parameter_explicit_check.py::test_unknown_name_is_not_explicit[default-wrong-case]",
+  "tests/test_feature_parameter_explicit_check.py::test_unknown_name_is_not_explicit[default-flag-spelling]",
+  "tests/test_feature_parameter_explicit_check.py::test_mixed_parameters",
+  "tests/test_feature_parameter_explicit_check.py::test_environment_variable_unset_is_not_explicit"
+ ]
+}

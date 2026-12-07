@@ -1,0 +1,1417 @@
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+................................x....................................... [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+FFFFFFFFFFFFFFFFFFFFF................................................... [ 29%]
+........................................................................ [ 31%]
+........................................................................ [ 34%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 60%]
+.........................................................sssssssssssssss [ 63%]
+ssssss..................ss.............................................. [ 66%]
+........................................................................ [ 69%]
+........................................................................ [ 72%]
+............................s........................................... [ 75%]
+........................................................................ [ 78%]
+........................................................................ [ 81%]
+........................................................................ [ 84%]
+........................................................................ [ 87%]
+........................................................................ [ 90%]
+........................................................................ [ 92%]
+........................................................................ [ 95%]
+........................................................................ [ 98%]
+................................                                         [100%]
+=================================== FAILURES ===================================
+___________________ test_password_min_length_reprompts[len8] ___________________
+
+runner = <click.testing.CliRunner object at 0x720a9f822ed0>, min_length = 8
+text = 'short\nlongenough\n', short = 'short', good = 'longenough'
+
+    @pytest.mark.parametrize(
+        ("min_length", "text", "short", "good"),
+        [
+            (8, "short\nlongenough\n", "short", "longenough"),
+            (5, "abc\nabcdef\n", "abc", "abcdef"),
+            (3, "a\nxyz\n", "a", "xyz"),
+            (10, "123456789\n1234567890123\n", "123456789", "1234567890123"),
+        ],
+        ids=["len8", "len5", "len3", "len10"],
+    )
+    def test_password_min_length_reprompts(runner, min_length, text, short, good):
+        @click.command()
+>       @click.password_option(min_length=min_length, confirmation_prompt=False)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_password_min_length.py:17: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:374: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x720a9f821670>
+param_decls = ('--password',), show_default = None, prompt = True
+confirmation_prompt = False, prompt_required = True, hide_input = True
+is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
+allow_from_autoenv = True, type = None, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'min_length': 8}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'min_length'
+
+src/click/core.py:3004: TypeError
+___________________ test_password_min_length_reprompts[len5] ___________________
+
+runner = <click.testing.CliRunner object at 0x720a9950e600>, min_length = 5
+text = 'abc\nabcdef\n', short = 'abc', good = 'abcdef'
+
+    @pytest.mark.parametrize(
+        ("min_length", "text", "short", "good"),
+        [
+            (8, "short\nlongenough\n", "short", "longenough"),
+            (5, "abc\nabcdef\n", "abc", "abcdef"),
+            (3, "a\nxyz\n", "a", "xyz"),
+            (10, "123456789\n1234567890123\n", "123456789", "1234567890123"),
+        ],
+        ids=["len8", "len5", "len3", "len10"],
+    )
+    def test_password_min_length_reprompts(runner, min_length, text, short, good):
+        @click.command()
+>       @click.password_option(min_length=min_length, confirmation_prompt=False)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_password_min_length.py:17: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:374: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x720a9950fa70>
+param_decls = ('--password',), show_default = None, prompt = True
+confirmation_prompt = False, prompt_required = True, hide_input = True
+is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
+allow_from_autoenv = True, type = None, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'min_length': 5}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'min_length'
+
+src/click/core.py:3004: TypeError
+___________________ test_password_min_length_reprompts[len3] ___________________
+
+runner = <click.testing.CliRunner object at 0x720a9950f6e0>, min_length = 3
+text = 'a\nxyz\n', short = 'a', good = 'xyz'
+
+    @pytest.mark.parametrize(
+        ("min_length", "text", "short", "good"),
+        [
+            (8, "short\nlongenough\n", "short", "longenough"),
+            (5, "abc\nabcdef\n", "abc", "abcdef"),
+            (3, "a\nxyz\n", "a", "xyz"),
+            (10, "123456789\n1234567890123\n", "123456789", "1234567890123"),
+        ],
+        ids=["len8", "len5", "len3", "len10"],
+    )
+    def test_password_min_length_reprompts(runner, min_length, text, short, good):
+        @click.command()
+>       @click.password_option(min_length=min_length, confirmation_prompt=False)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_password_min_length.py:17: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:374: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x720a9950f530>
+param_decls = ('--password',), show_default = None, prompt = True
+confirmation_prompt = False, prompt_required = True, hide_input = True
+is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
+allow_from_autoenv = True, type = None, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'min_length': 3}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'min_length'
+
+src/click/core.py:3004: TypeError
+__________________ test_password_min_length_reprompts[len10] ___________________
+
+runner = <click.testing.CliRunner object at 0x720a99512c90>, min_length = 10
+text = '123456789\n1234567890123\n', short = '123456789', good = '1234567890123'
+
+    @pytest.mark.parametrize(
+        ("min_length", "text", "short", "good"),
+        [
+            (8, "short\nlongenough\n", "short", "longenough"),
+            (5, "abc\nabcdef\n", "abc", "abcdef"),
+            (3, "a\nxyz\n", "a", "xyz"),
+            (10, "123456789\n1234567890123\n", "123456789", "1234567890123"),
+        ],
+        ids=["len8", "len5", "len3", "len10"],
+    )
+    def test_password_min_length_reprompts(runner, min_length, text, short, good):
+        @click.command()
+>       @click.password_option(min_length=min_length, confirmation_prompt=False)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_password_min_length.py:17: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:374: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x720a99512b70>
+param_decls = ('--password',), show_default = None, prompt = True
+confirmation_prompt = False, prompt_required = True, hide_input = True
+is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
+allow_from_autoenv = True, type = None, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'min_length': 10}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'min_length'
+
+src/click/core.py:3004: TypeError
+_____________ test_password_min_length_all_short_aborts[two-short] _____________
+
+runner = <click.testing.CliRunner object at 0x720a99510ad0>, min_length = 8
+text = 'abc\nxy\n'
+
+    @pytest.mark.parametrize(
+        ("min_length", "text"),
+        [
+            (8, "abc\nxy\n"),
+            (4, "a\nab\nabc\n"),
+            (6, "12345\n"),
+        ],
+        ids=["two-short", "three-short", "one-short"],
+    )
+    def test_password_min_length_all_short_aborts(runner, min_length, text):
+        @click.command()
+>       @click.password_option(min_length=min_length, confirmation_prompt=False)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_password_min_length.py:39: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:374: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x720a99510980>
+param_decls = ('--password',), show_default = None, prompt = True
+confirmation_prompt = False, prompt_required = True, hide_input = True
+is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
+allow_from_autoenv = True, type = None, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'min_length': 8}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'min_length'
+
+src/click/core.py:3004: TypeError
+____________ test_password_min_length_all_short_aborts[three-short] ____________
+
+runner = <click.testing.CliRunner object at 0x720a9950f380>, min_length = 4
+text = 'a\nab\nabc\n'
+
+    @pytest.mark.parametrize(
+        ("min_length", "text"),
+        [
+            (8, "abc\nxy\n"),
+            (4, "a\nab\nabc\n"),
+            (6, "12345\n"),
+        ],
+        ids=["two-short", "three-short", "one-short"],
+    )
+    def test_password_min_length_all_short_aborts(runner, min_length, text):
+        @click.command()
+>       @click.password_option(min_length=min_length, confirmation_prompt=False)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_password_min_length.py:39: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:374: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x720a9950f6b0>
+param_decls = ('--password',), show_default = None, prompt = True
+confirmation_prompt = False, prompt_required = True, hide_input = True
+is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
+allow_from_autoenv = True, type = None, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'min_length': 4}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'min_length'
+
+src/click/core.py:3004: TypeError
+_____________ test_password_min_length_all_short_aborts[one-short] _____________
+
+runner = <click.testing.CliRunner object at 0x720a99512ed0>, min_length = 6
+text = '12345\n'
+
+    @pytest.mark.parametrize(
+        ("min_length", "text"),
+        [
+            (8, "abc\nxy\n"),
+            (4, "a\nab\nabc\n"),
+            (6, "12345\n"),
+        ],
+        ids=["two-short", "three-short", "one-short"],
+    )
+    def test_password_min_length_all_short_aborts(runner, min_length, text):
+        @click.command()
+>       @click.password_option(min_length=min_length, confirmation_prompt=False)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_password_min_length.py:39: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:374: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x720a99510350>
+param_decls = ('--password',), show_default = None, prompt = True
+confirmation_prompt = False, prompt_required = True, hide_input = True
+is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
+allow_from_autoenv = True, type = None, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'min_length': 6}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'min_length'
+
+src/click/core.py:3004: TypeError
+_________________ test_password_min_length_with_callback[len8] _________________
+
+runner = <click.testing.CliRunner object at 0x720a99511fd0>, min_length = 8
+text = 'short\nlongenough\n', expected = 'LONGENOUGH'
+
+    @pytest.mark.parametrize(
+        ("min_length", "text", "expected"),
+        [
+            (8, "short\nlongenough\n", "LONGENOUGH"),
+            (4, "ab\nabcd\n", "ABCD"),
+            (6, "a\nabc\nabcdefg\n", "ABCDEFG"),
+        ],
+        ids=["len8", "len4", "len6"],
+    )
+    def test_password_min_length_with_callback(runner, min_length, text, expected):
+        seen = []
+    
+        def cb(ctx, param, value):
+            seen.append(value)
+            return value.upper()
+    
+        @click.command()
+>       @click.password_option(
+            min_length=min_length, confirmation_prompt=False, callback=cb
+        )
+
+tests/test_feature_password_min_length.py:65: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:374: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x720a99512150>
+param_decls = ('--password',), show_default = None, prompt = True
+confirmation_prompt = False, prompt_required = True, hide_input = True
+is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
+allow_from_autoenv = True, type = None, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'callback': <function test_password_min_length_with_callback.<locals>.cb at 0x720a991a1da0>, 'min_length': 8}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'min_length'
+
+src/click/core.py:3004: TypeError
+_________________ test_password_min_length_with_callback[len4] _________________
+
+runner = <click.testing.CliRunner object at 0x720a995106b0>, min_length = 4
+text = 'ab\nabcd\n', expected = 'ABCD'
+
+    @pytest.mark.parametrize(
+        ("min_length", "text", "expected"),
+        [
+            (8, "short\nlongenough\n", "LONGENOUGH"),
+            (4, "ab\nabcd\n", "ABCD"),
+            (6, "a\nabc\nabcdefg\n", "ABCDEFG"),
+        ],
+        ids=["len8", "len4", "len6"],
+    )
+    def test_password_min_length_with_callback(runner, min_length, text, expected):
+        seen = []
+    
+        def cb(ctx, param, value):
+            seen.append(value)
+            return value.upper()
+    
+        @click.command()
+>       @click.password_option(
+            min_length=min_length, confirmation_prompt=False, callback=cb
+        )
+
+tests/test_feature_password_min_length.py:65: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:374: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x720a99513500>
+param_decls = ('--password',), show_default = None, prompt = True
+confirmation_prompt = False, prompt_required = True, hide_input = True
+is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
+allow_from_autoenv = True, type = None, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'callback': <function test_password_min_length_with_callback.<locals>.cb at 0x720a991a2980>, 'min_length': 4}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'min_length'
+
+src/click/core.py:3004: TypeError
+_________________ test_password_min_length_with_callback[len6] _________________
+
+runner = <click.testing.CliRunner object at 0x720a9950f6e0>, min_length = 6
+text = 'a\nabc\nabcdefg\n', expected = 'ABCDEFG'
+
+    @pytest.mark.parametrize(
+        ("min_length", "text", "expected"),
+        [
+            (8, "short\nlongenough\n", "LONGENOUGH"),
+            (4, "ab\nabcd\n", "ABCD"),
+            (6, "a\nabc\nabcdefg\n", "ABCDEFG"),
+        ],
+        ids=["len8", "len4", "len6"],
+    )
+    def test_password_min_length_with_callback(runner, min_length, text, expected):
+        seen = []
+    
+        def cb(ctx, param, value):
+            seen.append(value)
+            return value.upper()
+    
+        @click.command()
+>       @click.password_option(
+            min_length=min_length, confirmation_prompt=False, callback=cb
+        )
+
+tests/test_feature_password_min_length.py:65: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:374: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x720a9950f740>
+param_decls = ('--password',), show_default = None, prompt = True
+confirmation_prompt = False, prompt_required = True, hide_input = True
+is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
+allow_from_autoenv = True, type = None, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'callback': <function test_password_min_length_with_callback.<locals>.cb at 0x720a991a1da0>, 'min_length': 6}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'min_length'
+
+src/click/core.py:3004: TypeError
+________________ test_password_min_length_invalid_raises[zero] _________________
+
+value = 0
+
+    @pytest.mark.parametrize(
+        "value",
+        [0, -1, -10, True, False, "8", "abc"],
+        ids=["zero", "neg1", "neg10", "true", "false", "str8", "strabc"],
+    )
+    def test_password_min_length_invalid_raises(value):
+        with pytest.raises(ValueError):
+    
+            @click.command()
+>           @click.password_option(min_length=value)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_password_min_length.py:87: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:374: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x720a99512de0>
+param_decls = ('--password',), show_default = None, prompt = True
+confirmation_prompt = True, prompt_required = True, hide_input = True
+is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
+allow_from_autoenv = True, type = None, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'min_length': 0}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'min_length'
+
+src/click/core.py:3004: TypeError
+________________ test_password_min_length_invalid_raises[neg1] _________________
+
+value = -1
+
+    @pytest.mark.parametrize(
+        "value",
+        [0, -1, -10, True, False, "8", "abc"],
+        ids=["zero", "neg1", "neg10", "true", "false", "str8", "strabc"],
+    )
+    def test_password_min_length_invalid_raises(value):
+        with pytest.raises(ValueError):
+    
+            @click.command()
+>           @click.password_option(min_length=value)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_password_min_length.py:87: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:374: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x720a99512330>
+param_decls = ('--password',), show_default = None, prompt = True
+confirmation_prompt = True, prompt_required = True, hide_input = True
+is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
+allow_from_autoenv = True, type = None, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'min_length': -1}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'min_length'
+
+src/click/core.py:3004: TypeError
+________________ test_password_min_length_invalid_raises[neg10] ________________
+
+value = -10
+
+    @pytest.mark.parametrize(
+        "value",
+        [0, -1, -10, True, False, "8", "abc"],
+        ids=["zero", "neg1", "neg10", "true", "false", "str8", "strabc"],
+    )
+    def test_password_min_length_invalid_raises(value):
+        with pytest.raises(ValueError):
+    
+            @click.command()
+>           @click.password_option(min_length=value)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_password_min_length.py:87: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:374: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x720a99213cb0>
+param_decls = ('--password',), show_default = None, prompt = True
+confirmation_prompt = True, prompt_required = True, hide_input = True
+is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
+allow_from_autoenv = True, type = None, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'min_length': -10}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'min_length'
+
+src/click/core.py:3004: TypeError
+________________ test_password_min_length_invalid_raises[true] _________________
+
+value = True
+
+    @pytest.mark.parametrize(
+        "value",
+        [0, -1, -10, True, False, "8", "abc"],
+        ids=["zero", "neg1", "neg10", "true", "false", "str8", "strabc"],
+    )
+    def test_password_min_length_invalid_raises(value):
+        with pytest.raises(ValueError):
+    
+            @click.command()
+>           @click.password_option(min_length=value)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_password_min_length.py:87: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:374: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x720a99511d00>
+param_decls = ('--password',), show_default = None, prompt = True
+confirmation_prompt = True, prompt_required = True, hide_input = True
+is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
+allow_from_autoenv = True, type = None, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'min_length': True}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'min_length'
+
+src/click/core.py:3004: TypeError
+________________ test_password_min_length_invalid_raises[false] ________________
+
+value = False
+
+    @pytest.mark.parametrize(
+        "value",
+        [0, -1, -10, True, False, "8", "abc"],
+        ids=["zero", "neg1", "neg10", "true", "false", "str8", "strabc"],
+    )
+    def test_password_min_length_invalid_raises(value):
+        with pytest.raises(ValueError):
+    
+            @click.command()
+>           @click.password_option(min_length=value)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_password_min_length.py:87: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:374: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x720a9950fbc0>
+param_decls = ('--password',), show_default = None, prompt = True
+confirmation_prompt = True, prompt_required = True, hide_input = True
+is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
+allow_from_autoenv = True, type = None, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'min_length': False}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'min_length'
+
+src/click/core.py:3004: TypeError
+________________ test_password_min_length_invalid_raises[str8] _________________
+
+value = '8'
+
+    @pytest.mark.parametrize(
+        "value",
+        [0, -1, -10, True, False, "8", "abc"],
+        ids=["zero", "neg1", "neg10", "true", "false", "str8", "strabc"],
+    )
+    def test_password_min_length_invalid_raises(value):
+        with pytest.raises(ValueError):
+    
+            @click.command()
+>           @click.password_option(min_length=value)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_password_min_length.py:87: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:374: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x720a99210bf0>
+param_decls = ('--password',), show_default = None, prompt = True
+confirmation_prompt = True, prompt_required = True, hide_input = True
+is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
+allow_from_autoenv = True, type = None, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'min_length': '8'}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'min_length'
+
+src/click/core.py:3004: TypeError
+_______________ test_password_min_length_invalid_raises[strabc] ________________
+
+value = 'abc'
+
+    @pytest.mark.parametrize(
+        "value",
+        [0, -1, -10, True, False, "8", "abc"],
+        ids=["zero", "neg1", "neg10", "true", "false", "str8", "strabc"],
+    )
+    def test_password_min_length_invalid_raises(value):
+        with pytest.raises(ValueError):
+    
+            @click.command()
+>           @click.password_option(min_length=value)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_password_min_length.py:87: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:374: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x720a99211ac0>
+param_decls = ('--password',), show_default = None, prompt = True
+confirmation_prompt = True, prompt_required = True, hide_input = True
+is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
+allow_from_autoenv = True, type = None, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'min_length': 'abc'}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'min_length'
+
+src/click/core.py:3004: TypeError
+_________________ test_password_min_length_none_skips_check[1] _________________
+
+runner = <click.testing.CliRunner object at 0x720a99a436e0>, min_length = 1
+
+    @pytest.mark.parametrize("min_length", [1, 3, 8, 20], ids=["1", "3", "8", "20"])
+    def test_password_min_length_none_skips_check(runner, min_length):
+        @click.command()
+>       @click.password_option(
+            min_length=min_length, prompt=False, confirmation_prompt=False
+        )
+
+tests/test_feature_password_min_length.py:95: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:374: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x720a99a435c0>
+param_decls = ('--password',), show_default = None, prompt = False
+confirmation_prompt = False, prompt_required = True, hide_input = True
+is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
+allow_from_autoenv = True, type = None, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'min_length': 1}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'min_length'
+
+src/click/core.py:3004: TypeError
+_________________ test_password_min_length_none_skips_check[3] _________________
+
+runner = <click.testing.CliRunner object at 0x720a99a42540>, min_length = 3
+
+    @pytest.mark.parametrize("min_length", [1, 3, 8, 20], ids=["1", "3", "8", "20"])
+    def test_password_min_length_none_skips_check(runner, min_length):
+        @click.command()
+>       @click.password_option(
+            min_length=min_length, prompt=False, confirmation_prompt=False
+        )
+
+tests/test_feature_password_min_length.py:95: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:374: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x720a99a41160>
+param_decls = ('--password',), show_default = None, prompt = False
+confirmation_prompt = False, prompt_required = True, hide_input = True
+is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
+allow_from_autoenv = True, type = None, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'min_length': 3}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'min_length'
+
+src/click/core.py:3004: TypeError
+_________________ test_password_min_length_none_skips_check[8] _________________
+
+runner = <click.testing.CliRunner object at 0x720a99a41a60>, min_length = 8
+
+    @pytest.mark.parametrize("min_length", [1, 3, 8, 20], ids=["1", "3", "8", "20"])
+    def test_password_min_length_none_skips_check(runner, min_length):
+        @click.command()
+>       @click.password_option(
+            min_length=min_length, prompt=False, confirmation_prompt=False
+        )
+
+tests/test_feature_password_min_length.py:95: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:374: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x720a99a403b0>
+param_decls = ('--password',), show_default = None, prompt = False
+confirmation_prompt = False, prompt_required = True, hide_input = True
+is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
+allow_from_autoenv = True, type = None, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'min_length': 8}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'min_length'
+
+src/click/core.py:3004: TypeError
+________________ test_password_min_length_none_skips_check[20] _________________
+
+runner = <click.testing.CliRunner object at 0x720a99a40d40>, min_length = 20
+
+    @pytest.mark.parametrize("min_length", [1, 3, 8, 20], ids=["1", "3", "8", "20"])
+    def test_password_min_length_none_skips_check(runner, min_length):
+        @click.command()
+>       @click.password_option(
+            min_length=min_length, prompt=False, confirmation_prompt=False
+        )
+
+tests/test_feature_password_min_length.py:95: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:374: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x720a99a40980>
+param_decls = ('--password',), show_default = None, prompt = False
+confirmation_prompt = False, prompt_required = True, hide_input = True
+is_flag = None, flag_value = Sentinel.UNSET, multiple = False, count = False
+allow_from_autoenv = True, type = None, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'min_length': 20}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'min_length'
+
+src/click/core.py:3004: TypeError
+=========================== short test summary info ============================
+FAILED tests/test_feature_password_min_length.py::test_password_min_length_reprompts[len8]
+FAILED tests/test_feature_password_min_length.py::test_password_min_length_reprompts[len5]
+FAILED tests/test_feature_password_min_length.py::test_password_min_length_reprompts[len3]
+FAILED tests/test_feature_password_min_length.py::test_password_min_length_reprompts[len10]
+FAILED tests/test_feature_password_min_length.py::test_password_min_length_all_short_aborts[two-short]
+FAILED tests/test_feature_password_min_length.py::test_password_min_length_all_short_aborts[three-short]
+FAILED tests/test_feature_password_min_length.py::test_password_min_length_all_short_aborts[one-short]
+FAILED tests/test_feature_password_min_length.py::test_password_min_length_with_callback[len8]
+FAILED tests/test_feature_password_min_length.py::test_password_min_length_with_callback[len4]
+FAILED tests/test_feature_password_min_length.py::test_password_min_length_with_callback[len6]
+FAILED tests/test_feature_password_min_length.py::test_password_min_length_invalid_raises[zero]
+FAILED tests/test_feature_password_min_length.py::test_password_min_length_invalid_raises[neg1]
+FAILED tests/test_feature_password_min_length.py::test_password_min_length_invalid_raises[neg10]
+FAILED tests/test_feature_password_min_length.py::test_password_min_length_invalid_raises[true]
+FAILED tests/test_feature_password_min_length.py::test_password_min_length_invalid_raises[false]
+FAILED tests/test_feature_password_min_length.py::test_password_min_length_invalid_raises[str8]
+FAILED tests/test_feature_password_min_length.py::test_password_min_length_invalid_raises[strabc]
+FAILED tests/test_feature_password_min_length.py::test_password_min_length_none_skips_check[1]
+FAILED tests/test_feature_password_min_length.py::test_password_min_length_none_skips_check[3]
+FAILED tests/test_feature_password_min_length.py::test_password_min_length_none_skips_check[8]
+FAILED tests/test_feature_password_min_length.py::test_password_min_length_none_skips_check[20]
+21 failed, 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 5.02s

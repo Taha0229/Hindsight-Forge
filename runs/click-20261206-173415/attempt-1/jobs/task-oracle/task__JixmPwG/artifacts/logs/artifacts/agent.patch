@@ -1,0 +1,55 @@
+diff --git a/src/click/testing.py b/src/click/testing.py
+index 58696e9..1d534a4 100644
+--- a/src/click/testing.py
++++ b/src/click/testing.py
+@@ -309,6 +309,50 @@ class Result:
+             "\r\n", "\n"
+         )
+ 
++    def assert_exit_code(self, expected: int | t.Collection[int] = 0) -> Result:
++        """Raise :exc:`AssertionError` if the exit code is not as expected.
++
++        The error message contains the actual exit code, the output, and
++        the exception that ended the invocation, if it was not a normal
++        exit. That exception is also set as the ``__cause__`` so it shows
++        up in the traceback. Returns the result so calls can be chained.
++
++        :param expected: An exit code, or a collection of acceptable
++            exit codes. Defaults to ``0``.
++
++        .. versionadded:: 8.4
++        """
++        if isinstance(expected, int):
++            allowed: t.Collection[int] = (expected,)
++        else:
++            allowed = tuple(expected)
++
++            if not allowed:
++                raise ValueError("'expected' must not be empty.")
++
++        if self.exit_code in allowed:
++            return self
++
++        wanted = " or ".join(str(code) for code in allowed)
++        lines = [f"Expected exit code {wanted}, got {self.exit_code}."]
++
++        if self.exception is not None and not isinstance(self.exception, SystemExit):
++            lines.append(f"Exception: {self.exception!r}")
++
++        output = self.output
++
++        if output:
++            lines.append(f"Output:\n{output.rstrip(chr(10))}")
++        else:
++            lines.append("Output: <empty>")
++
++        error = AssertionError("\n".join(lines))
++
++        if self.exception is not None and not isinstance(self.exception, SystemExit):
++            raise error from self.exception
++
++        raise error
++
+     def __repr__(self) -> str:
+         exc_str = repr(self.exception) if self.exception else "okay"
+         return f"<{type(self).__name__} {exc_str}>"

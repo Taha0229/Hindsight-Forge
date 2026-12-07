@@ -1,0 +1,26 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..7f1b0dc 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -956,6 +956,21 @@ class Context:
+         """
+         return self._parameter_source.get(name)
+ 
++    def is_parameter_explicit(self, name: str) -> bool:
++        """Check whether the value of a parameter was explicitly given
++        by the user, rather than taken from a default.
++
++        A value counts as explicit if it came from the command line, an
++        environment variable, or a prompt. Values from
++        :attr:`default_map` or the parameter's own default are not
++        explicit. Unknown parameter names, and parameters that have not
++        been processed yet, return ``False``.
++
++        :param name: The name of the parameter.
++        """
++        source = self._parameter_source.get(name)
++        return source is not None and source < ParameterSource.DEFAULT_MAP
++
+ 
+ class Command:
+     """Commands are the basic building block of command line interfaces in

@@ -1,0 +1,4 @@
+FEATURE: `click.password_option` now takes an optional `min_length` that rejects passwords that are too short.
+INTERFACE: `@click.password_option(min_length=8)`. It is keyword-only and defaults to `None`, which keeps the old behaviour.
+FILES: src/click/decorators.py
+SUMMARY: With `min_length` set, a password shorter than that raises `BadParameter` ("Password must be at least 8 characters long."). Because the option prompts, click prints the error and asks again, and only aborts when the input runs out. A `callback` passed in `kwargs` still runs after the length check, so a custom callback keeps working. A `None` value is skipped, for example when `prompt=False` is passed. A `min_length` that isn't a positive `int`, including a `bool`, raises `ValueError` when the decorator is built. The full suite passes. My scratch tests passed too, but I didn't keep them as tests.

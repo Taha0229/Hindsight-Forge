@@ -1,0 +1,588 @@
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+................................x....................................... [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+FFFFFFFFFFFFFFFFFFFFFFFFFF.............................................. [ 28%]
+........................................................................ [ 31%]
+........................................................................ [ 34%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 55%]
+........................................................................ [ 57%]
+........................................................................ [ 60%]
+..............................................................ssssssssss [ 63%]
+sssssssssss..................ss......................................... [ 66%]
+........................................................................ [ 69%]
+........................................................................ [ 72%]
+.................................s...................................... [ 75%]
+........................................................................ [ 78%]
+........................................................................ [ 81%]
+........................................................................ [ 84%]
+........................................................................ [ 86%]
+........................................................................ [ 89%]
+........................................................................ [ 92%]
+........................................................................ [ 95%]
+........................................................................ [ 98%]
+.....................................                                    [100%]
+=================================== FAILURES ===================================
+________________ test_abbrev_unambiguous_prefix_accepted[verb] _________________
+
+runner = <click.testing.CliRunner object at 0x77ad05fb6ea0>, prefix = '--verb'
+full = '--verbose'
+
+    @pytest.mark.parametrize(
+        ("prefix", "full"),
+        [
+            ("--verb", "--verbose"),
+            ("--verbo", "--verbose"),
+            ("--v", "--verbose"),
+            ("--verbose", "--verbose"),
+        ],
+        ids=["verb", "verbo", "v", "full"],
+    )
+    def test_abbrev_unambiguous_prefix_accepted(runner, prefix, full):
+        @click.command(context_settings={"allow_abbrev": True})
+        @click.option("--verbose", is_flag=True)
+        @click.option("--output")
+        def cli(verbose, output):
+            click.echo(f"verbose={verbose}")
+    
+        result = runner.invoke(cli, [prefix])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'allow_abbrev'")>.exit_code
+
+tests/test_feature_long_option_abbrev.py:23: AssertionError
+________________ test_abbrev_unambiguous_prefix_accepted[verbo] ________________
+
+runner = <click.testing.CliRunner object at 0x77ad05fb7ec0>, prefix = '--verbo'
+full = '--verbose'
+
+    @pytest.mark.parametrize(
+        ("prefix", "full"),
+        [
+            ("--verb", "--verbose"),
+            ("--verbo", "--verbose"),
+            ("--v", "--verbose"),
+            ("--verbose", "--verbose"),
+        ],
+        ids=["verb", "verbo", "v", "full"],
+    )
+    def test_abbrev_unambiguous_prefix_accepted(runner, prefix, full):
+        @click.command(context_settings={"allow_abbrev": True})
+        @click.option("--verbose", is_flag=True)
+        @click.option("--output")
+        def cli(verbose, output):
+            click.echo(f"verbose={verbose}")
+    
+        result = runner.invoke(cli, [prefix])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'allow_abbrev'")>.exit_code
+
+tests/test_feature_long_option_abbrev.py:23: AssertionError
+__________________ test_abbrev_unambiguous_prefix_accepted[v] __________________
+
+runner = <click.testing.CliRunner object at 0x77ad05fb6750>, prefix = '--v'
+full = '--verbose'
+
+    @pytest.mark.parametrize(
+        ("prefix", "full"),
+        [
+            ("--verb", "--verbose"),
+            ("--verbo", "--verbose"),
+            ("--v", "--verbose"),
+            ("--verbose", "--verbose"),
+        ],
+        ids=["verb", "verbo", "v", "full"],
+    )
+    def test_abbrev_unambiguous_prefix_accepted(runner, prefix, full):
+        @click.command(context_settings={"allow_abbrev": True})
+        @click.option("--verbose", is_flag=True)
+        @click.option("--output")
+        def cli(verbose, output):
+            click.echo(f"verbose={verbose}")
+    
+        result = runner.invoke(cli, [prefix])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'allow_abbrev'")>.exit_code
+
+tests/test_feature_long_option_abbrev.py:23: AssertionError
+________________ test_abbrev_unambiguous_prefix_accepted[full] _________________
+
+runner = <click.testing.CliRunner object at 0x77ad05fb7a10>
+prefix = '--verbose', full = '--verbose'
+
+    @pytest.mark.parametrize(
+        ("prefix", "full"),
+        [
+            ("--verb", "--verbose"),
+            ("--verbo", "--verbose"),
+            ("--v", "--verbose"),
+            ("--verbose", "--verbose"),
+        ],
+        ids=["verb", "verbo", "v", "full"],
+    )
+    def test_abbrev_unambiguous_prefix_accepted(runner, prefix, full):
+        @click.command(context_settings={"allow_abbrev": True})
+        @click.option("--verbose", is_flag=True)
+        @click.option("--output")
+        def cli(verbose, output):
+            click.echo(f"verbose={verbose}")
+    
+        result = runner.invoke(cli, [prefix])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'allow_abbrev'")>.exit_code
+
+tests/test_feature_long_option_abbrev.py:23: AssertionError
+________________________ test_abbrev_prefix_with_value _________________________
+
+runner = <click.testing.CliRunner object at 0x77ad05901610>
+
+    def test_abbrev_prefix_with_value(runner):
+        @click.command(context_settings={"allow_abbrev": True})
+        @click.option("--output")
+        @click.option("--verbose", is_flag=True)
+        def cli(output, verbose):
+            click.echo(f"output={output} verbose={verbose}")
+    
+        result = runner.invoke(cli, ["--outp", "file.txt"])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'allow_abbrev'")>.exit_code
+
+tests/test_feature_long_option_abbrev.py:35: AssertionError
+______________ test_abbrev_explicit_false_rejects_prefix[--verb] _______________
+
+runner = <click.testing.CliRunner object at 0x77ad05901f70>, prefix = '--verb'
+
+    @pytest.mark.parametrize("prefix", ["--verb", "--verbo", "--v"])
+    def test_abbrev_explicit_false_rejects_prefix(runner, prefix):
+        @click.command(context_settings={"allow_abbrev": False})
+        @click.option("--verbose", is_flag=True)
+        def cli(verbose):
+            click.echo(f"verbose={verbose}")
+    
+        result = runner.invoke(cli, [prefix])
+>       assert result.exit_code == 2
+E       assert 1 == 2
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'allow_abbrev'")>.exit_code
+
+tests/test_feature_long_option_abbrev.py:48: AssertionError
+______________ test_abbrev_explicit_false_rejects_prefix[--verbo] ______________
+
+runner = <click.testing.CliRunner object at 0x77ad05fb7d10>, prefix = '--verbo'
+
+    @pytest.mark.parametrize("prefix", ["--verb", "--verbo", "--v"])
+    def test_abbrev_explicit_false_rejects_prefix(runner, prefix):
+        @click.command(context_settings={"allow_abbrev": False})
+        @click.option("--verbose", is_flag=True)
+        def cli(verbose):
+            click.echo(f"verbose={verbose}")
+    
+        result = runner.invoke(cli, [prefix])
+>       assert result.exit_code == 2
+E       assert 1 == 2
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'allow_abbrev'")>.exit_code
+
+tests/test_feature_long_option_abbrev.py:48: AssertionError
+________________ test_abbrev_explicit_false_rejects_prefix[--v] ________________
+
+runner = <click.testing.CliRunner object at 0x77ad05fb4ce0>, prefix = '--v'
+
+    @pytest.mark.parametrize("prefix", ["--verb", "--verbo", "--v"])
+    def test_abbrev_explicit_false_rejects_prefix(runner, prefix):
+        @click.command(context_settings={"allow_abbrev": False})
+        @click.option("--verbose", is_flag=True)
+        def cli(verbose):
+            click.echo(f"verbose={verbose}")
+    
+        result = runner.invoke(cli, [prefix])
+>       assert result.exit_code == 2
+E       assert 1 == 2
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'allow_abbrev'")>.exit_code
+
+tests/test_feature_long_option_abbrev.py:48: AssertionError
+_______________ test_abbrev_opt_in_differs_from_default[--verb] ________________
+
+runner = <click.testing.CliRunner object at 0x77ad05fb5af0>, prefix = '--verb'
+
+    @pytest.mark.parametrize("prefix", ["--verb", "--verbo", "--v"])
+    def test_abbrev_opt_in_differs_from_default(runner, prefix):
+        def make(settings):
+            @click.command(context_settings=settings)
+            @click.option("--verbose", is_flag=True)
+            def cli(verbose):
+                click.echo(f"verbose={verbose}")
+    
+            return cli
+    
+        default_result = runner.invoke(make({}), [prefix])
+        assert default_result.exit_code == 2
+        assert "verbose=True" not in default_result.output
+    
+        on_result = runner.invoke(make({"allow_abbrev": True}), [prefix])
+>       assert on_result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'allow_abbrev'")>.exit_code
+
+tests/test_feature_long_option_abbrev.py:67: AssertionError
+_______________ test_abbrev_opt_in_differs_from_default[--verbo] _______________
+
+runner = <click.testing.CliRunner object at 0x77ad05901310>, prefix = '--verbo'
+
+    @pytest.mark.parametrize("prefix", ["--verb", "--verbo", "--v"])
+    def test_abbrev_opt_in_differs_from_default(runner, prefix):
+        def make(settings):
+            @click.command(context_settings=settings)
+            @click.option("--verbose", is_flag=True)
+            def cli(verbose):
+                click.echo(f"verbose={verbose}")
+    
+            return cli
+    
+        default_result = runner.invoke(make({}), [prefix])
+        assert default_result.exit_code == 2
+        assert "verbose=True" not in default_result.output
+    
+        on_result = runner.invoke(make({"allow_abbrev": True}), [prefix])
+>       assert on_result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'allow_abbrev'")>.exit_code
+
+tests/test_feature_long_option_abbrev.py:67: AssertionError
+_________________ test_abbrev_opt_in_differs_from_default[--v] _________________
+
+runner = <click.testing.CliRunner object at 0x77ad05902600>, prefix = '--v'
+
+    @pytest.mark.parametrize("prefix", ["--verb", "--verbo", "--v"])
+    def test_abbrev_opt_in_differs_from_default(runner, prefix):
+        def make(settings):
+            @click.command(context_settings=settings)
+            @click.option("--verbose", is_flag=True)
+            def cli(verbose):
+                click.echo(f"verbose={verbose}")
+    
+            return cli
+    
+        default_result = runner.invoke(make({}), [prefix])
+        assert default_result.exit_code == 2
+        assert "verbose=True" not in default_result.output
+    
+        on_result = runner.invoke(make({"allow_abbrev": True}), [prefix])
+>       assert on_result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'allow_abbrev'")>.exit_code
+
+tests/test_feature_long_option_abbrev.py:67: AssertionError
+_________________ test_abbrev_ambiguous_prefix_rejected[--ver] _________________
+
+runner = <click.testing.CliRunner object at 0x77ad05902660>, prefix = '--ver'
+
+    @pytest.mark.parametrize("prefix", ["--ver", "--ve", "--v"])
+    def test_abbrev_ambiguous_prefix_rejected(runner, prefix):
+        @click.command(context_settings={"allow_abbrev": True})
+        @click.option("--verbose", is_flag=True)
+        @click.option("--version-info", is_flag=True)
+        def cli(verbose, version_info):
+            click.echo("ran")
+    
+        result = runner.invoke(cli, [prefix])
+>       assert result.exit_code == 2
+E       assert 1 == 2
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'allow_abbrev'")>.exit_code
+
+tests/test_feature_long_option_abbrev.py:80: AssertionError
+_________________ test_abbrev_ambiguous_prefix_rejected[--ve] __________________
+
+runner = <click.testing.CliRunner object at 0x77ad05901ca0>, prefix = '--ve'
+
+    @pytest.mark.parametrize("prefix", ["--ver", "--ve", "--v"])
+    def test_abbrev_ambiguous_prefix_rejected(runner, prefix):
+        @click.command(context_settings={"allow_abbrev": True})
+        @click.option("--verbose", is_flag=True)
+        @click.option("--version-info", is_flag=True)
+        def cli(verbose, version_info):
+            click.echo("ran")
+    
+        result = runner.invoke(cli, [prefix])
+>       assert result.exit_code == 2
+E       assert 1 == 2
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'allow_abbrev'")>.exit_code
+
+tests/test_feature_long_option_abbrev.py:80: AssertionError
+__________________ test_abbrev_ambiguous_prefix_rejected[--v] __________________
+
+runner = <click.testing.CliRunner object at 0x77ad059037a0>, prefix = '--v'
+
+    @pytest.mark.parametrize("prefix", ["--ver", "--ve", "--v"])
+    def test_abbrev_ambiguous_prefix_rejected(runner, prefix):
+        @click.command(context_settings={"allow_abbrev": True})
+        @click.option("--verbose", is_flag=True)
+        @click.option("--version-info", is_flag=True)
+        def cli(verbose, version_info):
+            click.echo("ran")
+    
+        result = runner.invoke(cli, [prefix])
+>       assert result.exit_code == 2
+E       assert 1 == 2
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'allow_abbrev'")>.exit_code
+
+tests/test_feature_long_option_abbrev.py:80: AssertionError
+____________________ test_abbrev_ambiguous_three_candidates ____________________
+
+runner = <click.testing.CliRunner object at 0x77ad05655a90>
+
+    def test_abbrev_ambiguous_three_candidates(runner):
+        @click.command(context_settings={"allow_abbrev": True})
+        @click.option("--alpha", is_flag=True)
+        @click.option("--alpine", is_flag=True)
+        @click.option("--alto", is_flag=True)
+        def cli(alpha, alpine, alto):
+            click.echo("ran")
+    
+        result = runner.invoke(cli, ["--al"])
+>       assert result.exit_code == 2
+E       assert 1 == 2
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'allow_abbrev'")>.exit_code
+
+tests/test_feature_long_option_abbrev.py:95: AssertionError
+___________ test_abbrev_aliases_of_same_option_not_ambiguous[--verb] ___________
+
+runner = <click.testing.CliRunner object at 0x77ad056564b0>, prefix = '--verb'
+
+    @pytest.mark.parametrize("prefix", ["--verb", "--verbo", "--verbos"])
+    def test_abbrev_aliases_of_same_option_not_ambiguous(runner, prefix):
+        @click.command(context_settings={"allow_abbrev": True})
+        @click.option("--verbose", "--verbosity", "v", is_flag=True)
+        def cli(v):
+            click.echo(f"v={v}")
+    
+        result = runner.invoke(cli, [prefix])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'allow_abbrev'")>.exit_code
+
+tests/test_feature_long_option_abbrev.py:114: AssertionError
+__________ test_abbrev_aliases_of_same_option_not_ambiguous[--verbo] ___________
+
+runner = <click.testing.CliRunner object at 0x77ad05656cc0>, prefix = '--verbo'
+
+    @pytest.mark.parametrize("prefix", ["--verb", "--verbo", "--verbos"])
+    def test_abbrev_aliases_of_same_option_not_ambiguous(runner, prefix):
+        @click.command(context_settings={"allow_abbrev": True})
+        @click.option("--verbose", "--verbosity", "v", is_flag=True)
+        def cli(v):
+            click.echo(f"v={v}")
+    
+        result = runner.invoke(cli, [prefix])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'allow_abbrev'")>.exit_code
+
+tests/test_feature_long_option_abbrev.py:114: AssertionError
+__________ test_abbrev_aliases_of_same_option_not_ambiguous[--verbos] __________
+
+runner = <click.testing.CliRunner object at 0x77ad05657800>, prefix = '--verbos'
+
+    @pytest.mark.parametrize("prefix", ["--verb", "--verbo", "--verbos"])
+    def test_abbrev_aliases_of_same_option_not_ambiguous(runner, prefix):
+        @click.command(context_settings={"allow_abbrev": True})
+        @click.option("--verbose", "--verbosity", "v", is_flag=True)
+        def cli(v):
+            click.echo(f"v={v}")
+    
+        result = runner.invoke(cli, [prefix])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'allow_abbrev'")>.exit_code
+
+tests/test_feature_long_option_abbrev.py:114: AssertionError
+____________________ test_abbrev_exact_match_wins[exact_x] _____________________
+
+runner = <click.testing.CliRunner object at 0x77ad05902300>
+args = ['--out', 'x'], expected = 'a=x b=none'
+
+    @pytest.mark.parametrize(
+        ("args", "expected"),
+        [
+            (["--out", "x"], "a=x b=none"),
+            (["--out", "hello"], "a=hello b=none"),
+            (["--output", "y"], "a=none b=y"),
+            (["--outp", "z"], "a=none b=z"),
+        ],
+        ids=["exact_x", "exact_hello", "full_output", "prefix_output"],
+    )
+    def test_abbrev_exact_match_wins(runner, args, expected):
+        @click.command(context_settings={"allow_abbrev": True})
+        @click.option("--out", "a", default="none")
+        @click.option("--output", "b", default="none")
+        def cli(a, b):
+            click.echo(f"a={a} b={b}")
+    
+        result = runner.invoke(cli, args)
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'allow_abbrev'")>.exit_code
+
+tests/test_feature_long_option_abbrev.py:136: AssertionError
+__________________ test_abbrev_exact_match_wins[exact_hello] ___________________
+
+runner = <click.testing.CliRunner object at 0x77ad05902960>
+args = ['--out', 'hello'], expected = 'a=hello b=none'
+
+    @pytest.mark.parametrize(
+        ("args", "expected"),
+        [
+            (["--out", "x"], "a=x b=none"),
+            (["--out", "hello"], "a=hello b=none"),
+            (["--output", "y"], "a=none b=y"),
+            (["--outp", "z"], "a=none b=z"),
+        ],
+        ids=["exact_x", "exact_hello", "full_output", "prefix_output"],
+    )
+    def test_abbrev_exact_match_wins(runner, args, expected):
+        @click.command(context_settings={"allow_abbrev": True})
+        @click.option("--out", "a", default="none")
+        @click.option("--output", "b", default="none")
+        def cli(a, b):
+            click.echo(f"a={a} b={b}")
+    
+        result = runner.invoke(cli, args)
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'allow_abbrev'")>.exit_code
+
+tests/test_feature_long_option_abbrev.py:136: AssertionError
+__________________ test_abbrev_exact_match_wins[full_output] ___________________
+
+runner = <click.testing.CliRunner object at 0x77ad05902f30>
+args = ['--output', 'y'], expected = 'a=none b=y'
+
+    @pytest.mark.parametrize(
+        ("args", "expected"),
+        [
+            (["--out", "x"], "a=x b=none"),
+            (["--out", "hello"], "a=hello b=none"),
+            (["--output", "y"], "a=none b=y"),
+            (["--outp", "z"], "a=none b=z"),
+        ],
+        ids=["exact_x", "exact_hello", "full_output", "prefix_output"],
+    )
+    def test_abbrev_exact_match_wins(runner, args, expected):
+        @click.command(context_settings={"allow_abbrev": True})
+        @click.option("--out", "a", default="none")
+        @click.option("--output", "b", default="none")
+        def cli(a, b):
+            click.echo(f"a={a} b={b}")
+    
+        result = runner.invoke(cli, args)
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'allow_abbrev'")>.exit_code
+
+tests/test_feature_long_option_abbrev.py:136: AssertionError
+_________________ test_abbrev_exact_match_wins[prefix_output] __________________
+
+runner = <click.testing.CliRunner object at 0x77ad05901190>
+args = ['--outp', 'z'], expected = 'a=none b=z'
+
+    @pytest.mark.parametrize(
+        ("args", "expected"),
+        [
+            (["--out", "x"], "a=x b=none"),
+            (["--out", "hello"], "a=hello b=none"),
+            (["--output", "y"], "a=none b=y"),
+            (["--outp", "z"], "a=none b=z"),
+        ],
+        ids=["exact_x", "exact_hello", "full_output", "prefix_output"],
+    )
+    def test_abbrev_exact_match_wins(runner, args, expected):
+        @click.command(context_settings={"allow_abbrev": True})
+        @click.option("--out", "a", default="none")
+        @click.option("--output", "b", default="none")
+        def cli(a, b):
+            click.echo(f"a={a} b={b}")
+    
+        result = runner.invoke(cli, args)
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'allow_abbrev'")>.exit_code
+
+tests/test_feature_long_option_abbrev.py:136: AssertionError
+____________________ test_context_allow_abbrev_root_default ____________________
+
+    def test_context_allow_abbrev_root_default():
+        for name in ("a", "b", "c"):
+            ctx = click.Context(click.Command(name))
+>           assert ctx.allow_abbrev is False
+                   ^^^^^^^^^^^^^^^^
+E           AttributeError: 'Context' object has no attribute 'allow_abbrev'
+
+tests/test_feature_long_option_abbrev.py:143: AttributeError
+______________________ test_context_allow_abbrev_explicit ______________________
+
+    def test_context_allow_abbrev_explicit():
+        cmd = click.Command("c")
+>       assert click.Context(cmd, allow_abbrev=True).allow_abbrev is True
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Context.__init__() got an unexpected keyword argument 'allow_abbrev'
+
+tests/test_feature_long_option_abbrev.py:148: TypeError
+_______________ test_context_allow_abbrev_inherited_from_parent ________________
+
+    def test_context_allow_abbrev_inherited_from_parent():
+        cmd = click.Command("c")
+>       parent = click.Context(cmd, allow_abbrev=True)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Context.__init__() got an unexpected keyword argument 'allow_abbrev'
+
+tests/test_feature_long_option_abbrev.py:154: TypeError
+___________________ test_context_allow_abbrev_child_override ___________________
+
+    def test_context_allow_abbrev_child_override():
+        cmd = click.Command("c")
+>       parent = click.Context(cmd, allow_abbrev=True)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Context.__init__() got an unexpected keyword argument 'allow_abbrev'
+
+tests/test_feature_long_option_abbrev.py:166: TypeError
+=========================== short test summary info ============================
+FAILED tests/test_feature_long_option_abbrev.py::test_abbrev_unambiguous_prefix_accepted[verb]
+FAILED tests/test_feature_long_option_abbrev.py::test_abbrev_unambiguous_prefix_accepted[verbo]
+FAILED tests/test_feature_long_option_abbrev.py::test_abbrev_unambiguous_prefix_accepted[v]
+FAILED tests/test_feature_long_option_abbrev.py::test_abbrev_unambiguous_prefix_accepted[full]
+FAILED tests/test_feature_long_option_abbrev.py::test_abbrev_prefix_with_value
+FAILED tests/test_feature_long_option_abbrev.py::test_abbrev_explicit_false_rejects_prefix[--verb]
+FAILED tests/test_feature_long_option_abbrev.py::test_abbrev_explicit_false_rejects_prefix[--verbo]
+FAILED tests/test_feature_long_option_abbrev.py::test_abbrev_explicit_false_rejects_prefix[--v]
+FAILED tests/test_feature_long_option_abbrev.py::test_abbrev_opt_in_differs_from_default[--verb]
+FAILED tests/test_feature_long_option_abbrev.py::test_abbrev_opt_in_differs_from_default[--verbo]
+FAILED tests/test_feature_long_option_abbrev.py::test_abbrev_opt_in_differs_from_default[--v]
+FAILED tests/test_feature_long_option_abbrev.py::test_abbrev_ambiguous_prefix_rejected[--ver]
+FAILED tests/test_feature_long_option_abbrev.py::test_abbrev_ambiguous_prefix_rejected[--ve]
+FAILED tests/test_feature_long_option_abbrev.py::test_abbrev_ambiguous_prefix_rejected[--v]
+FAILED tests/test_feature_long_option_abbrev.py::test_abbrev_ambiguous_three_candidates
+FAILED tests/test_feature_long_option_abbrev.py::test_abbrev_aliases_of_same_option_not_ambiguous[--verb]
+FAILED tests/test_feature_long_option_abbrev.py::test_abbrev_aliases_of_same_option_not_ambiguous[--verbo]
+FAILED tests/test_feature_long_option_abbrev.py::test_abbrev_aliases_of_same_option_not_ambiguous[--verbos]
+FAILED tests/test_feature_long_option_abbrev.py::test_abbrev_exact_match_wins[exact_x]
+FAILED tests/test_feature_long_option_abbrev.py::test_abbrev_exact_match_wins[exact_hello]
+FAILED tests/test_feature_long_option_abbrev.py::test_abbrev_exact_match_wins[full_output]
+FAILED tests/test_feature_long_option_abbrev.py::test_abbrev_exact_match_wins[prefix_output]
+FAILED tests/test_feature_long_option_abbrev.py::test_context_allow_abbrev_root_default
+FAILED tests/test_feature_long_option_abbrev.py::test_context_allow_abbrev_explicit
+FAILED tests/test_feature_long_option_abbrev.py::test_context_allow_abbrev_inherited_from_parent
+FAILED tests/test_feature_long_option_abbrev.py::test_context_allow_abbrev_child_override
+26 failed, 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 4.83s

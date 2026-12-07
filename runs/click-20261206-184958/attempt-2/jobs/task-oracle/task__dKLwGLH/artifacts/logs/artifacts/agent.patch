@@ -1,0 +1,28 @@
+diff --git a/src/click/shell_completion.py b/src/click/shell_completion.py
+index 9cf2314..4be66ec 100644
+--- a/src/click/shell_completion.py
++++ b/src/click/shell_completion.py
+@@ -100,6 +100,23 @@ class CompletionItem(t.Generic[_ValueT_co]):
+     def __getattr__(self, name: str) -> t.Any:
+         return self._info.get(name)
+ 
++    def __repr__(self) -> str:
++        """Show the value and any metadata that isn't a default, for
++        example ``CompletionItem('a', type='file', help='x', k=1)``.
++        ``type="plain"`` and ``help=None`` are omitted, and keyword
++        metadata is shown in the order it was passed.
++        """
++        parts = [repr(self.value)]
++
++        if self.type != "plain":
++            parts.append(f"type={self.type!r}")
++
++        if self.help is not None:
++            parts.append(f"help={self.help!r}")
++
++        parts.extend(f"{key}={val!r}" for key, val in self._info.items())
++        return f"{type(self).__name__}({', '.join(parts)})"
++
+ 
+ # Only Bash >= 4.4 has the nosort option.
+ _SOURCE_BASH = """\

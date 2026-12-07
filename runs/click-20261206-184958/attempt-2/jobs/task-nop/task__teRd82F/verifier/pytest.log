@@ -1,0 +1,400 @@
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+................................x....................................... [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+FFFFFFFFFFFFFFF......................................................... [ 29%]
+........................................................................ [ 32%]
+........................................................................ [ 34%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 61%]
+...................................................sssssssssssssssssssss [ 64%]
+..................ss.................................................... [ 66%]
+........................................................................ [ 69%]
+........................................................................ [ 72%]
+......................s................................................. [ 75%]
+........................................................................ [ 78%]
+........................................................................ [ 81%]
+........................................................................ [ 84%]
+........................................................................ [ 87%]
+........................................................................ [ 90%]
+........................................................................ [ 93%]
+........................................................................ [ 96%]
+........................................................................ [ 98%]
+..........................                                               [100%]
+=================================== FAILURES ===================================
+____________________________ test_repr_full[basic] _____________________________
+
+item = <click.shell_completion.CompletionItem object at 0x7e3ec641f5c0>
+expected = "CompletionItem('a', type='file', help='x', k=1)"
+
+    @pytest.mark.parametrize(
+        ("item", "expected"),
+        [
+            (
+                CompletionItem("a", type="file", help="x", k=1),
+                "CompletionItem('a', type='file', help='x', k=1)",
+            ),
+            (
+                CompletionItem("b", type="dir", help="hello", name="n", other=2),
+                "CompletionItem('b', type='dir', help='hello', name='n', other=2)",
+            ),
+            (
+                CompletionItem("--opt", type="file", help="y", flag=True),
+                "CompletionItem('--opt', type='file', help='y', flag=True)",
+            ),
+            (
+                CompletionItem("it's", help="h", extra=[1, 2]),
+                'CompletionItem("it\'s", help=\'h\', extra=[1, 2])',
+            ),
+        ],
+        ids=["basic", "two-extras", "bool-extra", "quote-and-list"],
+    )
+    def test_repr_full(item, expected):
+>       assert repr(item) == expected
+E       assert '<click.shell...7e3ec641f5c0>' == "CompletionIt...elp='x', k=1)"
+E         
+E         - CompletionItem('a', type='file', help='x', k=1)
+E         + <click.shell_completion.CompletionItem object at 0x7e3ec641f5c0>
+
+tests/test_feature_completionitem_repr.py:29: AssertionError
+__________________________ test_repr_full[two-extras] __________________________
+
+item = <click.shell_completion.CompletionItem object at 0x7e3ec666b2c0>
+expected = "CompletionItem('b', type='dir', help='hello', name='n', other=2)"
+
+    @pytest.mark.parametrize(
+        ("item", "expected"),
+        [
+            (
+                CompletionItem("a", type="file", help="x", k=1),
+                "CompletionItem('a', type='file', help='x', k=1)",
+            ),
+            (
+                CompletionItem("b", type="dir", help="hello", name="n", other=2),
+                "CompletionItem('b', type='dir', help='hello', name='n', other=2)",
+            ),
+            (
+                CompletionItem("--opt", type="file", help="y", flag=True),
+                "CompletionItem('--opt', type='file', help='y', flag=True)",
+            ),
+            (
+                CompletionItem("it's", help="h", extra=[1, 2]),
+                'CompletionItem("it\'s", help=\'h\', extra=[1, 2])',
+            ),
+        ],
+        ids=["basic", "two-extras", "bool-extra", "quote-and-list"],
+    )
+    def test_repr_full(item, expected):
+>       assert repr(item) == expected
+E       assert '<click.shell...7e3ec666b2c0>' == "CompletionIt...'n', other=2)"
+E         
+E         - CompletionItem('b', type='dir', help='hello', name='n', other=2)
+E         + <click.shell_completion.CompletionItem object at 0x7e3ec666b2c0>
+
+tests/test_feature_completionitem_repr.py:29: AssertionError
+__________________________ test_repr_full[bool-extra] __________________________
+
+item = <click.shell_completion.CompletionItem object at 0x7e3ec6427cc0>
+expected = "CompletionItem('--opt', type='file', help='y', flag=True)"
+
+    @pytest.mark.parametrize(
+        ("item", "expected"),
+        [
+            (
+                CompletionItem("a", type="file", help="x", k=1),
+                "CompletionItem('a', type='file', help='x', k=1)",
+            ),
+            (
+                CompletionItem("b", type="dir", help="hello", name="n", other=2),
+                "CompletionItem('b', type='dir', help='hello', name='n', other=2)",
+            ),
+            (
+                CompletionItem("--opt", type="file", help="y", flag=True),
+                "CompletionItem('--opt', type='file', help='y', flag=True)",
+            ),
+            (
+                CompletionItem("it's", help="h", extra=[1, 2]),
+                'CompletionItem("it\'s", help=\'h\', extra=[1, 2])',
+            ),
+        ],
+        ids=["basic", "two-extras", "bool-extra", "quote-and-list"],
+    )
+    def test_repr_full(item, expected):
+>       assert repr(item) == expected
+E       assert '<click.shell...7e3ec6427cc0>' == "CompletionIt...', flag=True)"
+E         
+E         - CompletionItem('--opt', type='file', help='y', flag=True)
+E         + <click.shell_completion.CompletionItem object at 0x7e3ec6427cc0>
+
+tests/test_feature_completionitem_repr.py:29: AssertionError
+________________________ test_repr_full[quote-and-list] ________________________
+
+item = <click.shell_completion.CompletionItem object at 0x7e3ec6427c80>
+expected = 'CompletionItem("it\'s", help=\'h\', extra=[1, 2])'
+
+    @pytest.mark.parametrize(
+        ("item", "expected"),
+        [
+            (
+                CompletionItem("a", type="file", help="x", k=1),
+                "CompletionItem('a', type='file', help='x', k=1)",
+            ),
+            (
+                CompletionItem("b", type="dir", help="hello", name="n", other=2),
+                "CompletionItem('b', type='dir', help='hello', name='n', other=2)",
+            ),
+            (
+                CompletionItem("--opt", type="file", help="y", flag=True),
+                "CompletionItem('--opt', type='file', help='y', flag=True)",
+            ),
+            (
+                CompletionItem("it's", help="h", extra=[1, 2]),
+                'CompletionItem("it\'s", help=\'h\', extra=[1, 2])',
+            ),
+        ],
+        ids=["basic", "two-extras", "bool-extra", "quote-and-list"],
+    )
+    def test_repr_full(item, expected):
+>       assert repr(item) == expected
+E       assert '<click.shell...7e3ec6427c80>' == 'CompletionIt...extra=[1, 2])'
+E         
+E         - CompletionItem("it's", help='h', extra=[1, 2])
+E         + <click.shell_completion.CompletionItem object at 0x7e3ec6427c80>
+
+tests/test_feature_completionitem_repr.py:29: AssertionError
+________________________ test_repr_defaults_omitted[a] _________________________
+
+value = 'a', expected = "CompletionItem('a')"
+
+    @pytest.mark.parametrize(
+        ("value", "expected"),
+        [
+            ("a", "CompletionItem('a')"),
+            ("hello", "CompletionItem('hello')"),
+            ("--flag", "CompletionItem('--flag')"),
+            ("", "CompletionItem('')"),
+        ],
+        ids=["a", "word", "flag", "empty"],
+    )
+    def test_repr_defaults_omitted(value, expected):
+        r = repr(CompletionItem(value))
+>       assert r == expected
+E       assert '<click.shell...7e3ebfd10080>' == "CompletionItem('a')"
+E         
+E         - CompletionItem('a')
+E         + <click.shell_completion.CompletionItem object at 0x7e3ebfd10080>
+
+tests/test_feature_completionitem_repr.py:44: AssertionError
+_______________________ test_repr_defaults_omitted[word] _______________________
+
+value = 'hello', expected = "CompletionItem('hello')"
+
+    @pytest.mark.parametrize(
+        ("value", "expected"),
+        [
+            ("a", "CompletionItem('a')"),
+            ("hello", "CompletionItem('hello')"),
+            ("--flag", "CompletionItem('--flag')"),
+            ("", "CompletionItem('')"),
+        ],
+        ids=["a", "word", "flag", "empty"],
+    )
+    def test_repr_defaults_omitted(value, expected):
+        r = repr(CompletionItem(value))
+>       assert r == expected
+E       assert '<click.shell...7e3ebfd1c280>' == "CompletionItem('hello')"
+E         
+E         - CompletionItem('hello')
+E         + <click.shell_completion.CompletionItem object at 0x7e3ebfd1c280>
+
+tests/test_feature_completionitem_repr.py:44: AssertionError
+_______________________ test_repr_defaults_omitted[flag] _______________________
+
+value = '--flag', expected = "CompletionItem('--flag')"
+
+    @pytest.mark.parametrize(
+        ("value", "expected"),
+        [
+            ("a", "CompletionItem('a')"),
+            ("hello", "CompletionItem('hello')"),
+            ("--flag", "CompletionItem('--flag')"),
+            ("", "CompletionItem('')"),
+        ],
+        ids=["a", "word", "flag", "empty"],
+    )
+    def test_repr_defaults_omitted(value, expected):
+        r = repr(CompletionItem(value))
+>       assert r == expected
+E       assert '<click.shell...7e3ebfcdcd80>' == "CompletionItem('--flag')"
+E         
+E         - CompletionItem('--flag')
+E         + <click.shell_completion.CompletionItem object at 0x7e3ebfcdcd80>
+
+tests/test_feature_completionitem_repr.py:44: AssertionError
+______________________ test_repr_defaults_omitted[empty] _______________________
+
+value = '', expected = "CompletionItem('')"
+
+    @pytest.mark.parametrize(
+        ("value", "expected"),
+        [
+            ("a", "CompletionItem('a')"),
+            ("hello", "CompletionItem('hello')"),
+            ("--flag", "CompletionItem('--flag')"),
+            ("", "CompletionItem('')"),
+        ],
+        ids=["a", "word", "flag", "empty"],
+    )
+    def test_repr_defaults_omitted(value, expected):
+        r = repr(CompletionItem(value))
+>       assert r == expected
+E       assert '<click.shell...7e3ebfd10500>' == "CompletionItem('')"
+E         
+E         - CompletionItem('')
+E         + <click.shell_completion.CompletionItem object at 0x7e3ebfd10500>
+
+tests/test_feature_completionitem_repr.py:44: AssertionError
+____________________ test_repr_plain_type_explicit_omitted _____________________
+
+    def test_repr_plain_type_explicit_omitted():
+>       assert repr(CompletionItem("a", type="plain")) == "CompletionItem('a')"
+E       assert '<click.shell...7e3ebfd07580>' == "CompletionItem('a')"
+E         
+E         - CompletionItem('a')
+E         + <click.shell_completion.CompletionItem object at 0x7e3ebfd07580>
+
+tests/test_feature_completionitem_repr.py:50: AssertionError
+________________________ test_repr_empty_help_shown[a] _________________________
+
+value = 'a', expected = "CompletionItem('a', help='')"
+
+    @pytest.mark.parametrize(
+        ("value", "expected"),
+        [
+            ("a", "CompletionItem('a', help='')"),
+            ("bb", "CompletionItem('bb', help='')"),
+            ("--x", "CompletionItem('--x', help='')"),
+        ],
+        ids=["a", "bb", "opt"],
+    )
+    def test_repr_empty_help_shown(value, expected):
+        r = repr(CompletionItem(value, help=""))
+>       assert r == expected
+E       assert '<click.shell...7e3ebfd36d40>' == "CompletionItem('a', help='')"
+E         
+E         - CompletionItem('a', help='')
+E         + <click.shell_completion.CompletionItem object at 0x7e3ebfd36d40>
+
+tests/test_feature_completionitem_repr.py:68: AssertionError
+________________________ test_repr_empty_help_shown[bb] ________________________
+
+value = 'bb', expected = "CompletionItem('bb', help='')"
+
+    @pytest.mark.parametrize(
+        ("value", "expected"),
+        [
+            ("a", "CompletionItem('a', help='')"),
+            ("bb", "CompletionItem('bb', help='')"),
+            ("--x", "CompletionItem('--x', help='')"),
+        ],
+        ids=["a", "bb", "opt"],
+    )
+    def test_repr_empty_help_shown(value, expected):
+        r = repr(CompletionItem(value, help=""))
+>       assert r == expected
+E       assert '<click.shell...7e3ebfd02080>' == "CompletionIt...bb', help='')"
+E         
+E         - CompletionItem('bb', help='')
+E         + <click.shell_completion.CompletionItem object at 0x7e3ebfd02080>
+
+tests/test_feature_completionitem_repr.py:68: AssertionError
+_______________________ test_repr_empty_help_shown[opt] ________________________
+
+value = '--x', expected = "CompletionItem('--x', help='')"
+
+    @pytest.mark.parametrize(
+        ("value", "expected"),
+        [
+            ("a", "CompletionItem('a', help='')"),
+            ("bb", "CompletionItem('bb', help='')"),
+            ("--x", "CompletionItem('--x', help='')"),
+        ],
+        ids=["a", "bb", "opt"],
+    )
+    def test_repr_empty_help_shown(value, expected):
+        r = repr(CompletionItem(value, help=""))
+>       assert r == expected
+E       assert '<click.shell...7e3ebfd1cf40>' == "CompletionIt...-x', help='')"
+E         
+E         - CompletionItem('--x', help='')
+E         + <click.shell_completion.CompletionItem object at 0x7e3ebfd1cf40>
+
+tests/test_feature_completionitem_repr.py:68: AssertionError
+________________________ test_repr_empty_help_with_type ________________________
+
+    def test_repr_empty_help_with_type():
+>       assert (
+            repr(CompletionItem("a", type="file", help=""))
+            == "CompletionItem('a', type='file', help='')"
+        )
+E       assert '<click.shell...7e3ec06ef7c0>' == "CompletionIt...le', help='')"
+E         
+E         - CompletionItem('a', type='file', help='')
+E         + <click.shell_completion.CompletionItem object at 0x7e3ec06ef7c0>
+
+tests/test_feature_completionitem_repr.py:73: AssertionError
+___________________ test_repr_subclass_name_and_kwarg_order ____________________
+
+    def test_repr_subclass_name_and_kwarg_order():
+        class MyItem(CompletionItem):
+            pass
+    
+        class Other(CompletionItem):
+            pass
+    
+>       assert repr(MyItem("b", z=1, y=2)) == "MyItem('b', z=1, y=2)"
+E       assert '<test_featur...7e3ebfceb2f0>' == "MyItem('b', z=1, y=2)"
+E         
+E         - MyItem('b', z=1, y=2)
+E         + <test_feature_completionitem_repr.test_repr_subclass_name_and_kwarg_order.<locals>.MyItem object at 0x7e3ebfceb2f0>
+
+tests/test_feature_completionitem_repr.py:86: AssertionError
+_____________________________ test_repr_type_only ______________________________
+
+    def test_repr_type_only():
+>       assert repr(CompletionItem("a", type="file")) == "CompletionItem('a', type='file')"
+E       assert '<click.shell...7e3ebfcf9340>' == "CompletionIt... type='file')"
+E         
+E         - CompletionItem('a', type='file')
+E         + <click.shell_completion.CompletionItem object at 0x7e3ebfcf9340>
+
+tests/test_feature_completionitem_repr.py:96: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_feature_completionitem_repr.py::test_repr_full[basic] - ass...
+FAILED tests/test_feature_completionitem_repr.py::test_repr_full[two-extras]
+FAILED tests/test_feature_completionitem_repr.py::test_repr_full[bool-extra]
+FAILED tests/test_feature_completionitem_repr.py::test_repr_full[quote-and-list]
+FAILED tests/test_feature_completionitem_repr.py::test_repr_defaults_omitted[a]
+FAILED tests/test_feature_completionitem_repr.py::test_repr_defaults_omitted[word]
+FAILED tests/test_feature_completionitem_repr.py::test_repr_defaults_omitted[flag]
+FAILED tests/test_feature_completionitem_repr.py::test_repr_defaults_omitted[empty]
+FAILED tests/test_feature_completionitem_repr.py::test_repr_plain_type_explicit_omitted
+FAILED tests/test_feature_completionitem_repr.py::test_repr_empty_help_shown[a]
+FAILED tests/test_feature_completionitem_repr.py::test_repr_empty_help_shown[bb]
+FAILED tests/test_feature_completionitem_repr.py::test_repr_empty_help_shown[opt]
+FAILED tests/test_feature_completionitem_repr.py::test_repr_empty_help_with_type
+FAILED tests/test_feature_completionitem_repr.py::test_repr_subclass_name_and_kwarg_order
+FAILED tests/test_feature_completionitem_repr.py::test_repr_type_only - asser...
+15 failed, 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 5.18s

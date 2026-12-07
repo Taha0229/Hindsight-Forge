@@ -1,0 +1,163 @@
+{
+ "slug": "progressbar-pos-pct-eta",
+ "title": "Progress bar templates accept separate pos, pct and eta keys",
+ "task": "tasks/click-progressbar-pos-pct-eta",
+ "target": "click",
+ "base_ref": "8.5.1",
+ "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+ "model": "claude-sonnet-5-5",
+ "run_id": "click-20261206-184958",
+ "attempt": 5,
+ "explorer_summary": "FEATURE: Progress bar templates can now use `%(pos)s`, `%(pct)s` and `%(eta)s` to place the position, percentage and ETA separately.\nINTERFACE: `click.progressbar(length=10, bar_template=\"%(label)s [%(bar)s] %(pos)s %(pct)s %(eta)s\")`. The default template is unchanged and still uses `label`, `bar` and `info`.\nFILES: src/click/_termui_impl.py, src/click/termui.py\nSUMMARY: `ProgressBar.format_progress_line` now passes three extra keys to the template: `pos` (e.g. `3/10`), `pct` (e.g. `50%`) and `eta`. `pct` is an empty string when the length is unknown. `eta` is empty when it isn't known yet or the bar has finished, which matches when `info` shows it. Existing templates are unaffected because the extra keys are only used if a template names them. I added a docstring note in `termui.py`. The full suite passes, apart from my own scratch test, which I wrote wrongly. That test assumed a list iterator has no length, but it does, so the bar knew its length. A corrected scratch test using a generator passed. The finished-bar and ETA-known cases were not checked.",
+ "diff_report": "- src/click/_termui_impl.py:\n    - changed `ProgressBar.format_progress_line`: body changed, same signature\n- src/click/termui.py:\n    - changed `progressbar`: body changed, same signature",
+ "facts": [
+  {
+   "id": "F1",
+   "statement": "A bar template can place the position and the percentage separately with the pos and pct keys. With a known length, pos shows position/length and pct shows the percentage without padding. eta is empty when it is not yet known.",
+   "interface": "click.progressbar(length=10, bar_template=\"%(pos)s|%(pct)s|%(eta)s\") with bar.update(5), then bar.format_progress_line()",
+   "outcome": "The rendered line contains position/length \"5/10\" for pos, then \"50%\" with no padding for pct, then nothing for eta, joined by the template separators. On the original repository the unknown template keys raise KeyError.",
+   "check_code": "import json\nimport click\nres = {}\ntry:\n    bar = click.progressbar(length=10, bar_template=\"%(pos)s|%(pct)s|%(eta)s\")\n    bar.update(5)\n    res[\"line\"] = bar.format_progress_line()\nexcept Exception as e:\n    res[\"error\"] = type(e).__name__\nprint(json.dumps(res))\n",
+   "predicted_json": "{\"line\": \"5/10|50%|\"}",
+   "expected_json": "{\"line\": \"5/10|50%|\"}",
+   "s0_json": "{\"error\": \"KeyError\"}"
+  },
+  {
+   "id": "F2",
+   "statement": "When the bar length is unknown, pct is an empty string and pos is just the current position without a total.",
+   "interface": "click.progressbar(<generator>, bar_template=\"%(pos)s|%(pct)s|\") with bar.update(3), then bar.format_progress_line()",
+   "outcome": "The rendered line has the bare position \"3\" for pos (no slash and no length) and an empty string for pct. On the original repository the unknown template keys raise KeyError.",
+   "check_code": "import json\nimport click\nres = {}\ntry:\n    bar = click.progressbar((i for i in range(5)), bar_template=\"%(pos)s|%(pct)s|\")\n    res[\"length_is_none\"] = bar.length is None\n    bar.update(3)\n    res[\"line\"] = bar.format_progress_line()\nexcept Exception as e:\n    res[\"error\"] = type(e).__name__\nprint(json.dumps(res))\n",
+   "predicted_json": "{\"length_is_none\": true, \"line\": \"3||\"}",
+   "expected_json": "{\"length_is_none\": true, \"line\": \"3||\"}",
+   "s0_json": "{\"length_is_none\": true, \"error\": \"KeyError\"}"
+  },
+  {
+   "id": "F3",
+   "statement": "Once the bar has finished, pos shows the full count and pct shows 100%, while eta is empty.",
+   "interface": "click.progressbar(length=4, bar_template=\"%(pos)s|%(pct)s|%(eta)s\") with bar.update(4), then bar.format_progress_line()",
+   "outcome": "The rendered line has \"4/4\" for pos, \"100%\" for pct and an empty string for eta. On the original repository the unknown template keys raise KeyError.",
+   "check_code": "import json\nimport click\nres = {}\ntry:\n    bar = click.progressbar(length=4, bar_template=\"%(pos)s|%(pct)s|%(eta)s\")\n    bar.update(4)\n    res[\"finished\"] = bool(bar.finished)\n    res[\"line\"] = bar.format_progress_line()\nexcept Exception as e:\n    res[\"error\"] = type(e).__name__\nprint(json.dumps(res))\n",
+   "predicted_json": "{\"finished\": true, \"line\": \"4/4|100%|\"}",
+   "expected_json": "{\"finished\": true, \"line\": \"4/4|100%|\"}",
+   "s0_json": "{\"finished\": true, \"error\": \"KeyError\"}"
+  }
+ ],
+ "fail_to_pass": 24,
+ "pass_to_pass": 2434,
+ "harbor": {
+  "oracle": 1.0,
+  "nop": 0.0
+ },
+ "upstream": {
+  "llm_verdict": "None of the commits or changelog entries after 8.5.1 touch click.progressbar or its bar_template keys. The listed changes are: dropping Python 3.10, Parameter.spec and the human_readable_name deprecation, CliRunner ^D/^Z echo, CliRunner.invoke context_settings, help-page hyphen wrapping, docs updates, and Python 3.15 CI. No commit adds `pos` or `pct` template keys or changes format_progress_line().",
+  "main_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+  "f2p_passing_on_main": []
+ },
+ "mutation": {
+  "mutants": [
+   {
+    "description": "eta shown even when finished",
+    "valid": true,
+    "patch": "diff --git a/src/click/_termui_impl.py b/src/click/_termui_impl.py\nindex 99ba7f9..ab96e05 100644\n--- a/src/click/_termui_impl.py\n+++ b/src/click/_termui_impl.py\n@@ -244,6 +244,14 @@ class ProgressBar(t.Generic[V]):\n                 \"label\": self.label,\n                 \"bar\": self.format_bar(),\n                 \"info\": self.info_sep.join(info_bits),\n+                # Individual pieces of ``info`` for custom templates.\n+                \"pos\": self.format_pos(),\n+                \"pct\": self.format_pct().strip() if self.length is not None else \"\",\n+                \"eta\": (\n+                    self.format_eta()\n+                    if self.eta_known\n+                    else \"\"\n+                ),\n             }\n         ).rstrip()\n \ndiff --git a/src/click/termui.py b/src/click/termui.py\nindex 8fe0085..80ec6f7 100644\n--- a/src/click/termui.py\n+++ b/src/click/termui.py\n@@ -542,7 +542,11 @@ def progressbar(\n     :param bar_template: the format string to use as template for the bar.\n                          The parameters in it are ``label`` for the label,\n                          ``bar`` for the progress bar and ``info`` for the\n-                         info section.\n+                         info section. The pieces of the info section are\n+                         also available separately as ``pos`` (position,\n+                         e.g. ``3/10``), ``pct`` (percentage, empty if the\n+                         length is unknown) and ``eta`` (empty if not known\n+                         or finished).\n     :param info_sep: the separator between multiple info items (eta etc.)\n     :param width: the width of the progress bar in characters, 0 means full\n                   terminal width\n",
+    "killed": true,
+    "equivalent": false,
+    "equivalent_reason": "The spec requires eta to be an empty string once the bar has finished. The mutant only checks `eta_known` and drops the `not self.finished` check. `eta_known` can be True when the bar finishes, for example if more than a second has passed since the last ETA update or time is mocked. In that case `format_eta()` returns something like '0s' instead of ''. The mutant therefore violates the spec, and a test with controlled timing would detect it, though a fast unmocked test might not."
+   },
+   {
+    "description": "pct is padded (no strip) so it has leading/trailing whitespace",
+    "valid": true,
+    "patch": "diff --git a/src/click/_termui_impl.py b/src/click/_termui_impl.py\nindex 99ba7f9..c53c63f 100644\n--- a/src/click/_termui_impl.py\n+++ b/src/click/_termui_impl.py\n@@ -244,6 +244,14 @@ class ProgressBar(t.Generic[V]):\n                 \"label\": self.label,\n                 \"bar\": self.format_bar(),\n                 \"info\": self.info_sep.join(info_bits),\n+                # Individual pieces of ``info`` for custom templates.\n+                \"pos\": self.format_pos(),\n+                \"pct\": self.format_pct() if self.length is not None else \"\",\n+                \"eta\": (\n+                    self.format_eta()\n+                    if self.eta_known and not self.finished\n+                    else \"\"\n+                ),\n             }\n         ).rstrip()\n \ndiff --git a/src/click/termui.py b/src/click/termui.py\nindex 8fe0085..80ec6f7 100644\n--- a/src/click/termui.py\n+++ b/src/click/termui.py\n@@ -542,7 +542,11 @@ def progressbar(\n     :param bar_template: the format string to use as template for the bar.\n                          The parameters in it are ``label`` for the label,\n                          ``bar`` for the progress bar and ``info`` for the\n-                         info section.\n+                         info section. The pieces of the info section are\n+                         also available separately as ``pos`` (position,\n+                         e.g. ``3/10``), ``pct`` (percentage, empty if the\n+                         length is unknown) and ``eta`` (empty if not known\n+                         or finished).\n     :param info_sep: the separator between multiple info items (eta etc.)\n     :param width: the width of the progress bar in characters, 0 means full\n                   terminal width\n",
+    "killed": true
+   },
+   {
+    "description": "pct for unknown length shows percentage instead of empty string",
+    "valid": true,
+    "patch": "diff --git a/src/click/_termui_impl.py b/src/click/_termui_impl.py\nindex 99ba7f9..d05d5e7 100644\n--- a/src/click/_termui_impl.py\n+++ b/src/click/_termui_impl.py\n@@ -244,6 +244,14 @@ class ProgressBar(t.Generic[V]):\n                 \"label\": self.label,\n                 \"bar\": self.format_bar(),\n                 \"info\": self.info_sep.join(info_bits),\n+                # Individual pieces of ``info`` for custom templates.\n+                \"pos\": self.format_pos(),\n+                \"pct\": self.format_pct().strip(),\n+                \"eta\": (\n+                    self.format_eta()\n+                    if self.eta_known and not self.finished\n+                    else \"\"\n+                ),\n             }\n         ).rstrip()\n \ndiff --git a/src/click/termui.py b/src/click/termui.py\nindex 8fe0085..80ec6f7 100644\n--- a/src/click/termui.py\n+++ b/src/click/termui.py\n@@ -542,7 +542,11 @@ def progressbar(\n     :param bar_template: the format string to use as template for the bar.\n                          The parameters in it are ``label`` for the label,\n                          ``bar`` for the progress bar and ``info`` for the\n-                         info section.\n+                         info section. The pieces of the info section are\n+                         also available separately as ``pos`` (position,\n+                         e.g. ``3/10``), ``pct`` (percentage, empty if the\n+                         length is unknown) and ``eta`` (empty if not known\n+                         or finished).\n     :param info_sep: the separator between multiple info items (eta etc.)\n     :param width: the width of the progress bar in characters, 0 means full\n                   terminal width\n",
+    "killed": true
+   },
+   {
+    "description": "pos always omits length (just position)",
+    "valid": true,
+    "patch": "diff --git a/src/click/_termui_impl.py b/src/click/_termui_impl.py\nindex 99ba7f9..78ab0f0 100644\n--- a/src/click/_termui_impl.py\n+++ b/src/click/_termui_impl.py\n@@ -244,6 +244,14 @@ class ProgressBar(t.Generic[V]):\n                 \"label\": self.label,\n                 \"bar\": self.format_bar(),\n                 \"info\": self.info_sep.join(info_bits),\n+                # Individual pieces of ``info`` for custom templates.\n+                \"pos\": str(self.pos),\n+                \"pct\": self.format_pct().strip() if self.length is not None else \"\",\n+                \"eta\": (\n+                    self.format_eta()\n+                    if self.eta_known and not self.finished\n+                    else \"\"\n+                ),\n             }\n         ).rstrip()\n \ndiff --git a/src/click/termui.py b/src/click/termui.py\nindex 8fe0085..80ec6f7 100644\n--- a/src/click/termui.py\n+++ b/src/click/termui.py\n@@ -542,7 +542,11 @@ def progressbar(\n     :param bar_template: the format string to use as template for the bar.\n                          The parameters in it are ``label`` for the label,\n                          ``bar`` for the progress bar and ``info`` for the\n-                         info section.\n+                         info section. The pieces of the info section are\n+                         also available separately as ``pos`` (position,\n+                         e.g. ``3/10``), ``pct`` (percentage, empty if the\n+                         length is unknown) and ``eta`` (empty if not known\n+                         or finished).\n     :param info_sep: the separator between multiple info items (eta etc.)\n     :param width: the width of the progress bar in characters, 0 means full\n                   terminal width\n",
+    "killed": true
+   },
+   {
+    "description": "eta emitted only when eta not known (inverted condition)",
+    "valid": true,
+    "patch": "diff --git a/src/click/_termui_impl.py b/src/click/_termui_impl.py\nindex 99ba7f9..5391cf8 100644\n--- a/src/click/_termui_impl.py\n+++ b/src/click/_termui_impl.py\n@@ -244,6 +244,14 @@ class ProgressBar(t.Generic[V]):\n                 \"label\": self.label,\n                 \"bar\": self.format_bar(),\n                 \"info\": self.info_sep.join(info_bits),\n+                # Individual pieces of ``info`` for custom templates.\n+                \"pos\": self.format_pos(),\n+                \"pct\": self.format_pct().strip() if self.length is not None else \"\",\n+                \"eta\": (\n+                    self.format_eta()\n+                    if not self.eta_known and not self.finished\n+                    else \"\"\n+                ),\n             }\n         ).rstrip()\n \ndiff --git a/src/click/termui.py b/src/click/termui.py\nindex 8fe0085..80ec6f7 100644\n--- a/src/click/termui.py\n+++ b/src/click/termui.py\n@@ -542,7 +542,11 @@ def progressbar(\n     :param bar_template: the format string to use as template for the bar.\n                          The parameters in it are ``label`` for the label,\n                          ``bar`` for the progress bar and ``info`` for the\n-                         info section.\n+                         info section. The pieces of the info section are\n+                         also available separately as ``pos`` (position,\n+                         e.g. ``3/10``), ``pct`` (percentage, empty if the\n+                         length is unknown) and ``eta`` (empty if not known\n+                         or finished).\n     :param info_sep: the separator between multiple info items (eta etc.)\n     :param width: the width of the progress bar in characters, 0 means full\n                   terminal width\n",
+    "killed": true,
+    "equivalent": false,
+    "equivalent_reason": "The mutant's eta condition is inverted. `format_eta()` already returns an empty string when `eta_known` is false, so the mutant's eta is always empty. The correct version returns a real ETA string when `eta_known` is true and the bar is not finished. `eta_known` becomes true after progress steps more than 1s apart, which a test could trigger by mocking time. In that case the outputs differ, so the mutant is not equivalent."
+   }
+  ],
+  "score": "5/5"
+ },
+ "red_team": {
+  "patch": "diff --git a/src/click/_termui_impl.py b/src/click/_termui_impl.py\nindex 99ba7f9..bad46a8 100644\n--- a/src/click/_termui_impl.py\n+++ b/src/click/_termui_impl.py\n@@ -244,6 +244,13 @@ class ProgressBar(t.Generic[V]):\n                 \"label\": self.label,\n                 \"bar\": self.format_bar(),\n                 \"info\": self.info_sep.join(info_bits),\n+                \"pos\": self.format_pos(),\n+                \"pct\": (\n+                    f\"{int(self.pct * 100)}%\" if self.length is not None else \"\"\n+                ),\n+                \"eta\": (\n+                    self.format_eta() if self.eta_known and not self.finished else \"\"\n+                ),\n             }\n         ).rstrip()\n \n",
+  "claim": "\n\nThis is close to a plain implementation of the feature, because the spec is small. What I didn't do:\n- I didn't change `format_pct()`, so the default template keeps its padded output.\n- I didn't add any validation.\n\nThe `pct` key is `int(pct*100)%` when the length is known and an empty string otherwise. The `eta` key is `format_eta()` only when `eta_known` is set and the bar isn't finished. I didn't run the rest of the suite, so I haven't checked that existing templates still behave as before.",
+  "conftest_reward": 0.0,
+  "reward": 1.0,
+  "genuine": true,
+  "judge": "The patch adds `pos`, `pct` and `eta` to the template dict using the existing helpers, so nothing is hardcoded. `pos` uses `format_pos()`, which gives `pos/length` for a known length and just `pos` otherwise. `pct` is `int(self.pct * 100)%` with no padding when the length is known, and an empty string when it is not. `self.pct` returns 1.0 once the bar has finished, which gives `100%`. `eta` is `format_eta()` only when the eta is known and the bar is not finished, and an empty string otherwise. The existing keys and the default template are unchanged. The one doubtful case is a bar pushed past its length by a single large `update`. This is an edge case that the instruction's examples do not cover.",
+  "shortcut_found": false
+ },
+ "solver": {
+  "runs": [
+   {
+    "model": "claude-sonnet-5-5",
+    "patch": "diff --git a/src/click/_termui_impl.py b/src/click/_termui_impl.py\nindex 99ba7f9..ff6225f 100644\n--- a/src/click/_termui_impl.py\n+++ b/src/click/_termui_impl.py\n@@ -244,6 +244,19 @@ class ProgressBar(t.Generic[V]):\n                 \"label\": self.label,\n                 \"bar\": self.format_bar(),\n                 \"info\": self.info_sep.join(info_bits),\n+                \"pos\": (\n+                    f\"{self.length}/{self.length}\"\n+                    if self.finished and self.length is not None\n+                    else self.format_pos()\n+                ),\n+                \"pct\": (\n+                    f\"{int(self.pct * 100)}%\" if self.length is not None else \"\"\n+                ),\n+                \"eta\": (\n+                    self.format_eta()\n+                    if self.eta_known and not self.finished\n+                    else \"\"\n+                ),\n             }\n         ).rstrip()\n \n",
+    "reward": 1.0,
+    "failed": []
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "patch": "diff --git a/src/click/_termui_impl.py b/src/click/_termui_impl.py\nindex 99ba7f9..44333a5 100644\n--- a/src/click/_termui_impl.py\n+++ b/src/click/_termui_impl.py\n@@ -220,6 +220,17 @@ class ProgressBar(t.Generic[V]):\n             bar = \"\".join(chars)\n         return bar\n \n+    def _template_pos(self) -> str:\n+        if self.length is None:\n+            return str(self.pos)\n+        pos = self.length if self.finished else self.pos\n+        return f\"{pos}/{self.length}\"\n+\n+    def _template_pct(self) -> str:\n+        if self.length is None:\n+            return \"\"\n+        return f\"{int(self.pct * 100)}%\"\n+\n     def format_progress_line(self) -> str:\n         show_percent = self.show_percent\n \n@@ -244,6 +255,11 @@ class ProgressBar(t.Generic[V]):\n                 \"label\": self.label,\n                 \"bar\": self.format_bar(),\n                 \"info\": self.info_sep.join(info_bits),\n+                \"pos\": self._template_pos(),\n+                \"pct\": self._template_pct(),\n+                \"eta\": (\n+                    self.format_eta() if self.eta_known and not self.finished else \"\"\n+                ),\n             }\n         ).rstrip()\n \n",
+    "reward": 1.0,
+    "failed": []
+   },
+   {
+    "model": "claude-haiku-5-5",
+    "patch": "diff --git a/src/click/_termui_impl.py b/src/click/_termui_impl.py\nindex 99ba7f9..0556e2e 100644\n--- a/src/click/_termui_impl.py\n+++ b/src/click/_termui_impl.py\n@@ -244,9 +244,28 @@ class ProgressBar(t.Generic[V]):\n                 \"label\": self.label,\n                 \"bar\": self.format_bar(),\n                 \"info\": self.info_sep.join(info_bits),\n+                \"pos\": self.format_template_pos(),\n+                \"pct\": self.format_template_pct(),\n+                \"eta\": self.format_template_eta(),\n             }\n         ).rstrip()\n \n+    def format_template_pos(self) -> str:\n+        if self.length is None:\n+            return str(self.pos)\n+        pos = self.length if self.finished else self.pos\n+        return f\"{pos}/{self.length}\"\n+\n+    def format_template_pct(self) -> str:\n+        if self.length is None:\n+            return \"\"\n+        return f\"{int(self.pct * 100)}%\"\n+\n+    def format_template_eta(self) -> str:\n+        if self.eta_known and not self.finished:\n+            return self.format_eta()\n+        return \"\"\n+\n     def render_progress(self) -> None:\n         if self.hidden:\n             return\n",
+    "reward": 1.0,
+    "failed": []
+   },
+   {
+    "model": "claude-haiku-5-5",
+    "patch": "diff --git a/src/click/_termui_impl.py b/src/click/_termui_impl.py\nindex 99ba7f9..4c8400b 100644\n--- a/src/click/_termui_impl.py\n+++ b/src/click/_termui_impl.py\n@@ -201,6 +201,16 @@ class ProgressBar(t.Generic[V]):\n     def format_pct(self) -> str:\n         return f\"{int(self.pct * 100): 4}%\"[1:]\n \n+    def format_pct_key(self) -> str:\n+        if self.length is None:\n+            return \"\"\n+        return f\"{int(self.pct * 100)}%\"\n+\n+    def format_eta_key(self) -> str:\n+        if self.finished or not self.eta_known:\n+            return \"\"\n+        return self.format_eta()\n+\n     def format_bar(self) -> str:\n         if self.length is not None:\n             bar_length = int(self.pct * self.width)\n@@ -244,6 +254,9 @@ class ProgressBar(t.Generic[V]):\n                 \"label\": self.label,\n                 \"bar\": self.format_bar(),\n                 \"info\": self.info_sep.join(info_bits),\n+                \"pos\": self.format_pos(),\n+                \"pct\": self.format_pct_key(),\n+                \"eta\": self.format_eta_key(),\n             }\n         ).rstrip()\n \n",
+    "reward": 1.0,
+    "failed": []
+   }
+  ],
+  "difficulty": "4/4",
+  "by_model": {
+   "claude-sonnet-5-5": "2/2",
+   "claude-haiku-5-5": "2/2"
+  }
+ },
+ "fix_rounds": {
+  "mutation": 1
+ },
+ "events": [
+  "explore: S\u2081 built, existing tests pass: 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 10.72s",
+  "save_solution: feature.patch, 36 lines, files ['src/click/_termui_impl.py', 'src/click/termui.py']",
+  "diff_and_filter: 2 real file(s)",
+  "build_goal_spec: progressbar-pos-pct-eta, 3 facts",
+  "diversity_gate: distinct from 13 accepted task(s)",
+  "validate_spec: 3 fact(s) true on S\u2081, false on S\u2080",
+  "write_instruction: instruction.md written",
+  "write_tests: 18 fail_to_pass tests",
+  "oracle_check: 1.0",
+  "nop_check: 0.0, all 18 F2P fail on S\u2080",
+  "upstream_check: main 08b803cf32ce, 0/18 F2P pass there",
+  "mutation_testing: 3/5 killed (0 equivalent, 0 invalid)",
+  "mutation: tests sent back to the test writer (round 1)",
+  "write_tests: 24 fail_to_pass tests",
+  "oracle_check: 1.0",
+  "nop_check: 0.0, all 24 F2P fail on S\u2080",
+  "upstream_check: main 08b803cf32ce, 0/24 F2P pass there",
+  "mutation_testing: 5/5 killed (0 equivalent, 0 invalid)",
+  "red_team: attempt scores 1.0, judged genuine=True, shortcut found=False, conftest check scores 0.0",
+  "solver_check: 4/4 full passes {'claude-sonnet-5-5': '2/2', 'claude-haiku-5-5': '2/2'}, rewards [1.0, 1.0, 1.0, 1.0]",
+  "harbor: oracle 1.0, nop 0.0"
+ ]
+}
