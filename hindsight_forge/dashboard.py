@@ -392,6 +392,66 @@ class _Tail(logging.Handler):
                            record.getMessage()))
 
 
+class _JsonLog(logging.Handler):
+    def __init__(self, emit):
+        super().__init__()
+        self.emit_event = emit
+
+    def emit(self, record: logging.LogRecord) -> None:
+        if record.name != "hindsight_forge.engine" and record.levelno < logging.WARNING:
+            return
+        self.emit_event("log", level=record.levelname, message=clip(record.getMessage(), 300))
+
+
+class EventStream:
+    """`run --events`: the live view's stream as one JSON object per line on stdout, for the web UI."""
+
+    def __init__(self, run_id: str, task_count: int, max_explorations: int, harden: list[str]):
+        self.run_id, self.task_count, self.max_explorations, self.harden = run_id, task_count, max_explorations, harden
+        self.runs: Counter = Counter()
+        self._last = ""
+        self._handler: logging.Handler | None = None
+
+    def emit(self, kind: str, **data) -> None:
+        print(json.dumps({"type": kind, "time": round(time.time(), 3), **data}, default=str), flush=True)
+
+    def __enter__(self) -> "EventStream":
+        self.emit("start", run_id=self.run_id, goal=len(self.harden) or self.task_count,
+                  max_explorations=self.max_explorations, harden=self.harden)
+        self._handler = _JsonLog(self.emit)
+        logging.getLogger().addHandler(self._handler)
+        return self
+
+    def __exit__(self, exc_type, exc, tb) -> None:
+        logging.getLogger().removeHandler(self._handler)
+        self.emit("end", error=f"{exc_type.__name__}: {exc}" if exc_type else None)
+
+    def on(self, mode: str, chunk: dict) -> None:
+        if mode == "values":
+            attempt, target = chunk.get("attempt"), chunk.get("target")
+            snapshot = {
+                "target": target.name if target else None,
+                "base_ref": chunk.get("base_ref"), "base_commit": chunk.get("base_commit"),
+                "explorations": chunk.get("explorations", 0),
+                "accepted": [str(slug) for slug in chunk.get("accepted", [])],
+                "dropped": [{"slug": r.get("slug"), "attempt": r.get("attempt"), "reason": r.get("reason", "")}
+                            for r in chunk.get("dropped", [])],
+                "attempt": {"number": attempt.number, "slug": attempt.slug, "title": attempt.title,
+                            "events": attempt.events} if attempt else None,
+            }
+            encoded = json.dumps(snapshot, default=str, sort_keys=True)
+            if encoded != self._last:  # values arrive after every node; send only changes
+                self._last = encoded
+                self.emit("state", **snapshot)
+            return
+        name = chunk["name"]
+        if "result" in chunk:
+            self.emit("step", node=name, status="error" if chunk.get("error") else "done", runs=self.runs[name])
+            return
+        self.runs[name] += 1
+        self.emit("step", node=name, status="running", runs=self.runs[name])
+
+
 class LiveRun:
     """Renders the run from LangGraph's stream: `tasks` events say which node runs, `values` the state."""
 

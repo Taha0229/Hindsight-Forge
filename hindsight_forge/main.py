@@ -15,7 +15,7 @@ from langsmith import traceable
 from pydantic import BaseModel
 
 from hindsight_forge.config import BASE_DIR, DEFAULT_MODEL, RUNS_DIR, SOLVER_MODELS, init_langsmith
-from hindsight_forge.dashboard import LiveRun, dashboard
+from hindsight_forge.dashboard import EventStream, LiveRun, dashboard
 from hindsight_forge.engine import ForgeEngine
 from hindsight_forge.llm import ask, get_model
 from hindsight_forge.logging_utils import LOG_FORMAT
@@ -67,7 +67,7 @@ def check() -> int:
 
 
 def run(target: str, tasks: int, max_explorations: int, skip: list[str], harden: list[str] | None = None,
-        repo: str | None = None, ref: str | None = None, live: bool = False) -> int:
+        repo: str | None = None, ref: str | None = None, live: bool = False, events: bool = False) -> int:
     """Run the pipeline on a target from targets/."""
     run_id = f"{target}-{datetime.now():%Y%m%d-%H%M%S}"
     log_file = RUNS_DIR / run_id / "run.log"  # the run's full log, kept with its other files
@@ -86,9 +86,10 @@ def run(target: str, tasks: int, max_explorations: int, skip: list[str], harden:
     inputs = {"target_name": target, "run_id": run_id, "task_count": tasks, "max_explorations": max_explorations,
               "skip": skip, "harden": harden or [], "repo": repo, "ref": ref}
     try:
-        if live:
+        if live or events:
             state = {}
-            with LiveRun(run_id, tasks, max_explorations, harden or []) as view:
+            view_type = LiveRun if live else EventStream
+            with view_type(run_id, tasks, max_explorations, harden or []) as view:
                 for mode, chunk in graph.stream(inputs, config, stream_mode=["tasks", "values"]):
                     view.on(mode, chunk)
                     if mode == "values":
@@ -122,6 +123,7 @@ def main() -> None:
     run_parser.add_argument("--repo", help="local clone (or URL) to read the target from; default: the target's repo_url")
     run_parser.add_argument("--ref", help="release tag or 40-character commit; default: the target's ref")
     run_parser.add_argument("--live", action="store_true", help="show the run as a live dashboard")
+    run_parser.add_argument("--events", action="store_true", help="print the run as JSON lines on stdout (web UI)")
 
     harden_parser = commands.add_parser("harden", help="send accepted tasks through the red team again")
     harden_parser.add_argument("--target", default="click")
@@ -136,7 +138,7 @@ def main() -> None:
         sys.exit(check())
     if args.command == "run":
         sys.exit(run(args.target, args.tasks, args.max_explorations, args.skip, repo=args.repo, ref=args.ref,
-                     live=args.live))
+                     live=args.live, events=args.events))
     if args.command == "harden":
         names = args.tasks or sorted(p.stem for p in (BASE_DIR / "evidence").glob(f"{args.target}-*.json"))
         sys.exit(run(args.target, 0, 0, [], harden=names, live=args.live))
