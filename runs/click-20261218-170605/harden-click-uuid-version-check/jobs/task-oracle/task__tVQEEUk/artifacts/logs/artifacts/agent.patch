@@ -1,0 +1,65 @@
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..2669e66 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -886,25 +886,53 @@ class BoolParamType(ParamType[bool]):
+ 
+ 
+ class UUIDParameterType(ParamType[uuid.UUID]):
++    """A UUID parameter.
++
++    :param version: If given, only UUIDs of this version (1 to 8) are
++        accepted.
++    """
++
+     name = "uuid"
+ 
++    def __init__(self, version: int | None = None) -> None:
++        if version is not None and version not in (1, 2, 3, 4, 5, 6, 7, 8):
++            raise ValueError(f"Invalid UUID version: {version!r}.")
++
++        self.version = version
++
+     def convert(
+         self, value: uuid.UUID | str, param: Parameter | None, ctx: Context | None
+     ) -> uuid.UUID:
+         if isinstance(value, uuid.UUID):
+-            return value
++            result = value
++        else:
++            value = value.strip()
+ 
+-        value = value.strip()
++            try:
++                result = uuid.UUID(value)
++            except ValueError:
++                self.fail(
++                    _("{value!r} is not a valid UUID.").format(value=value),
++                    param,
++                    ctx,
++                )
+ 
+-        try:
+-            return uuid.UUID(value)
+-        except ValueError:
++        if self.version is not None and result.version != self.version:
+             self.fail(
+-                _("{value!r} is not a valid UUID.").format(value=value), param, ctx
++                _("{value!r} is not a version {version} UUID.").format(
++                    value=str(result), version=self.version
++                ),
++                param,
++                ctx,
+             )
+ 
++        return result
++
+     def __repr__(self) -> str:
+-        return "UUID"
++        if self.version is None:
++            return "UUID"
++
++        return f"UUID(version={self.version})"
+ 
+ 
+ class FileInfoDict(ParamTypeInfoDict):

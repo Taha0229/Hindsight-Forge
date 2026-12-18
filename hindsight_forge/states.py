@@ -47,6 +47,7 @@ class Attempt(BaseModel):
 
     number: int
     escalation: int = 0  # times the explorer built on its own easy feature
+    reloaded: bool = False  # an accepted task checked again (harden): never escalated
     fallback: "Attempt | None" = None  # the easy version, accepted if the harder one is dropped
     dir: str  # runs/<run_id>/attempt-<n>
     task_dir: str  # the Harbor task package being built

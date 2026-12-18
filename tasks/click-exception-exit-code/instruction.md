@@ -9,4 +9,4 @@ Allow `ClickException` and `UsageError` to take a keyword-only `exit_code` argum
 - A non-int `exit_code` raises `TypeError` at construction, for both `ClickException` and `UsageError`. This includes `str` and `float` values, and `bool` values such as `True`, even though `bool` is a subclass of `int`. A valid int must still work.
 - Not passing `exit_code` leaves existing behaviour unchanged.
 
-Make your changes under `src/`; changes elsewhere are not graded.
+Make your changes under `src/`; changes elsewhere are not graded. The repository's existing tests must still pass.

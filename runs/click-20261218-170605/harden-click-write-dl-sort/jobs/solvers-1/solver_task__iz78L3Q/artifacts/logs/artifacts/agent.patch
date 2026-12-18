@@ -1,0 +1,64 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..6b00622 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -1303,7 +1303,7 @@ class Command:
+ 
+         if opts:
+             with formatter.section(_("Options")):
+-                formatter.write_dl(opts)
++                formatter.write_dl(opts, sort=False)
+ 
+     def format_arguments(self, ctx: Context, formatter: HelpFormatter) -> None:
+         """Writes all arguments into the formatter, if at least one is documented.
+@@ -1316,7 +1316,7 @@ class Command:
+ 
+         if any(arg.help is not None for arg in args):
+             with formatter.section(_("Positional arguments")):
+-                formatter.write_dl([arg.get_help_record(ctx) for arg in args])
++                formatter.write_dl([arg.get_help_record(ctx) for arg in args], sort=False)
+ 
+     def format_epilog(self, ctx: Context, formatter: HelpFormatter) -> None:
+         """Writes the epilog into the formatter if it exists."""
+@@ -2001,7 +2001,7 @@ class Group(Command):
+ 
+             if rows:
+                 with formatter.section(_("Commands")):
+-                    formatter.write_dl(rows)
++                    formatter.write_dl(rows, sort=False)
+ 
+     def parse_args(self, ctx: Context, args: list[str]) -> list[str]:
+         if not args and self.no_args_is_help and not ctx.resilient_parsing:
+diff --git a/src/click/formatting.py b/src/click/formatting.py
+index c4aa2de..d4b117b 100644
+--- a/src/click/formatting.py
++++ b/src/click/formatting.py
+@@ -4,6 +4,7 @@ import collections.abc as cabc
+ from contextlib import contextmanager
+ from gettext import gettext as _
+ 
++from ._compat import strip_ansi
+ from ._compat import term_len
+ from .parser import _split_opt
+ 
+@@ -231,6 +232,7 @@ class HelpFormatter:
+         rows: cabc.Iterable[tuple[str, str]],
+         col_max: int = 30,
+         col_spacing: int = 2,
++        sort: bool = True,
+     ) -> None:
+         """Writes a definition list into the buffer.  This is how options
+         and commands are usually formatted.
+@@ -239,8 +241,12 @@ class HelpFormatter:
+         :param col_max: the maximum width of the first column.
+         :param col_spacing: the number of spaces between the first and
+                             second column.
++        :param sort: sort rows by term, case-insensitively and ignoring
++                     ANSI codes. The sort is stable.
+         """
+         rows = list(rows)
++        if sort:
++            rows.sort(key=lambda row: strip_ansi(row[0]).lower())
+         widths = measure_table(rows)
+         if len(widths) != 2:
+             raise TypeError("Expected two columns for definition list")

@@ -1,0 +1,70 @@
+diff --git a/src/click/exceptions.py b/src/click/exceptions.py
+index 6272c38..24a94c4 100644
+--- a/src/click/exceptions.py
++++ b/src/click/exceptions.py
+@@ -32,22 +32,37 @@ def _format_possibilities(possibilities: list[str]) -> str:
+     ).format(possibility=possibility_str, possibilities=possibility_str)
+ 
+ 
++_UNSET: t.Any = object()
++
++
++def _check_exit_code(exit_code: object) -> None:
++    # bool is a subclass of int, but it is not a meaningful exit code here.
++    if not isinstance(exit_code, int) or isinstance(exit_code, bool):
++        raise TypeError(
++            f"'exit_code' must be an int, not {type(exit_code).__name__}."
++        )
++
++
+ class ClickException(Exception):
+     """An exception that Click can handle and show to the user."""
+ 
+     #: The exit code for this exception.
+-    exit_code: t.ClassVar[int] = 1
++    exit_code: int = 1
+ 
+     show_color: t.Final[bool | None]
+     message: t.Final[str]
+ 
+-    def __init__(self, message: str) -> None:
++    def __init__(self, message: str, *, exit_code: t.Any = _UNSET) -> None:
+         super().__init__(message)
+         # The context will be removed by the time we print the message, so cache
+         # the color settings here to be used later on (in `show`)
+         self.show_color = resolve_color_default()
+         self.message = message
+ 
++        if exit_code is not _UNSET:
++            _check_exit_code(exit_code)
++            self.exit_code = exit_code
++
+     def format_message(self) -> str:
+         return self.message
+ 
+@@ -72,15 +87,22 @@ class UsageError(ClickException):
+     :param message: the error message to display.
+     :param ctx: optionally the context that caused this error.  Click will
+                 fill in the context automatically in some situations.
++    :param exit_code: override the exit code for this exception.
+     """
+ 
+-    exit_code: t.ClassVar[int] = 2
++    exit_code: int = 2
+ 
+     ctx: Context | None
+     cmd: t.Final[Command | None]
+ 
+-    def __init__(self, message: str, ctx: Context | None = None) -> None:
+-        super().__init__(message)
++    def __init__(
++        self,
++        message: str,
++        ctx: Context | None = None,
++        *,
++        exit_code: t.Any = _UNSET,
++    ) -> None:
++        super().__init__(message, exit_code=exit_code)
+         self.ctx = ctx
+         self.cmd = self.ctx.command if self.ctx else None
+ 

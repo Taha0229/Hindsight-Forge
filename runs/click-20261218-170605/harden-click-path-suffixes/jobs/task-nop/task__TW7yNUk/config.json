@@ -1,0 +1,11 @@
+{
+    "task": {
+        "path": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261218-170605/harden-click-path-suffixes/task"
+    },
+    "trial_name": "task__TW7yNUk",
+    "trials_dir": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261218-170605/harden-click-path-suffixes/jobs/task-nop",
+    "agent": {
+        "name": "nop"
+    },
+    "job_id": "5c156ec5-b2a3-4b28-a49d-e7d94753e2ae"
+}

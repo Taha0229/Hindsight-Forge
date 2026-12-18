@@ -1,0 +1,11 @@
+{
+    "task": {
+        "path": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261218-170620/harden-click-format-filename-max-length/task"
+    },
+    "trial_name": "task__CWG6pkN",
+    "trials_dir": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261218-170620/harden-click-format-filename-max-length/jobs/task-nop",
+    "agent": {
+        "name": "nop"
+    },
+    "job_id": "deef99b7-7a0d-4f29-b9e4-3fa1657a1803"
+}

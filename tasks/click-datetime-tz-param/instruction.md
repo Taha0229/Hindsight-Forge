@@ -9,4 +9,4 @@ Extend `click.DateTime` so it accepts an optional `tz` argument. When set, parse
 - A datetime that already has a time zone is left unchanged by `tz`. For example, a value parsed with a format containing `%z` keeps the `utcoffset` from the input string and is not replaced by the configured `tz`.
 - `to_info_dict()` includes a `'tz'` key only when `tz` is set. Without `tz`, the info dict has no `'tz'` key.
 
-Make your changes under `src/`; changes elsewhere are not graded.
+Make your changes under `src/`; changes elsewhere are not graded. The repository's existing tests must still pass.

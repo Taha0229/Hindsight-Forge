@@ -1,0 +1,25 @@
+diff --git a/src/click/shell_completion.py b/src/click/shell_completion.py
+index 9cf2314..08367f0 100644
+--- a/src/click/shell_completion.py
++++ b/src/click/shell_completion.py
+@@ -100,6 +100,20 @@ class CompletionItem(t.Generic[_ValueT_co]):
+     def __getattr__(self, name: str) -> t.Any:
+         return self._info.get(name)
+ 
++    def __repr__(self) -> str:
++        parts = [repr(self.value)]
++
++        if self.type != "plain":
++            parts.append(f"type={self.type!r}")
++
++        if self.help is not None:
++            parts.append(f"help={self.help!r}")
++
++        for key, val in self._info.items():
++            parts.append(f"{key}={val!r}")
++
++        return f"{type(self).__name__}({', '.join(parts)})"
++
+ 
+ # Only Bash >= 4.4 has the nosort option.
+ _SOURCE_BASH = """\

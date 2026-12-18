@@ -1,0 +1,11 @@
+{
+    "task": {
+        "path": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261218-170605/harden-click-completionitem-repr/task"
+    },
+    "trial_name": "task__3fiyLqE",
+    "trials_dir": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261218-170605/harden-click-completionitem-repr/jobs/task-nop",
+    "agent": {
+        "name": "nop"
+    },
+    "job_id": "8a7fcb88-1cc4-4e95-a613-d472f5b4a8f3"
+}

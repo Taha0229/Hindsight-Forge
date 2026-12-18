@@ -11,4 +11,4 @@ Add an optional `multiple_of` keyword argument to `click.IntRange` so that a com
 - **Interaction with clamping:** The divisibility check is applied before clamping. With `clamp=True` (e.g. `click.IntRange(min, max, clamp=True, multiple_of=4)`), a non-multiple is still rejected with exit code 2 and the body does not run, even if it is outside the `min`/`max` range. A multiple that lies above `max` is clamped to `max` and succeeds with exit code 0.
 - **Info dict:** `IntRange.to_info_dict()` includes a `multiple_of` key with the configured value only when `multiple_of` is set (e.g. `4` for `multiple_of=4`). When `multiple_of` is not set, the key is absent.
 
-Make your changes under `src/`; changes elsewhere are not graded.
+Make your changes under `src/`; changes elsewhere are not graded. The repository's existing tests must still pass.

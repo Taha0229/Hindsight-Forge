@@ -8,5 +8,6 @@ Add an optional `min_length` parameter to `click.password_option`. When set, a p
 - If every supplied password is too short and the input runs out, the command aborts with exit code 1 and the command body never runs.
 - A user-supplied `callback` still runs, but only after the length check. It never receives a value shorter than `min_length`. Its return value replaces the parameter value passed to the command.
 - When no value is provided (the value is `None`), the length check is skipped. For example, with `prompt=False, min_length=3` and no `--password` given, the command runs with exit code 0 and receives `None`.
+- The default password prompt text is the label `Password` followed by a colon (`Password:`). A re-prompt after a rejected password uses the same text as the first prompt, so each prompt can be counted by searching the output for that string.
 
-Make your changes under `src/`; changes elsewhere are not graded.
+Make your changes under `src/`; changes elsewhere are not graded. The repository's existing tests must still pass.

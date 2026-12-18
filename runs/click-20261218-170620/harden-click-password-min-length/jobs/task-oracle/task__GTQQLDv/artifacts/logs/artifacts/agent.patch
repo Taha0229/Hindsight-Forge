@@ -1,0 +1,76 @@
+diff --git a/src/click/decorators.py b/src/click/decorators.py
+index 0c7b6c4..901ac62 100644
+--- a/src/click/decorators.py
++++ b/src/click/decorators.py
+@@ -4,6 +4,7 @@ import inspect
+ import typing as t
+ from functools import update_wrapper
+ from gettext import gettext as _
++from gettext import ngettext
+ 
+ from .core import Argument
+ from .core import Command
+@@ -11,6 +12,7 @@ from .core import Context
+ from .core import Group
+ from .core import Option
+ from .core import Parameter
++from .exceptions import BadParameter
+ from .globals import get_current_context
+ from .utils import echo
+ 
+@@ -401,14 +403,54 @@ def confirmation_option(*param_decls: str, **kwargs: t.Any) -> t.Callable[[FC],
+     return option(*param_decls, **kwargs)
+ 
+ 
+-def password_option(*param_decls: str, **kwargs: t.Any) -> t.Callable[[FC], FC]:
++def password_option(
++    *param_decls: str, min_length: int | None = None, **kwargs: t.Any
++) -> t.Callable[[FC], FC]:
+     """Add a ``--password`` option which prompts for a password, hiding
+     input and asking to enter the value again for confirmation.
+ 
+     :param param_decls: One or more option names. Defaults to the single
+         value ``"--password"``.
++    :param min_length: Reject passwords shorter than this many
++        characters with a :exc:`BadParameter` error, which makes the
++        prompt ask again. A ``callback`` passed in ``kwargs`` runs
++        after this check.
+     :param kwargs: Extra arguments are passed to :func:`option`.
++    :raise ValueError: ``min_length`` is not a positive integer.
+     """
++    if min_length is not None:
++        if (
++            not isinstance(min_length, int)
++            or isinstance(min_length, bool)
++            or min_length < 1
++        ):
++            raise ValueError(
++                f"'min_length' must be a positive integer, got {min_length!r}."
++            )
++
++        user_callback = kwargs.get("callback")
++        required = min_length
++
++        def check_length(ctx: Context, param: Parameter, value: t.Any) -> t.Any:
++            # Skip unset values, for example when prompting is disabled.
++            if value is not None and len(value) < required:
++                raise BadParameter(
++                    ngettext(
++                        "Password must be at least {length} character long.",
++                        "Password must be at least {length} characters long.",
++                        required,
++                    ).format(length=required),
++                    ctx=ctx,
++                    param=param,
++                )
++
++            if user_callback is not None:
++                return user_callback(ctx, param, value)
++
++            return value
++
++        kwargs["callback"] = check_length
++
+     if not param_decls:
+         param_decls = ("--password",)
+ 

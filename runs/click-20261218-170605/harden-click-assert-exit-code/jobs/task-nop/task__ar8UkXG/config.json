@@ -1,0 +1,11 @@
+{
+    "task": {
+        "path": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261218-170605/harden-click-assert-exit-code/task"
+    },
+    "trial_name": "task__ar8UkXG",
+    "trials_dir": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261218-170605/harden-click-assert-exit-code/jobs/task-nop",
+    "agent": {
+        "name": "nop"
+    },
+    "job_id": "9ea5a5fa-61b3-4c1f-8f9f-301255f78645"
+}

@@ -1,0 +1,35 @@
+diff --git a/src/click/testing.py b/src/click/testing.py
+index 58696e9..c7db477 100644
+--- a/src/click/testing.py
++++ b/src/click/testing.py
+@@ -279,6 +279,30 @@ class Result:
+         self.exception = exception
+         self.exc_info = exc_info
+ 
++    def assert_exit_code(self, expected: int | cabc.Collection[int] = 0) -> Result:
++        """Assert the exit code is ``expected`` (an int or collection of
++        ints) and return this result, otherwise raise ``AssertionError``.
++        """
++        if isinstance(expected, int):
++            allowed: cabc.Collection[int] = (expected,)
++        else:
++            allowed = tuple(expected)
++            if not allowed:
++                raise ValueError("'expected' must not be empty.")
++
++        if self.exit_code in allowed:
++            return self
++
++        msg = f"Expected exit code {expected!r}, got {self.exit_code}."
++        cause = None
++        if self.exception is not None and not isinstance(
++            self.exception, SystemExit
++        ):
++            cause = self.exception
++            msg += f"\nException: {type(cause).__name__}: {cause}"
++        msg += f"\nOutput:\n{self.output}"
++        raise AssertionError(msg) from cause
++
+     @property
+     def output(self) -> str:
+         """The terminal output as unicode string, as the user would see it.

@@ -1,0 +1,63 @@
+{
+    "id": "d664f338-684e-4a4a-b8b3-d574fd30bc03",
+    "started_at": "2026-12-18T17:10:26.776387",
+    "updated_at": "2026-12-18T17:13:40.541326",
+    "finished_at": "2026-12-18T17:13:40.541326",
+    "n_total_trials": 4,
+    "stats": {
+        "n_completed_trials": 4,
+        "n_errored_trials": 0,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "claude-code__claude-sonnet-5-5__adhoc": {
+                "n_trials": 2,
+                "n_errors": 0,
+                "metrics": [
+                    {
+                        "mean": 1.0
+                    }
+                ],
+                "pass_at_k": {
+                    "2": 1.0
+                },
+                "reward_stats": {
+                    "reward": {
+                        "1.0": [
+                            "solver_task__2Uu6nkb",
+                            "solver_task__xPbtXhR"
+                        ]
+                    }
+                },
+                "exception_stats": {}
+            },
+            "claude-code__claude-haiku-5-5__adhoc": {
+                "n_trials": 2,
+                "n_errors": 0,
+                "metrics": [
+                    {
+                        "mean": 1.0
+                    }
+                ],
+                "pass_at_k": {
+                    "2": 1.0
+                },
+                "reward_stats": {
+                    "reward": {
+                        "1.0": [
+                            "solver_task__eGzqEyY",
+                            "solver_task__csg3evH"
+                        ]
+                    }
+                },
+                "exception_stats": {}
+            }
+        },
+        "n_input_tokens": 453178,
+        "n_cache_tokens": 420405,
+        "n_output_tokens": 12626,
+        "cost_usd": 0.10251204
+    }
+}

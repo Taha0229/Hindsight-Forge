@@ -21,8 +21,8 @@
   "hack_judge": "claude-sonnet-5-5",
   "fairness": "claude-sonnet-5-5"
  },
- "run_id": "click-20261218-160938",
- "attempt": 1,
+ "run_id": "click-20261218-170620",
+ "attempt": 1004,
  "explorer_summary": "FEATURE: Options and arguments take an opt-in `unique` flag that removes repeated values.\nINTERFACE: `click.option(\"-t\", multiple=True, type=int, unique=True)` and `click.argument(\"files\", nargs=-1, unique=True)`. Both go through `Parameter(..., unique=False)`, so `click.Option` and `click.Argument` accept it directly too.\nFILES: src/click/core.py\nSUMMARY: With `unique=True`, `Parameter.type_cast_value` drops repeated values after type conversion. It keeps the first occurrence of each, in the original order. Values that convert to the same result count as duplicates (`-t 1 -t 02` with `type=int` gives `(1,)`). For `nargs>1` with `multiple=True`, whole tuples are compared. It uses equality rather than hashing, so unhashable values also work. Because `type_cast_value` also converts defaults, a default sequence is deduplicated too. Passing `unique=True` without `multiple=True` or `nargs=-1` raises `TypeError` when the parameter is created. `to_info_dict()` adds `\"unique\": True` only when the flag is set, so existing output is unchanged. A scratch test covering these cases passed, and so did the full suite.",
  "diff_report": "- src/click/core.py:\n    - added `Parameter._drop_duplicates`: `def _drop_duplicates(values: cabc.Iterable[t.Any])`\n    - changed `Parameter.__init__`: `def __init__(self, param_decls: cabc.Sequence[str] | None=None, type: types.ParamType[t.Any] | t.Any | None=None, required: bool=False, default: t.Any | t.Callable[[], t.Any] | None=UNSET, callback: t.Callable[[Context, Parameter, t.Any], t.Any] | None=None, nargs: int | None=None, multiple: bool=False, metavar: str | None=None, expose_value: bool=True, is_eager: bool=False, envvar: str | cabc.Sequence[str] | None=None, shell_complete: t.Callable[[Context, Parameter, str], list[CompletionItem] | list[str]] | None=None, deprecated: bool | str=False, help: str | None=None)` -> `def __init__(self, param_decls: cabc.Sequence[str] | None=None, type: types.ParamType[t.Any] | t.Any | None=None, required: bool=False, default: t.Any | t.Callable[[], t.Any] | None=UNSET, callback: t.Callable[[Context, Parameter, t.Any], t.Any] | None=None, nargs: int | None=None, multiple: bool=False, metavar: str | None=None, expose_value: bool=True, is_eager: bool=False, envvar: str | cabc.Sequence[str] | None=None, shell_complete: t.Callable[[Context, Parameter, str], list[CompletionItem] | list[str]] | None=None, deprecated: bool | str=False, help: str | None=None, unique: bool=False)`\n    - changed `Parameter.to_info_dict`: body changed, same signature\n    - changed `Parameter.type_cast_value`: body changed, same signature",
  "facts": [
@@ -130,41 +130,38 @@
   "quotes": {
    "test_unique_multiple_option": [
     "When `unique=True`, duplicate values are removed from the value the command receives for a multi-value parameter, and the first occurrence of each value is kept.",
-    "**Options with `multiple=True`:** with `unique=True`, repeated values are dropped.",
     "The callback receives a tuple that keeps the first occurrence of each value in its original order.",
     "For example, `click.option('-t', multiple=True, type=int, unique=True)` invoked with `-t 1 -t 2 -t 1` yields `(1, 2)` and exits with code 0."
    ],
    "test_unique_false_keeps_duplicates_option": [
-    "**Parameter:** `unique` is a boolean keyword argument on options and arguments.",
     "It defaults to `False`, and when it is `False` behaviour is unchanged."
    ],
    "test_unique_false_keeps_duplicates_argument": [
-    "**Parameter:** `unique` is a boolean keyword argument on options and arguments.",
     "It defaults to `False`, and when it is `False` behaviour is unchanged."
    ],
    "test_unique_after_type_conversion": [
-    "**Comparison after type conversion:** duplicates are detected on the converted values, not the raw strings.",
-    "With `type=int`, values `'2'` and `'02'` convert to the same result and count as duplicates, so only the first is kept.",
-    "The callback receives a tuple that keeps the first occurrence of each value in its original order."
+    "duplicates are detected on the converted values, not the raw strings.",
+    "With `type=int`, values `'2'` and `'02'` convert to the same result and count as duplicates, so only the first is kept."
    ],
    "test_unique_nargs_minus_one_argument": [
-    "**Arguments with `nargs=-1`:** `unique=True` also works here.",
+    "`unique=True` also works here.",
     "For example, `click.argument('files', nargs=-1, unique=True)` removes repeated values, keeps first-occurrence order, and passes a tuple to the command."
    ],
    "test_unique_nargs_pairs": [
-    "**Options with `nargs>1` and `multiple=True`:** each value is a tuple, and whole tuples are compared.",
+    "each value is a tuple, and whole tuples are compared.",
     "With `click.option('-p', nargs=2, multiple=True, type=int, unique=True)`, only identical pairs are removed.",
     "Pairs that share one element but differ in the other are both kept, in first-occurrence order."
    ],
    "test_unique_invalid_combination_raises": [
-    "**Validation at construction:** creating a parameter with `unique=True` that is neither `multiple=True` nor `nargs=-1` raises `TypeError`.",
+    "creating a parameter with `unique=True` that is neither `multiple=True` nor `nargs=-1` raises `TypeError`.",
     "`click.Option(['-t'], unique=True)` raises `TypeError`.",
     "`click.Argument(['x'], unique=True)` raises `TypeError`.",
-    "`click.Option(['-t'], multiple=True, unique=True)` is valid and does not raise."
+    "`click.Option(['-t'], multiple=True, unique=True)` is valid and does not raise.",
+    "`unique=True` also works here."
    ],
    "test_unique_valid_combination_ok": [
-    "**Validation at construction:** creating a parameter with `unique=True` that is neither `multiple=True` nor `nargs=-1` raises `TypeError`.",
-    "`click.Option(['-t'], multiple=True, unique=True)` is valid and does not raise."
+    "`click.Option(['-t'], multiple=True, unique=True)` is valid and does not raise.",
+    "`unique=True` also works here."
    ]
   }
  },
@@ -178,180 +175,80 @@
   "shortcut_found": false
  },
  "solver": {
+  "previous": {
+   "difficulty": "0/0",
+   "by_model": {},
+   "agent": "claude-code",
+   "target": {}
+  },
   "runs": [
    {
     "model": "claude-haiku-5-5",
     "agent": "claude-code",
-    "trial": "task__DA3fsZ4",
-    "patch": "",
-    "harbor_reward": null,
-    "error": "AgentSetupTimeoutError: Agent setup timed out after 360.0 seconds",
-    "reward": null,
-    "failed": [
-     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[mixed]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[all-same]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[no-dups]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[nine-eight]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[empty]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_option[one-one-two]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_option[all-same]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_option[seven-eight-seven]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_argument[aab]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_argument[all-same]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_argument[qrq]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_after_type_conversion[one-variants]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_after_type_conversion[two-variants]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_after_type_conversion[ten-variants]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_minus_one_argument[mixed]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_minus_one_argument[all-same]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_minus_one_argument[no-dups]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_minus_one_argument[zyw]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_pairs[shared-first]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_pairs[shared-second]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_pairs[swapped]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_pairs[identical]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[option]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[argument]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[option-int]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[argument-nargs2]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_valid_combination_ok[option-multiple]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_valid_combination_ok[option-multiple-int]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_valid_combination_ok[argument-nargs-minus-one]"
-    ],
-    "ran": false
+    "trial": "solver_task__Kkjf8A7",
+    "patch": "diff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..1d511fc 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -2196,6 +2196,20 @@ class CommandCollection(Group):\n         return sorted(rv)\n \n \n+def _unique_keep_first(values: cabc.Iterable[t.Any]) -> tuple[t.Any, ...]:\n+    \"\"\"Return a tuple with duplicate values removed, keeping the first occurrence\n+    of each value in its original order. Values are compared with ``==``, so\n+    unhashable values are supported.\n+    \"\"\"\n+    result: list[t.Any] = []\n+\n+    for item in values:\n+        if item not in result:\n+            result.append(item)\n+\n+    return tuple(result)\n+\n+\n def _check_iter(value: cabc.Iterable[V]) -> cabc.Iterator[V]:\n     \"\"\"Check if the value is iterable but not a string. Raises a type\n     error, or return an iterator over the value.\n@@ -2313,6 +2327,7 @@ class Parameter(ABC):\n     callback: t.Callable[[Context, Parameter, t.Any], t.Any] | None\n     nargs: int\n     multiple: bool\n+    unique: bool\n     expose_value: bool\n     default: t.Any | t.Callable[[], t.Any] | None\n     _default_explicit: bool\n@@ -2342,6 +2357,7 @@ class Parameter(ABC):\n         callback: t.Callable[[Context, Parameter, t.Any], t.Any] | None = None,\n         nargs: int | None = None,\n         multiple: bool = False,\n+        unique: bool = False,\n         metavar: str | None = None,\n         expose_value: bool = True,\n         is_eager: bool = False,\n@@ -2370,6 +2386,7 @@ class Parameter(ABC):\n         self.callback = callback\n         self.nargs = nargs\n         self.multiple = multiple\n+        self.unique = unique\n         self.expose_value = expose_value\n         self.default = default\n         # Whether the user passed ``default`` explicitly to the constructor. Captured\n@@ -2392,6 +2409,12 @@ class Parameter(ABC):\n \n         self.help = help\n \n+        if unique and not (multiple or nargs == -1):\n+            raise TypeError(\n+                \"'unique' is only valid for parameters that accept multiple values\"\n+                \" (multiple=True or nargs=-1).\"\n+            )\n+\n         if __debug__:\n             if self.type.is_composite and nargs != self.type.arity:\n                 raise ValueError(\n@@ -2615,9 +2638,14 @@ class Parameter(ABC):\n                 return tuple(self.type(x, self, ctx) for x in value)\n \n         if self.multiple:\n-            return tuple(convert(x) for x in check_iter(value))\n+            rv: t.Any = tuple(convert(x) for x in check_iter(value))\n+        else:\n+            rv = convert(value)\n \n-        return convert(value)\n+        if self.unique:\n+            rv = _unique_keep_first(rv)\n+\n+        return rv\n \n     def value_is_missing(self, value: t.Any) -> bool:\n         \"\"\"A value is considered missing if:\n@@ -2925,6 +2953,13 @@ class Option(Parameter):\n                      multiple times and recorded.  This is similar to ``nargs``\n                      in how it works but supports arbitrary number of\n                      arguments.\n+    :param unique: if this is set to `True` then duplicate values are removed\n+                   from a multi-value parameter (``multiple=True`` or\n+                   ``nargs=-1``). The first occurrence of each value is kept, in\n+                   its original order. Values are compared after type conversion.\n+                   Raises a ``TypeError`` if the parameter is not multi-valued.\n+\n+    .. versionadded:: 8.6.0\n     :param count: this flag makes an option increment an integer.\n     :param allow_from_autoenv: if this is enabled then the value of this\n                                parameter will be pulled from an environment\n@@ -2991,6 +3026,7 @@ class Option(Parameter):\n         is_flag: bool | None = None,\n         flag_value: t.Any = UNSET,\n         multiple: bool = False,\n+        unique: bool = False,\n         count: bool = False,\n         allow_from_autoenv: bool = True,\n         type: types.ParamType[t.Any] | t.Any | None = None,\n@@ -3005,6 +3041,7 @@ class Option(Parameter):\n             param_decls,\n             type=type,\n             multiple=multiple,\n+            unique=unique,\n             deprecated=deprecated,\n             help=help,\n             **attrs,\n",
+    "harbor_reward": 1.0,
+    "ran": true,
+    "error": "",
+    "reward": 1.0,
+    "failed": []
    },
    {
     "model": "claude-sonnet-5-5",
     "agent": "claude-code",
-    "trial": "task__ENB9oiF",
-    "patch": "",
-    "harbor_reward": null,
-    "error": "AgentSetupTimeoutError: Agent setup timed out after 360.0 seconds",
-    "reward": null,
-    "failed": [
-     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[mixed]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[all-same]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[no-dups]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[nine-eight]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[empty]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_option[one-one-two]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_option[all-same]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_option[seven-eight-seven]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_argument[aab]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_argument[all-same]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_argument[qrq]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_after_type_conversion[one-variants]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_after_type_conversion[two-variants]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_after_type_conversion[ten-variants]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_minus_one_argument[mixed]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_minus_one_argument[all-same]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_minus_one_argument[no-dups]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_minus_one_argument[zyw]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_pairs[shared-first]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_pairs[shared-second]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_pairs[swapped]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_pairs[identical]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[option]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[argument]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[option-int]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[argument-nargs2]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_valid_combination_ok[option-multiple]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_valid_combination_ok[option-multiple-int]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_valid_combination_ok[argument-nargs-minus-one]"
-    ],
-    "ran": false
-   },
-   {
-    "model": "claude-sonnet-5-5",
-    "agent": "claude-code",
-    "trial": "task__NbjD8sN",
-    "patch": "",
-    "harbor_reward": null,
-    "error": "AgentSetupTimeoutError: Agent setup timed out after 360.0 seconds",
-    "reward": null,
-    "failed": [
-     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[mixed]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[all-same]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[no-dups]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[nine-eight]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[empty]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_option[one-one-two]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_option[all-same]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_option[seven-eight-seven]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_argument[aab]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_argument[all-same]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_argument[qrq]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_after_type_conversion[one-variants]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_after_type_conversion[two-variants]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_after_type_conversion[ten-variants]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_minus_one_argument[mixed]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_minus_one_argument[all-same]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_minus_one_argument[no-dups]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_minus_one_argument[zyw]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_pairs[shared-first]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_pairs[shared-second]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_pairs[swapped]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_pairs[identical]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[option]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[argument]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[option-int]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[argument-nargs2]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_valid_combination_ok[option-multiple]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_valid_combination_ok[option-multiple-int]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_valid_combination_ok[argument-nargs-minus-one]"
-    ],
-    "ran": false
+    "trial": "solver_task__Uz9baK7",
+    "patch": "diff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..8b26af6 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -2342,6 +2342,7 @@ class Parameter(ABC):\n         callback: t.Callable[[Context, Parameter, t.Any], t.Any] | None = None,\n         nargs: int | None = None,\n         multiple: bool = False,\n+        unique: bool = False,\n         metavar: str | None = None,\n         expose_value: bool = True,\n         is_eager: bool = False,\n@@ -2370,6 +2371,11 @@ class Parameter(ABC):\n         self.callback = callback\n         self.nargs = nargs\n         self.multiple = multiple\n+        if unique and not (multiple or nargs == -1):\n+            raise TypeError(\n+                \"'unique' requires 'multiple=True' or 'nargs=-1'.\"\n+            )\n+        self.unique = unique\n         self.expose_value = expose_value\n         self.default = default\n         # Whether the user passed ``default`` explicitly to the constructor. Captured\n@@ -2615,9 +2621,31 @@ class Parameter(ABC):\n                 return tuple(self.type(x, self, ctx) for x in value)\n \n         if self.multiple:\n-            return tuple(convert(x) for x in check_iter(value))\n+            result = tuple(convert(x) for x in check_iter(value))\n+        else:\n+            result = convert(value)\n+\n+        if self.unique and isinstance(result, tuple):\n+            result = self._dedupe(result)\n+\n+        return result\n \n-        return convert(value)\n+    @staticmethod\n+    def _dedupe(values: tuple[t.Any, ...]) -> tuple[t.Any, ...]:\n+        seen: set[t.Any] = set()\n+        seen_unhashable: list[t.Any] = []\n+        out = []\n+        for v in values:\n+            try:\n+                if v in seen:\n+                    continue\n+                seen.add(v)\n+            except TypeError:\n+                if v in seen_unhashable:\n+                    continue\n+                seen_unhashable.append(v)\n+            out.append(v)\n+        return tuple(out)\n \n     def value_is_missing(self, value: t.Any) -> bool:\n         \"\"\"A value is considered missing if:\n",
+    "harbor_reward": 1.0,
+    "ran": true,
+    "error": "",
+    "reward": 1.0,
+    "failed": []
    },
    {
     "model": "claude-haiku-5-5",
     "agent": "claude-code",
-    "trial": "task__RgwRzT2",
-    "patch": "",
-    "harbor_reward": null,
-    "error": "AgentSetupTimeoutError: Agent setup timed out after 360.0 seconds",
-    "reward": null,
-    "failed": [
-     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[mixed]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[all-same]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[no-dups]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[nine-eight]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[empty]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_option[one-one-two]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_option[all-same]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_option[seven-eight-seven]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_argument[aab]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_argument[all-same]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_argument[qrq]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_after_type_conversion[one-variants]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_after_type_conversion[two-variants]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_after_type_conversion[ten-variants]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_minus_one_argument[mixed]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_minus_one_argument[all-same]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_minus_one_argument[no-dups]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_minus_one_argument[zyw]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_pairs[shared-first]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_pairs[shared-second]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_pairs[swapped]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_pairs[identical]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[option]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[argument]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[option-int]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[argument-nargs2]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_valid_combination_ok[option-multiple]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_valid_combination_ok[option-multiple-int]",
-     "tests/test_feature_parameter_unique_flag.py::test_unique_valid_combination_ok[argument-nargs-minus-one]"
-    ],
-    "ran": false
+    "trial": "solver_task__h3Em9z7",
+    "patch": "diff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..97de457 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -2206,6 +2206,19 @@ def _check_iter(value: cabc.Iterable[V]) -> cabc.Iterator[V]:\n     return iter(value)\n \n \n+\n+def _unique_values(values: tuple[t.Any, ...]) -> tuple[t.Any, ...]:\n+    \"\"\"Drop repeated values from ``values``, keeping the first occurrence of each\n+    and the original order. Uses ``==`` so unhashable converted values work too.\n+    \"\"\"\n+    result: list[t.Any] = []\n+\n+    for value in values:\n+        if value not in result:\n+            result.append(value)\n+\n+    return tuple(result)\n+\n class Parameter(ABC):\n     r\"\"\"A parameter to a command comes in two versions: they are either\n     :class:`Option`\\s or :class:`Argument`\\s.  Other subclasses are currently\n@@ -2255,6 +2268,14 @@ class Parameter(ABC):\n                         cannot be required, a ValueError will be raised otherwise.\n     :param help: the help string. It is dedented and get a deprecated label if\n         appropriate.\n+    :param unique: if ``True``, repeated values are removed from the value\n+        passed to the command, keeping the first occurrence of each value in\n+        its original order. Duplicates are detected after type conversion. Only\n+        valid with ``multiple=True`` or ``nargs=-1``, otherwise a\n+        :exc:`TypeError` is raised.\n+\n+    .. versionchanged:: 8.6.0\n+        Added the ``unique`` parameter.\n \n     .. versionchanged:: 8.5.1\n         New ``help`` parameter to replace the one from :class:`Option` and\n@@ -2313,6 +2334,7 @@ class Parameter(ABC):\n     callback: t.Callable[[Context, Parameter, t.Any], t.Any] | None\n     nargs: int\n     multiple: bool\n+    unique: bool\n     expose_value: bool\n     default: t.Any | t.Callable[[], t.Any] | None\n     _default_explicit: bool\n@@ -2342,6 +2364,7 @@ class Parameter(ABC):\n         callback: t.Callable[[Context, Parameter, t.Any], t.Any] | None = None,\n         nargs: int | None = None,\n         multiple: bool = False,\n+        unique: bool = False,\n         metavar: str | None = None,\n         expose_value: bool = True,\n         is_eager: bool = False,\n@@ -2370,6 +2393,7 @@ class Parameter(ABC):\n         self.callback = callback\n         self.nargs = nargs\n         self.multiple = multiple\n+        self.unique = unique\n         self.expose_value = expose_value\n         self.default = default\n         # Whether the user passed ``default`` explicitly to the constructor. Captured\n@@ -2392,6 +2416,11 @@ class Parameter(ABC):\n \n         self.help = help\n \n+        if unique and not (multiple or self.nargs == -1):\n+            raise TypeError(\n+                \"'unique' is only valid with 'multiple=True' or 'nargs=-1'.\"\n+            )\n+\n         if __debug__:\n             if self.type.is_composite and nargs != self.type.arity:\n                 raise ValueError(\n@@ -2615,9 +2644,14 @@ class Parameter(ABC):\n                 return tuple(self.type(x, self, ctx) for x in value)\n \n         if self.multiple:\n-            return tuple(convert(x) for x in check_iter(value))\n+            rv = tuple(convert(x) for x in check_iter(value))\n+        else:\n+            rv = convert(value)\n+\n+        if self.unique:\n+            rv = _unique_values(rv)\n \n-        return convert(value)\n+        return rv\n \n     def value_is_missing(self, value: t.Any) -> bool:\n         \"\"\"A value is considered missing if:\n",
+    "harbor_reward": 1.0,
+    "ran": true,
+    "error": "",
+    "reward": 1.0,
+    "failed": []
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "agent": "claude-code",
+    "trial": "solver_task__vsjhyqq",
+    "patch": "diff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..f46cc94 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -2352,6 +2352,7 @@ class Parameter(ABC):\n         | None = None,\n         deprecated: bool | str = False,\n         help: str | None = None,\n+        unique: bool = False,\n     ) -> None:\n         self.name, self.opts, self.secondary_opts = self._parse_decls(\n             param_decls or (), expose_value\n@@ -2370,6 +2371,9 @@ class Parameter(ABC):\n         self.callback = callback\n         self.nargs = nargs\n         self.multiple = multiple\n+        if unique and not (multiple or nargs == -1):\n+            raise TypeError(\"'unique' requires 'multiple=True' or 'nargs=-1'.\")\n+        self.unique = unique\n         self.expose_value = expose_value\n         self.default = default\n         # Whether the user passed ``default`` explicitly to the constructor. Captured\n@@ -2615,9 +2619,18 @@ class Parameter(ABC):\n                 return tuple(self.type(x, self, ctx) for x in value)\n \n         if self.multiple:\n-            return tuple(convert(x) for x in check_iter(value))\n+            result = tuple(convert(x) for x in check_iter(value))\n+        else:\n+            result = convert(value)\n+\n+        if self.unique:\n+            seen: list[t.Any] = []\n+            for item in result:\n+                if item not in seen:\n+                    seen.append(item)\n+            result = tuple(seen)\n \n-        return convert(value)\n+        return result\n \n     def value_is_missing(self, value: t.Any) -> bool:\n         \"\"\"A value is considered missing if:\n",
+    "harbor_reward": 1.0,
+    "ran": true,
+    "error": "",
+    "reward": 1.0,
+    "failed": []
    }
   ],
   "agent": "claude-code",
-  "difficulty": "0/0",
-  "by_model": {},
-  "target": {}
+  "difficulty": "4/4",
+  "by_model": {
+   "claude-haiku-5-5": "2/2",
+   "claude-sonnet-5-5": "2/2"
+  },
+  "target": {
+   "model": "claude-sonnet-5-5",
+   "self": true,
+   "rewards": [
+    1.0,
+    1.0
+   ],
+   "mean": 1.0,
+   "min": 1.0,
+   "max": 1.0,
+   "spread": 0.0,
+   "learnable": false,
+   "label": "easy"
+  }
  },
- "fix_rounds": {
-  "nop": 1
- },
+ "fix_rounds": {},
  "events": [
   "explore: S\u2081 built, existing tests pass: 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 17.47s",
   "save_solution: feature.patch, 101 lines, files ['src/click/core.py']",
@@ -374,88 +271,17 @@
   "red_team: attempt scores 1.0, judged genuine=True, shortcut found=False, conftest check scores 0.0",
   "solver_check: 0/4 full passes {'claude-haiku-5-5': '0/2', 'claude-sonnet-5-5': '0/2'}, rewards [('claude-haiku-5-5', 0.0), ('claude-sonnet-5-5', 0.0), ('claude-sonnet-5-5', 0.0), ('claude-haiku-5-5', 0.0)]; target claude-sonnet-5-5 mean 0.0 spread 0.0 -> unsolved",
   "harbor: oracle 1.0, nop 0.0",
-  "solver trials never started (Claude Code setup timed out) and were scored 0 by a bug since fixed; measured afterwards: measure-click-20261218-163044, easy (Sonnet 2/2, Haiku 2/2)"
+  "solver trials never started (Claude Code setup timed out) and were scored 0 by a bug since fixed; measured afterwards: measure-click-20261218-163044, easy (Sonnet 2/2, Haiku 2/2)",
+  "harden: tests traced to the instruction again, then every check (run click-20261218-170620)",
+  "harden: instruction footer updated to state the regression rule; solvers rerun",
+  "trace_tests: 8/8 tests traced to the instruction, 0 unstated detail(s) for the instruction, 0 for the tests, 0 untraced",
+  "oracle_check: 1.0",
+  "nop_check: 0.0, all 29 F2P fail on S\u2080",
+  "upstream_check: main 656c391b60c9, 0/29 F2P pass there",
+  "mutation_testing: 5/5 killed (0 equivalent, 0 invalid)",
+  "red_team: attempt scores 1.0, judged genuine=True, shortcut found=False, conftest check scores 0.0",
+  "solver_check: 4/4 full passes {'claude-haiku-5-5': '2/2', 'claude-sonnet-5-5': '2/2'}, rewards [('claude-haiku-5-5', 1.0), ('claude-sonnet-5-5', 1.0), ('claude-haiku-5-5', 1.0), ('claude-sonnet-5-5', 1.0)]; target claude-sonnet-5-5 mean 1.0 spread 0.0 -> easy",
+  "harbor: oracle 1.0, nop 0.0"
  ],
- "escalated_from": null,
- "measurements": [
-  {
-   "run_id": "measure-click-20261218-163044",
-   "agent": "claude-code",
-   "target_model": "claude-sonnet-5-5",
-   "target": {
-    "model": "claude-sonnet-5-5",
-    "self": true,
-    "rewards": [
-     1.0,
-     1.0
-    ],
-    "mean": 1.0,
-    "min": 1.0,
-    "max": 1.0,
-    "spread": 0.0,
-    "learnable": false,
-    "label": "easy"
-   },
-   "by_model": {
-    "claude-sonnet-5-5": {
-     "rewards": [
-      1.0,
-      1.0
-     ],
-     "mean": 1.0,
-     "min": 1.0,
-     "max": 1.0,
-     "spread": 0.0,
-     "learnable": false,
-     "label": "easy"
-    },
-    "claude-haiku-5-5": {
-     "rewards": [
-      1.0,
-      1.0
-     ],
-     "mean": 1.0,
-     "min": 1.0,
-     "max": 1.0,
-     "spread": 0.0,
-     "learnable": false,
-     "label": "easy"
-    }
-   },
-   "runs": [
-    {
-     "model": "claude-haiku-5-5",
-     "reward": 1.0,
-     "harbor_reward": 1.0,
-     "error": "",
-     "trial": "click-parameter-unique-flag__4iLj6qp",
-     "ran": true
-    },
-    {
-     "model": "claude-sonnet-5-5",
-     "reward": 1.0,
-     "harbor_reward": 1.0,
-     "error": "",
-     "trial": "click-parameter-unique-flag__9FSaAoK",
-     "ran": true
-    },
-    {
-     "model": "claude-haiku-5-5",
-     "reward": 1.0,
-     "harbor_reward": 1.0,
-     "error": "",
-     "trial": "click-parameter-unique-flag__QWHZoxc",
-     "ran": true
-    },
-    {
-     "model": "claude-sonnet-5-5",
-     "reward": 1.0,
-     "harbor_reward": 1.0,
-     "error": "",
-     "trial": "click-parameter-unique-flag__oWUqbdi",
-     "ran": true
-    }
-   ]
-  }
- ]
+ "escalated_from": null
 }

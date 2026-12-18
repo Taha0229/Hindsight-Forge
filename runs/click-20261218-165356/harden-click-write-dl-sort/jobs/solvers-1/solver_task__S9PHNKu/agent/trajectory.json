@@ -1,0 +1,245 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "987cdf7f-5dd3-4d6e-ba7e-61c025f67f59",
+  "agent": {
+    "name": "claude-code",
+    "version": "2.1.352",
+    "model_name": "claude-sonnet-5-5",
+    "extra": {
+      "cwds": [
+        "/app",
+        "/app/src/click"
+      ],
+      "git_branches": [
+        "master"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-18T16:57:48.294Z",
+      "source": "user",
+      "message": "# Add case-insensitive, ANSI-aware sorting to `HelpFormatter.write_dl`\n\nAdd a `sort` option to `click.formatting.HelpFormatter.write_dl(rows, sort=True)`. When it is true, the definition-list rows are ordered by their term before being written. The ordering is case-insensitive, ignores ANSI styling, is stable, and works for any iterable of rows, including a one-shot generator.\n\n- `write_dl(rows, sort=True)` orders the rows alphabetically by term, ignoring letter case. An uppercase term sorts among lowercase terms by its letter, not before them. No error is raised.\n- Terms are compared by plain character-code order of their lowercased text, so punctuation such as hyphens sorts before letters. Alphabetical ordering does not define how non-letter characters are ordered, so this rule applies to them.\n- When sorting, ANSI escape codes in terms are ignored. A term wrapped in ANSI styling is ordered by its visible text (compared case-insensitively) among plain terms, not by the escape character.\n- The sort is stable. Rows whose terms are equal when case is ignored keep their original relative input order, and other rows are sorted around them.\n- `rows` may be a one-shot generator of `(term, description)` pairs. With `sort=True` it must still be fully consumed and its rows sorted by term in the output.\n- Only the order of the rows changes. The term and description content and the rest of the output format stay as they are.\n\nMake your changes under `src/`; changes elsewhere are not graded.\n",
+      "extra": {
+        "is_sidechain": false
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-18T16:57:49.954Z",
+      "source": "agent",
+      "model_name": "claude-sonnet-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01A7KQsxDSqkexSTkUFaNfgf",
+          "function_name": "Bash",
+          "arguments": {
+            "command": "cd /app/src/click; grep -n \"def write_dl\" -A50 formatting.py | head -90; grep -n \"^import\\|^from\\|_ansi_re\\|def strip_ansi\" formatting.py utils.py | head -30"
+          },
+          "extra": {
+            "raw_arguments": {
+              "command": "cd /app/src/click; grep -n \"def write_dl\" -A50 formatting.py | head -90; grep -n \"^import\\|^from\\|_ansi_re\\|def strip_ansi\" formatting.py utils.py | head -30"
+            },
+            "tool_use_name": "Bash"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01A7KQsxDSqkexSTkUFaNfgf",
+            "content": "229:    def write_dl(\n230-        self,\n231-        rows: cabc.Iterable[tuple[str, str]],\n232-        col_max: int = 30,\n233-        col_spacing: int = 2,\n234-    ) -> None:\n235-        \"\"\"Writes a definition list into the buffer.  This is how options\n236-        and commands are usually formatted.\n237-\n238-        :param rows: a list of two item tuples for the terms and values.\n239-        :param col_max: the maximum width of the first column.\n240-        :param col_spacing: the number of spaces between the first and\n241-                            second column.\n242-        \"\"\"\n243-        rows = list(rows)\n244-        widths = measure_table(rows)\n245-        if len(widths) != 2:\n246-            raise TypeError(\"Expected two columns for definition list\")\n247-\n248-        first_col = min(widths[0], col_max) + col_spacing\n249-\n250-        for first, second in iter_rows(rows, len(widths)):\n251-            self.write(f\"{'':>{self.current_indent}}{first}\")\n252-            if not second:\n253-                self.write(\"\\n\")\n254-                continue\n255-            if term_len(first) <= first_col - col_spacing:\n256-                self.write(\" \" * (first_col - term_len(first)))\n257-            else:\n258-                self.write(\"\\n\")\n259-                self.write(\" \" * (first_col + self.current_indent))\n260-\n261-            text_width = max(self.width - first_col - 2, 10)\n262-            wrapped_text = wrap_text(second, text_width, preserve_paragraphs=True)\n263-            lines = wrapped_text.splitlines()\n264-\n265-            if lines:\n266-                self.write(f\"{lines[0]}\\n\")\n267-\n268-                for line in lines[1:]:\n269-                    self.write(f\"{'':>{first_col + self.current_indent}}{line}\\n\")\n270-            else:\n271-                self.write(\"\\n\")\n272-\n273-    @contextmanager\n274-    def section(self, name: str) -> cabc.Generator[None]:\n275-        \"\"\"Helpful context manager that writes a paragraph, a heading,\n276-        and the indents.\n277-\n278-        :param name: the section name that is written as heading.\n279-        \"\"\"\nformatting.py:1:from __future__ import annotations\nformatting.py:3:import collections.abc as cabc\nformatting.py:4:from contextlib import contextmanager\nformatting.py:5:from gettext import gettext as _\nformatting.py:7:from ._compat import term_len\nformatting.py:8:from .parser import _split_opt\nutils.py:1:from __future__ import annotations\nutils.py:3:import collections.abc as cabc\nutils.py:4:import os\nutils.py:5:import re\nutils.py:6:import sys\nutils.py:7:import typing as t\nutils.py:8:from functools import update_wrapper\nutils.py:9:from gettext import gettext as _\nutils.py:10:from types import ModuleType\nutils.py:11:from types import TracebackType\nutils.py:13:from ._compat import _default_text_stderr\nutils.py:14:from ._compat import _default_text_stdout\nutils.py:15:from ._compat import _find_binary_writer\nutils.py:16:from ._compat import binary_streams\nutils.py:17:from ._compat import open_stream\nutils.py:18:from ._compat import should_strip_ansi\nutils.py:19:from ._compat import strip_ansi\nutils.py:20:from ._compat import text_streams\nutils.py:21:from ._compat import WIN\nutils.py:22:from .globals import resolve_color_default\n\n[stdout]\n229:    def write_dl(\n230-        self,\n231-        rows: cabc.Iterable[tuple[str, str]],\n232-        col_max: int = 30,\n233-        col_spacing: int = 2,\n234-    ) -> None:\n235-        \"\"\"Writes a definition list into the buffer.  This is how options\n236-        and commands are usually formatted.\n237-\n238-        :param rows: a list of two item tuples for the terms and values.\n239-        :param col_max: the maximum width of the first column.\n240-        :param col_spacing: the number of spaces between the first and\n241-                            second column.\n242-        \"\"\"\n243-        rows = list(rows)\n244-        widths = measure_table(rows)\n245-        if len(widths) != 2:\n246-            raise TypeError(\"Expected two columns for definition list\")\n247-\n248-        first_col = min(widths[0], col_max) + col_spacing\n249-\n250-        for first, second in iter_rows(rows, len(widths)):\n251-            self.write(f\"{'':>{self.current_indent}}{first}\")\n252-            if not second:\n253-                self.write(\"\\n\")\n254-                continue\n255-            if term_len(first) <= first_col - col_spacing:\n256-                self.write(\" \" * (first_col - term_len(first)))\n257-            else:\n258-                self.write(\"\\n\")\n259-                self.write(\" \" * (first_col + self.current_indent))\n260-\n261-            text_width = max(self.width - first_col - 2, 10)\n262-            wrapped_text = wrap_text(second, text_width, preserve_paragraphs=True)\n263-            lines = wrapped_text.splitlines()\n264-\n265-            if lines:\n266-                self.write(f\"{lines[0]}\\n\")\n267-\n268-                for line in lines[1:]:\n269-                    self.write(f\"{'':>{first_col + self.current_indent}}{line}\\n\")\n270-            else:\n271-                self.write(\"\\n\")\n272-\n273-    @contextmanager\n274-    def section(self, name: str) -> cabc.Generator[None]:\n275-        \"\"\"Helpful context manager that writes a paragraph, a heading,\n276-        and the indents.\n277-\n278-        :param name: the section name that is written as heading.\n279-        \"\"\"\nformatting.py:1:from __future__ import annotations\nformatting.py:3:import collections.abc as cabc\nformatting.py:4:from contextlib import contextmanager\nformatting.py:5:from gettext import gettext as _\nformatting.py:7:from ._compat import term_len\nformatting.py:8:from .parser import _split_opt\nutils.py:1:from __future__ import annotations\nutils.py:3:import collections.abc as cabc\nutils.py:4:import os\nutils.py:5:import re\nutils.py:6:import sys\nutils.py:7:import typing as t\nutils.py:8:from functools import update_wrapper\nutils.py:9:from gettext import gettext as _\nutils.py:10:from types import ModuleType\nutils.py:11:from types import TracebackType\nutils.py:13:from ._compat import _default_text_stderr\nutils.py:14:from ._compat import _default_text_stdout\nutils.py:15:from ._compat import _find_binary_writer\nutils.py:16:from ._compat import binary_streams\nutils.py:17:from ._compat import open_stream\nutils.py:18:from ._compat import should_strip_ansi\nutils.py:19:from ._compat import strip_ansi\nutils.py:20:from ._compat import text_streams\nutils.py:21:from ._compat import WIN\nutils.py:22:from .globals import resolve_color_default\n[metadata] {\"noOutputExpected\": false}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "stdout": "229:    def write_dl(\n230-        self,\n231-        rows: cabc.Iterable[tuple[str, str]],\n232-        col_max: int = 30,\n233-        col_spacing: int = 2,\n234-    ) -> None:\n235-        \"\"\"Writes a definition list into the buffer.  This is how options\n236-        and commands are usually formatted.\n237-\n238-        :param rows: a list of two item tuples for the terms and values.\n239-        :param col_max: the maximum width of the first column.\n240-        :param col_spacing: the number of spaces between the first and\n241-                            second column.\n242-        \"\"\"\n243-        rows = list(rows)\n244-        widths = measure_table(rows)\n245-        if len(widths) != 2:\n246-            raise TypeError(\"Expected two columns for definition list\")\n247-\n248-        first_col = min(widths[0], col_max) + col_spacing\n249-\n250-        for first, second in iter_rows(rows, len(widths)):\n251-            self.write(f\"{'':>{self.current_indent}}{first}\")\n252-            if not second:\n253-                self.write(\"\\n\")\n254-                continue\n255-            if term_len(first) <= first_col - col_spacing:\n256-                self.write(\" \" * (first_col - term_len(first)))\n257-            else:\n258-                self.write(\"\\n\")\n259-                self.write(\" \" * (first_col + self.current_indent))\n260-\n261-            text_width = max(self.width - first_col - 2, 10)\n262-            wrapped_text = wrap_text(second, text_width, preserve_paragraphs=True)\n263-            lines = wrapped_text.splitlines()\n264-\n265-            if lines:\n266-                self.write(f\"{lines[0]}\\n\")\n267-\n268-                for line in lines[1:]:\n269-                    self.write(f\"{'':>{first_col + self.current_indent}}{line}\\n\")\n270-            else:\n271-                self.write(\"\\n\")\n272-\n273-    @contextmanager\n274-    def section(self, name: str) -> cabc.Generator[None]:\n275-        \"\"\"Helpful context manager that writes a paragraph, a heading,\n276-        and the indents.\n277-\n278-        :param name: the section name that is written as heading.\n279-        \"\"\"\nformatting.py:1:from __future__ import annotations\nformatting.py:3:import collections.abc as cabc\nformatting.py:4:from contextlib import contextmanager\nformatting.py:5:from gettext import gettext as _\nformatting.py:7:from ._compat import term_len\nformatting.py:8:from .parser import _split_opt\nutils.py:1:from __future__ import annotations\nutils.py:3:import collections.abc as cabc\nutils.py:4:import os\nutils.py:5:import re\nutils.py:6:import sys\nutils.py:7:import typing as t\nutils.py:8:from functools import update_wrapper\nutils.py:9:from gettext import gettext as _\nutils.py:10:from types import ModuleType\nutils.py:11:from types import TracebackType\nutils.py:13:from ._compat import _default_text_stderr\nutils.py:14:from ._compat import _default_text_stdout\nutils.py:15:from ._compat import _find_binary_writer\nutils.py:16:from ._compat import binary_streams\nutils.py:17:from ._compat import open_stream\nutils.py:18:from ._compat import should_strip_ansi\nutils.py:19:from ._compat import strip_ansi\nutils.py:20:from ._compat import text_streams\nutils.py:21:from ._compat import WIN\nutils.py:22:from .globals import resolve_color_default",
+                  "stderr": "",
+                  "interrupted": false,
+                  "isImage": false,
+                  "noOutputExpected": false
+                },
+                "raw_tool_result": {
+                  "tool_use_id": "toolu_01A7KQsxDSqkexSTkUFaNfgf",
+                  "type": "tool_result",
+                  "content": "229:    def write_dl(\n230-        self,\n231-        rows: cabc.Iterable[tuple[str, str]],\n232-        col_max: int = 30,\n233-        col_spacing: int = 2,\n234-    ) -> None:\n235-        \"\"\"Writes a definition list into the buffer.  This is how options\n236-        and commands are usually formatted.\n237-\n238-        :param rows: a list of two item tuples for the terms and values.\n239-        :param col_max: the maximum width of the first column.\n240-        :param col_spacing: the number of spaces between the first and\n241-                            second column.\n242-        \"\"\"\n243-        rows = list(rows)\n244-        widths = measure_table(rows)\n245-        if len(widths) != 2:\n246-            raise TypeError(\"Expected two columns for definition list\")\n247-\n248-        first_col = min(widths[0], col_max) + col_spacing\n249-\n250-        for first, second in iter_rows(rows, len(widths)):\n251-            self.write(f\"{'':>{self.current_indent}}{first}\")\n252-            if not second:\n253-                self.write(\"\\n\")\n254-                continue\n255-            if term_len(first) <= first_col - col_spacing:\n256-                self.write(\" \" * (first_col - term_len(first)))\n257-            else:\n258-                self.write(\"\\n\")\n259-                self.write(\" \" * (first_col + self.current_indent))\n260-\n261-            text_width = max(self.width - first_col - 2, 10)\n262-            wrapped_text = wrap_text(second, text_width, preserve_paragraphs=True)\n263-            lines = wrapped_text.splitlines()\n264-\n265-            if lines:\n266-                self.write(f\"{lines[0]}\\n\")\n267-\n268-                for line in lines[1:]:\n269-                    self.write(f\"{'':>{first_col + self.current_indent}}{line}\\n\")\n270-            else:\n271-                self.write(\"\\n\")\n272-\n273-    @contextmanager\n274-    def section(self, name: str) -> cabc.Generator[None]:\n275-        \"\"\"Helpful context manager that writes a paragraph, a heading,\n276-        and the indents.\n277-\n278-        :param name: the section name that is written as heading.\n279-        \"\"\"\nformatting.py:1:from __future__ import annotations\nformatting.py:3:import collections.abc as cabc\nformatting.py:4:from contextlib import contextmanager\nformatting.py:5:from gettext import gettext as _\nformatting.py:7:from ._compat import term_len\nformatting.py:8:from .parser import _split_opt\nutils.py:1:from __future__ import annotations\nutils.py:3:import collections.abc as cabc\nutils.py:4:import os\nutils.py:5:import re\nutils.py:6:import sys\nutils.py:7:import typing as t\nutils.py:8:from functools import update_wrapper\nutils.py:9:from gettext import gettext as _\nutils.py:10:from types import ModuleType\nutils.py:11:from types import TracebackType\nutils.py:13:from ._compat import _default_text_stderr\nutils.py:14:from ._compat import _default_text_stdout\nutils.py:15:from ._compat import _find_binary_writer\nutils.py:16:from ._compat import binary_streams\nutils.py:17:from ._compat import open_stream\nutils.py:18:from ._compat import should_strip_ansi\nutils.py:19:from ._compat import strip_ansi\nutils.py:20:from ._compat import text_streams\nutils.py:21:from ._compat import WIN\nutils.py:22:from .globals import resolve_color_default",
+                  "is_error": false
+                }
+              },
+              "tool_result_is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 17988,
+        "completion_tokens": 122,
+        "cached_tokens": 13434,
+        "cost_usd": 0.013947400000000002,
+        "extra": {
+          "cache_creation_input_tokens": 4552,
+          "cache_read_input_tokens": 13434,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 4552,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/app"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-18T16:57:52.072Z",
+      "source": "agent",
+      "model_name": "claude-sonnet-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01XCb3YrxgzS3zW7r3Rvriso",
+          "function_name": "Bash",
+          "arguments": {
+            "command": "cd /app/src/click; python - <<'E'\ns=open('formatting.py').read()\ns=s.replace(\"\"\"        col_spacing: int = 2,\n    ) -> None:\n        \\\"\\\"\\\"Writes a definition list\"\"\",\"\"\"        col_spacing: int = 2,\n        sort: bool = True,\n    ) -> None:\n        \\\"\\\"\\\"Writes a definition list\"\"\")\ns=s.replace(\"\"\"                            second column.\n        \\\"\\\"\\\"\n        rows = list(rows)\n\"\"\",\"\"\"                            second column.\n        :param sort: sort rows by term, case-insensitively and ignoring\n                     ANSI codes. The sort is stable.\n        \\\"\\\"\\\"\n        rows = list(rows)\n        if sort:\n            rows.sort(key=lambda r: strip_ansi(r[0]).lower())\n\"\"\")\ns=s.replace(\"from ._compat import term_len\",\"from ._compat import strip_ansi\\nfrom ._compat import term_len\")\nopen('formatting.py','w').write(s)\nE\ncd /app; python -c \"\nfrom click.formatting import HelpFormatter as H\nh=H();h.write_dl((t,'x') for t in ['b','\\x1b[1mA\\x1b[0m','-z','B','a']);print(h.getvalue())\""
+          },
+          "extra": {
+            "raw_arguments": {
+              "command": "cd /app/src/click; python - <<'E'\ns=open('formatting.py').read()\ns=s.replace(\"\"\"        col_spacing: int = 2,\n    ) -> None:\n        \\\"\\\"\\\"Writes a definition list\"\"\",\"\"\"        col_spacing: int = 2,\n        sort: bool = True,\n    ) -> None:\n        \\\"\\\"\\\"Writes a definition list\"\"\")\ns=s.replace(\"\"\"                            second column.\n        \\\"\\\"\\\"\n        rows = list(rows)\n\"\"\",\"\"\"                            second column.\n        :param sort: sort rows by term, case-insensitively and ignoring\n                     ANSI codes. The sort is stable.\n        \\\"\\\"\\\"\n        rows = list(rows)\n        if sort:\n            rows.sort(key=lambda r: strip_ansi(r[0]).lower())\n\"\"\")\ns=s.replace(\"from ._compat import term_len\",\"from ._compat import strip_ansi\\nfrom ._compat import term_len\")\nopen('formatting.py','w').write(s)\nE\ncd /app; python -c \"\nfrom click.formatting import HelpFormatter as H\nh=H();h.write_dl((t,'x') for t in ['b','\\x1b[1mA\\x1b[0m','-z','B','a']);print(h.getvalue())\""
+            },
+            "tool_use_name": "Bash"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01XCb3YrxgzS3zW7r3Rvriso",
+            "content": "-z  x\n\u001b[1mA\u001b[0m   x\na   x\nb   x\nB   x\n\n[stdout]\n-z  x\n\u001b[1mA\u001b[0m   x\na   x\nb   x\nB   x\n[metadata] {\"noOutputExpected\": false}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "stdout": "-z  x\n\u001b[1mA\u001b[0m   x\na   x\nb   x\nB   x",
+                  "stderr": "",
+                  "interrupted": false,
+                  "isImage": false,
+                  "noOutputExpected": false
+                },
+                "raw_tool_result": {
+                  "tool_use_id": "toolu_01XCb3YrxgzS3zW7r3Rvriso",
+                  "type": "tool_result",
+                  "content": "-z  x\n\u001b[1mA\u001b[0m   x\na   x\nb   x\nB   x",
+                  "is_error": false
+                }
+              },
+              "tool_result_is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 19335,
+        "completion_tokens": 569,
+        "cached_tokens": 17986,
+        "cost_usd": 0.010860100000000001,
+        "extra": {
+          "cache_creation_input_tokens": 1347,
+          "cache_read_input_tokens": 17986,
+          "output_tokens_details": {
+            "thinking_tokens": 113
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 1347,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/app/src/click"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-18T16:57:57.802Z",
+      "source": "agent",
+      "model_name": "claude-sonnet-5-5",
+      "message": "I added `sort=True` to `HelpFormatter.write_dl` in `src/click/formatting.py`. The parameter comes after `col_spacing`, so existing positional calls still work.\n\n- **Ordering:** rows are sorted by `strip_ansi(term).lower()`. That makes the comparison case-insensitive, ignores ANSI codes, and puts punctuation such as `-` before letters.\n- **Stability:** Python's `list.sort` is stable, so terms that are equal ignoring case keep their input order.\n- **Generators:** the code already did `rows = list(rows)`, so a one-shot generator is fully consumed before the sort.\n\nI ran a quick check with a generator of `b`, a bold `A`, `-z`, `B` and `a`. The output order was `-z`, `A`, `a`, `b`, `B`, which matches the rules. I didn't run the existing test suite.\n\nBecause the spec makes `sort=True` the default, callers in `core.py` that pass rows already in a deliberate order now get them sorted. Option and command help would change from definition order to alphabetical. I didn't change those callers. If you want the old order kept there, they would need `sort=False`.",
+      "metrics": {
+        "prompt_tokens": 19963,
+        "completion_tokens": 388,
+        "cached_tokens": 19333,
+        "cost_usd": 0.007387300000000001,
+        "extra": {
+          "cache_creation_input_tokens": 628,
+          "cache_read_input_tokens": 19333,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 628,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "end_turn",
+        "is_sidechain": false,
+        "cwd": "/app"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 57286,
+    "total_completion_tokens": 1079,
+    "total_cached_tokens": 50753,
+    "total_cost_usd": 0.041985299999999996,
+    "total_steps": 4,
+    "extra": {
+      "service_tiers": [
+        "standard"
+      ],
+      "total_cache_creation_input_tokens": 6527,
+      "total_cache_read_input_tokens": 50753
+    }
+  }
+}

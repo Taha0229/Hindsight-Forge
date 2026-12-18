@@ -1,0 +1,11 @@
+{
+    "task": {
+        "path": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261218-170620/harden-click-parameter-unique-flag/task"
+    },
+    "trial_name": "task__SxVVSh3",
+    "trials_dir": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261218-170620/harden-click-parameter-unique-flag/jobs/task-nop",
+    "agent": {
+        "name": "nop"
+    },
+    "job_id": "1f561a4b-6cc0-40d6-a862-1baaff9e22dd"
+}

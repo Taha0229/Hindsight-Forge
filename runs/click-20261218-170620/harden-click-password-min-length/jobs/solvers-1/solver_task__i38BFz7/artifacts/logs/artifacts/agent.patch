@@ -1,0 +1,43 @@
+diff --git a/src/click/decorators.py b/src/click/decorators.py
+index 0c7b6c4..c3adb7f 100644
+--- a/src/click/decorators.py
++++ b/src/click/decorators.py
+@@ -409,9 +409,38 @@ def password_option(*param_decls: str, **kwargs: t.Any) -> t.Callable[[FC], FC]:
+         value ``"--password"``.
+     :param kwargs: Extra arguments are passed to :func:`option`.
+     """
++    min_length = kwargs.pop("min_length", None)
++
++    if min_length is not None and (
++        not isinstance(min_length, int)
++        or isinstance(min_length, bool)
++        or min_length < 1
++    ):
++        raise ValueError("'min_length' must be a positive integer.")
++
+     if not param_decls:
+         param_decls = ("--password",)
+ 
++    if min_length is not None and "type" not in kwargs:
++        from .types import ParamType
++
++        class _MinLengthString(ParamType):
++            name = "text"
++
++            def convert(self, value, param, ctx):  # type: ignore[no-untyped-def]
++                if isinstance(value, bytes):
++                    value = value.decode(errors="replace")
++                value = str(value)
++                if len(value) < min_length:
++                    self.fail(
++                        f"Password must be at least {min_length} characters long.",
++                        param,
++                        ctx,
++                    )
++                return value
++
++        kwargs["type"] = _MinLengthString()
++
+     kwargs.setdefault("prompt", True)
+     kwargs.setdefault("confirmation_prompt", True)
+     kwargs.setdefault("hide_input", True)

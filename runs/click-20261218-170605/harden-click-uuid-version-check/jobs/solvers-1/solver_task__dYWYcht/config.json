@@ -1,0 +1,16 @@
+{
+    "task": {
+        "path": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261218-170605/harden-click-uuid-version-check/solver_task"
+    },
+    "trial_name": "solver_task__dYWYcht",
+    "trials_dir": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261218-170605/harden-click-uuid-version-check/jobs/solvers-1",
+    "agent_setup_timeout_multiplier": 3.0,
+    "agent": {
+        "name": "claude-code",
+        "model_name": "anthropic/claude-haiku-5-5",
+        "kwargs": {
+            "disable_web_search": true
+        }
+    },
+    "job_id": "f115ab96-abd8-4805-a434-4e1cd24a06c3"
+}

@@ -1,0 +1,56 @@
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..c8fe1ef 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -758,6 +758,51 @@ class IntRange(_NumberRangeBase[int, int], IntParamType):
+ 
+     name = "integer range"
+ 
++    def __init__(
++        self,
++        min: int | None = None,
++        max: int | None = None,
++        min_open: bool = False,
++        max_open: bool = False,
++        clamp: bool = False,
++        multiple_of: int | None = None,
++    ) -> None:
++        if multiple_of is not None and (
++            not isinstance(multiple_of, int)
++            or isinstance(multiple_of, bool)
++            or multiple_of <= 0
++        ):
++            raise ValueError("'multiple_of' must be a positive integer.")
++
++        super().__init__(
++            min=min, max=max, min_open=min_open, max_open=max_open, clamp=clamp
++        )
++        self.multiple_of = multiple_of
++
++    def to_info_dict(self) -> t.Any:
++        info = super().to_info_dict()
++
++        if self.multiple_of is not None:
++            info["multiple_of"] = self.multiple_of
++
++        return info
++
++    def convert(
++        self, value: t.Any, param: Parameter | None, ctx: Context | None
++    ) -> int:
++        rv = IntParamType.convert(self, value, param, ctx)
++
++        if self.multiple_of is not None and rv % self.multiple_of != 0:
++            self.fail(
++                _("{value} is not a multiple of {multiple_of}.").format(
++                    value=rv, multiple_of=self.multiple_of
++                ),
++                param,
++                ctx,
++            )
++
++        return super().convert(rv, param, ctx)
++
+     def _clamp(self, bound: int, dir: t.Literal[1, -1], open: bool) -> int:
+         if not open:
+             return bound

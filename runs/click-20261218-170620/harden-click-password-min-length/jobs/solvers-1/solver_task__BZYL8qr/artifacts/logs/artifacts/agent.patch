@@ -1,0 +1,61 @@
+diff --git a/src/click/decorators.py b/src/click/decorators.py
+index 0c7b6c4..670c817 100644
+--- a/src/click/decorators.py
++++ b/src/click/decorators.py
+@@ -11,6 +11,7 @@ from .core import Context
+ from .core import Group
+ from .core import Option
+ from .core import Parameter
++from .exceptions import BadParameter
+ from .globals import get_current_context
+ from .utils import echo
+ 
+@@ -407,11 +408,48 @@ def password_option(*param_decls: str, **kwargs: t.Any) -> t.Callable[[FC], FC]:
+ 
+     :param param_decls: One or more option names. Defaults to the single
+         value ``"--password"``.
++    :param min_length: The minimum number of characters a password must have.
++        A password that is too short is rejected, and at an interactive prompt
++        the user is asked again. The length check is skipped when no value is
++        given. Must be a positive ``int``, otherwise :exc:`ValueError` is
++        raised. The check runs before any user ``callback``.
+     :param kwargs: Extra arguments are passed to :func:`option`.
+     """
+     if not param_decls:
+         param_decls = ("--password",)
+ 
++    min_length = kwargs.pop("min_length", None)
++
++    if min_length is not None:
++        if isinstance(min_length, bool) or not isinstance(min_length, int):
++            raise ValueError(
++                f"'min_length' must be a positive int, not {min_length!r}."
++            )
++
++        if min_length < 1:
++            raise ValueError(
++                f"'min_length' must be a positive int, not {min_length!r}."
++            )
++
++        user_callback = kwargs.get("callback")
++
++        def callback(ctx: Context, param: Parameter, value: t.Any) -> t.Any:
++            if value is not None and len(value) < min_length:
++                raise BadParameter(
++                    _("Password must be at least {min_length} characters.").format(
++                        min_length=min_length
++                    ),
++                    ctx=ctx,
++                    param=param,
++                )
++
++            if user_callback is not None:
++                return user_callback(ctx, param, value)
++
++            return value
++
++        kwargs["callback"] = callback
++
+     kwargs.setdefault("prompt", True)
+     kwargs.setdefault("confirmation_prompt", True)
+     kwargs.setdefault("hide_input", True)

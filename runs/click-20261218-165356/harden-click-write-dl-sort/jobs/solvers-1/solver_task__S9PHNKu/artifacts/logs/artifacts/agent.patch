@@ -1,0 +1,33 @@
+diff --git a/src/click/formatting.py b/src/click/formatting.py
+index c4aa2de..69e6971 100644
+--- a/src/click/formatting.py
++++ b/src/click/formatting.py
+@@ -4,6 +4,7 @@ import collections.abc as cabc
+ from contextlib import contextmanager
+ from gettext import gettext as _
+ 
++from ._compat import strip_ansi
+ from ._compat import term_len
+ from .parser import _split_opt
+ 
+@@ -231,6 +232,7 @@ class HelpFormatter:
+         rows: cabc.Iterable[tuple[str, str]],
+         col_max: int = 30,
+         col_spacing: int = 2,
++        sort: bool = True,
+     ) -> None:
+         """Writes a definition list into the buffer.  This is how options
+         and commands are usually formatted.
+@@ -239,8 +241,12 @@ class HelpFormatter:
+         :param col_max: the maximum width of the first column.
+         :param col_spacing: the number of spaces between the first and
+                             second column.
++        :param sort: sort rows by term, case-insensitively and ignoring
++                     ANSI codes. The sort is stable.
+         """
+         rows = list(rows)
++        if sort:
++            rows.sort(key=lambda r: strip_ansi(r[0]).lower())
+         widths = measure_table(rows)
+         if len(widths) != 2:
+             raise TypeError("Expected two columns for definition list")

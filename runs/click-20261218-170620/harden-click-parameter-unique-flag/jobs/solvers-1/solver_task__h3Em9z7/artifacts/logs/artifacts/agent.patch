@@ -1,0 +1,92 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..97de457 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -2206,6 +2206,19 @@ def _check_iter(value: cabc.Iterable[V]) -> cabc.Iterator[V]:
+     return iter(value)
+ 
+ 
++
++def _unique_values(values: tuple[t.Any, ...]) -> tuple[t.Any, ...]:
++    """Drop repeated values from ``values``, keeping the first occurrence of each
++    and the original order. Uses ``==`` so unhashable converted values work too.
++    """
++    result: list[t.Any] = []
++
++    for value in values:
++        if value not in result:
++            result.append(value)
++
++    return tuple(result)
++
+ class Parameter(ABC):
+     r"""A parameter to a command comes in two versions: they are either
+     :class:`Option`\s or :class:`Argument`\s.  Other subclasses are currently
+@@ -2255,6 +2268,14 @@ class Parameter(ABC):
+                         cannot be required, a ValueError will be raised otherwise.
+     :param help: the help string. It is dedented and get a deprecated label if
+         appropriate.
++    :param unique: if ``True``, repeated values are removed from the value
++        passed to the command, keeping the first occurrence of each value in
++        its original order. Duplicates are detected after type conversion. Only
++        valid with ``multiple=True`` or ``nargs=-1``, otherwise a
++        :exc:`TypeError` is raised.
++
++    .. versionchanged:: 8.6.0
++        Added the ``unique`` parameter.
+ 
+     .. versionchanged:: 8.5.1
+         New ``help`` parameter to replace the one from :class:`Option` and
+@@ -2313,6 +2334,7 @@ class Parameter(ABC):
+     callback: t.Callable[[Context, Parameter, t.Any], t.Any] | None
+     nargs: int
+     multiple: bool
++    unique: bool
+     expose_value: bool
+     default: t.Any | t.Callable[[], t.Any] | None
+     _default_explicit: bool
+@@ -2342,6 +2364,7 @@ class Parameter(ABC):
+         callback: t.Callable[[Context, Parameter, t.Any], t.Any] | None = None,
+         nargs: int | None = None,
+         multiple: bool = False,
++        unique: bool = False,
+         metavar: str | None = None,
+         expose_value: bool = True,
+         is_eager: bool = False,
+@@ -2370,6 +2393,7 @@ class Parameter(ABC):
+         self.callback = callback
+         self.nargs = nargs
+         self.multiple = multiple
++        self.unique = unique
+         self.expose_value = expose_value
+         self.default = default
+         # Whether the user passed ``default`` explicitly to the constructor. Captured
+@@ -2392,6 +2416,11 @@ class Parameter(ABC):
+ 
+         self.help = help
+ 
++        if unique and not (multiple or self.nargs == -1):
++            raise TypeError(
++                "'unique' is only valid with 'multiple=True' or 'nargs=-1'."
++            )
++
+         if __debug__:
+             if self.type.is_composite and nargs != self.type.arity:
+                 raise ValueError(
+@@ -2615,9 +2644,14 @@ class Parameter(ABC):
+                 return tuple(self.type(x, self, ctx) for x in value)
+ 
+         if self.multiple:
+-            return tuple(convert(x) for x in check_iter(value))
++            rv = tuple(convert(x) for x in check_iter(value))
++        else:
++            rv = convert(value)
++
++        if self.unique:
++            rv = _unique_values(rv)
+ 
+-        return convert(value)
++        return rv
+ 
+     def value_is_missing(self, value: t.Any) -> bool:
+         """A value is considered missing if:

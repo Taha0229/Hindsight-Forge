@@ -1021,7 +1021,8 @@ class ForgeEngine:
                                   "instruction never said. Loosen them:\n" + "\n".join(unfair))
             if fix:
                 return fix
-        if goal.get("label") == "easy" and attempt.escalation < state.escalate and not state.harden:
+        # A reloaded task is never escalated (state.harden only lists the tasks still to come).
+        if goal.get("label") == "easy" and attempt.escalation < state.escalate and not attempt.reloaded:
             return Command(goto=N.ESCALATE.value, update={"attempt": attempt})
         return Command(goto=N.ACCEPT.value, update={"attempt": attempt})
 
@@ -1051,7 +1052,7 @@ class ForgeEngine:
             events=[*evidence["events"], f"harden: tests traced to the instruction again, then every check "
                                           f"(run {state.run_id})" if state.harden_from == "trace" else
                     f"harden: red team re-run with the shortcut-only prompt (run {state.run_id})"],
-            red_team={"previous": evidence["red_team"]},
+            red_team={"previous": evidence["red_team"]}, reloaded=True,
         )
         # A task accepted under an earlier footer gets the current one (it states the regression rule);
         # the solvers then attempt the instruction as it now reads.

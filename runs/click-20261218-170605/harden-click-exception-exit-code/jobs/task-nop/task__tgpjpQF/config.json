@@ -1,0 +1,11 @@
+{
+    "task": {
+        "path": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261218-170605/harden-click-exception-exit-code/task"
+    },
+    "trial_name": "task__tgpjpQF",
+    "trials_dir": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261218-170605/harden-click-exception-exit-code/jobs/task-nop",
+    "agent": {
+        "name": "nop"
+    },
+    "job_id": "266a2a46-9a21-4f75-a49a-6e7180fd12bf"
+}

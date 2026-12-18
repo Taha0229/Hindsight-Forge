@@ -1,0 +1,43 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..f46cc94 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -2352,6 +2352,7 @@ class Parameter(ABC):
+         | None = None,
+         deprecated: bool | str = False,
+         help: str | None = None,
++        unique: bool = False,
+     ) -> None:
+         self.name, self.opts, self.secondary_opts = self._parse_decls(
+             param_decls or (), expose_value
+@@ -2370,6 +2371,9 @@ class Parameter(ABC):
+         self.callback = callback
+         self.nargs = nargs
+         self.multiple = multiple
++        if unique and not (multiple or nargs == -1):
++            raise TypeError("'unique' requires 'multiple=True' or 'nargs=-1'.")
++        self.unique = unique
+         self.expose_value = expose_value
+         self.default = default
+         # Whether the user passed ``default`` explicitly to the constructor. Captured
+@@ -2615,9 +2619,18 @@ class Parameter(ABC):
+                 return tuple(self.type(x, self, ctx) for x in value)
+ 
+         if self.multiple:
+-            return tuple(convert(x) for x in check_iter(value))
++            result = tuple(convert(x) for x in check_iter(value))
++        else:
++            result = convert(value)
++
++        if self.unique:
++            seen: list[t.Any] = []
++            for item in result:
++                if item not in seen:
++                    seen.append(item)
++            result = tuple(seen)
+ 
+-        return convert(value)
++        return result
+ 
+     def value_is_missing(self, value: t.Any) -> bool:
+         """A value is considered missing if:

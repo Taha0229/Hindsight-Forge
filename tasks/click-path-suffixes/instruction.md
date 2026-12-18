@@ -19,4 +19,4 @@ Add a `suffixes` parameter to `click.Path` that restricts accepted paths to thos
   - When `suffixes` is set, the info dict includes a `"suffixes"` key holding a list of the lowercased suffixes. For example, `suffixes=[".TXT", ".md"]` gives `[".txt", ".md"]`.
   - When `suffixes` is not set, the key is absent.
 
-Make your changes under `src/`; changes elsewhere are not graded.
+Make your changes under `src/`; changes elsewhere are not graded. The repository's existing tests must still pass.

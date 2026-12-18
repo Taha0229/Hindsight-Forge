@@ -1,0 +1,58 @@
+diff --git a/src/click/exceptions.py b/src/click/exceptions.py
+index 6272c38..8919242 100644
+--- a/src/click/exceptions.py
++++ b/src/click/exceptions.py
+@@ -33,16 +33,27 @@ def _format_possibilities(possibilities: list[str]) -> str:
+ 
+ 
+ class ClickException(Exception):
+-    """An exception that Click can handle and show to the user."""
++    """An exception that Click can handle and show to the user.
++
++    :param message: the error message to display.
++    :param exit_code: optionally override the class's exit code for this
++        instance. Must be an ``int`` (not a ``bool``).
++    """
+ 
+     #: The exit code for this exception.
+-    exit_code: t.ClassVar[int] = 1
++    exit_code: int = 1
+ 
+     show_color: t.Final[bool | None]
+     message: t.Final[str]
+ 
+-    def __init__(self, message: str) -> None:
++    def __init__(self, message: str, *, exit_code: int | None = None) -> None:
+         super().__init__(message)
++        if exit_code is not None:
++            if isinstance(exit_code, bool) or not isinstance(exit_code, int):
++                raise TypeError(
++                    f"exit_code must be an int, not {type(exit_code).__name__}."
++                )
++            self.exit_code = exit_code
+         # The context will be removed by the time we print the message, so cache
+         # the color settings here to be used later on (in `show`)
+         self.show_color = resolve_color_default()
+@@ -74,13 +85,19 @@ class UsageError(ClickException):
+                 fill in the context automatically in some situations.
+     """
+ 
+-    exit_code: t.ClassVar[int] = 2
++    exit_code: int = 2
+ 
+     ctx: Context | None
+     cmd: t.Final[Command | None]
+ 
+-    def __init__(self, message: str, ctx: Context | None = None) -> None:
+-        super().__init__(message)
++    def __init__(
++        self,
++        message: str,
++        ctx: Context | None = None,
++        *,
++        exit_code: int | None = None,
++    ) -> None:
++        super().__init__(message, exit_code=exit_code)
+         self.ctx = ctx
+         self.cmd = self.ctx.command if self.ctx else None
+ 

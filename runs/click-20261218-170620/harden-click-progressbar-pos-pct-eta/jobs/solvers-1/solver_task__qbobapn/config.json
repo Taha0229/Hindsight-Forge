@@ -1,0 +1,16 @@
+{
+    "task": {
+        "path": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261218-170620/harden-click-progressbar-pos-pct-eta/solver_task"
+    },
+    "trial_name": "solver_task__qbobapn",
+    "trials_dir": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261218-170620/harden-click-progressbar-pos-pct-eta/jobs/solvers-1",
+    "agent_setup_timeout_multiplier": 3.0,
+    "agent": {
+        "name": "claude-code",
+        "model_name": "anthropic/claude-sonnet-5-5",
+        "kwargs": {
+            "disable_web_search": true
+        }
+    },
+    "job_id": "0c3197d1-089e-40a5-b406-5943c957872a"
+}

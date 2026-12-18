@@ -1,0 +1,11 @@
+{
+    "task": {
+        "path": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261218-165356/harden-click-write-dl-sort/task"
+    },
+    "trial_name": "task__G2azfg6",
+    "trials_dir": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261218-165356/harden-click-write-dl-sort/jobs/task-nop",
+    "agent": {
+        "name": "nop"
+    },
+    "job_id": "990cdabc-5eef-40bf-8952-fbab36fee781"
+}

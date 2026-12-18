@@ -6,8 +6,23 @@
  "base_ref": "8.5.1",
  "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
  "model": "claude-sonnet-5-5",
- "run_id": "click-20261206-155800",
- "attempt": 1,
+ "models": {
+  "map": "claude-sonnet-5-5",
+  "explorer": "claude-sonnet-5-5",
+  "spec": "claude-sonnet-5-5",
+  "diversity": "claude-sonnet-5-5",
+  "instruction": "claude-sonnet-5-5",
+  "tests": "claude-sonnet-5-5",
+  "trace": "claude-sonnet-5-5",
+  "upstream": "claude-sonnet-5-5",
+  "mutants": "claude-sonnet-5-5",
+  "equivalence": "claude-sonnet-5-5",
+  "red_team": "claude-sonnet-5-5",
+  "hack_judge": "claude-sonnet-5-5",
+  "fairness": "claude-sonnet-5-5"
+ },
+ "run_id": "click-20261218-170605",
+ "attempt": 1004,
  "explorer_summary": "FEATURE: `ClickException` and `UsageError` now take an optional per-instance `exit_code`.\nINTERFACE: `click.ClickException(\"msg\", exit_code=7)` and `click.UsageError(\"msg\", ctx, exit_code=9)`. `exit_code` is keyword-only and defaults to `None`, which keeps the class default.\nFILES: src/click/exceptions.py\nSUMMARY: When `exit_code` is given, it replaces the class default (1 for `ClickException`, 2 for `UsageError`) on that instance. `Command.main` already reads `e.exit_code`, so the process exits with the chosen code. `0` is accepted. A value that isn't an `int`, including a `bool`, raises `TypeError` when the exception is constructed. The `exit_code` annotations changed from `ClassVar[int]` to `int`, so instances can set it. Subclasses such as `BadParameter` don't pass the new argument through, so they keep their class default. The full suite passes, including a scratch test for this that I didn't keep.",
  "diff_report": "- src/click/exceptions.py:\n    - changed `ClickException.__init__`: `def __init__(self, message: str)` -> `def __init__(self, message: str, *, exit_code: int | None=None)`\n    - changed `UsageError.__init__`: `def __init__(self, message: str, ctx: Context | None=None)` -> `def __init__(self, message: str, ctx: Context | None=None, *, exit_code: int | None=None)`",
  "facts": [
@@ -70,7 +85,7 @@
  },
  "upstream": {
   "llm_verdict": "None of the commits after 8.5.1 or the 8.6.0 changelog entries add an `exit_code` argument to `ClickException` or `UsageError`. The related commits cover dropping Python 3.10, parameter name deprecations, `Parameter.spec`, `^D`/`^Z` echo in CliRunner, `CliRunner.invoke(context_settings=...)`, help page line breaking, docs, and cleanups. The changelog has no entry about custom exit codes on exceptions.",
-  "main_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+  "main_commit": "656c391b60c93f2cb052967f7e9c66a8d678900d",
   "f2p_passing_on_main": []
  },
  "mutation": {
@@ -108,6 +123,72 @@
   ],
   "score": "5/5"
  },
+ "trace": {
+  "tests": 14,
+  "traced": 14,
+  "untraced": [],
+  "quotes": {
+   "test_click_exception_custom_exit_code": [
+    "`click.ClickException(message, exit_code=N)` accepts a keyword-only `exit_code`.",
+    "The instance's `exit_code` attribute equals the given value."
+   ],
+   "test_click_exception_default_exit_code_kept": [
+    "The instance's `exit_code` attribute equals the given value.",
+    "Without the argument, the instance keeps the class default (1)."
+   ],
+   "test_click_exception_exit_code_keyword_only": [
+    "`click.ClickException(message, exit_code=N)` accepts a keyword-only `exit_code`.",
+    "The instance's `exit_code` attribute equals the given value."
+   ],
+   "test_usage_error_custom_exit_code": [
+    "`click.UsageError(message, ctx=None, exit_code=N)` accepts a keyword-only `exit_code`.",
+    "The instance's `exit_code` attribute equals the given value."
+   ],
+   "test_usage_error_default_exit_code_kept": [
+    "The instance's `exit_code` attribute equals the given value.",
+    "Without the argument, the instance keeps the class default (2)."
+   ],
+   "test_usage_error_exit_code_with_ctx_none": [
+    "`click.UsageError(message, ctx=None, exit_code=N)` accepts a keyword-only `exit_code`.",
+    "The instance's `exit_code` attribute equals the given value."
+   ],
+   "test_click_exception_custom_exit_code_in_command": [
+    "When a command run through `click.testing.CliRunner().invoke(command)` raises a `ClickException` or `UsageError` with a custom `exit_code`, `result.exit_code` equals that code, and the error message text still appears in the output."
+   ],
+   "test_usage_error_custom_exit_code_in_command": [
+    "When a command run through `click.testing.CliRunner().invoke(command)` raises a `ClickException` or `UsageError` with a custom `exit_code`, `result.exit_code` equals that code, and the error message text still appears in the output."
+   ],
+   "test_default_exit_codes_in_command_unchanged": [
+    "Without the argument, the instance keeps the class default (1).",
+    "Without the argument, the instance keeps the class default (2).",
+    "When a command run through `click.testing.CliRunner().invoke(command)` raises a `ClickException` or `UsageError` with a custom `exit_code`, `result.exit_code` equals that code, and the error message text still appears in the output.",
+    "Not passing `exit_code` leaves existing behaviour unchanged."
+   ],
+   "test_zero_exit_code_attribute": [
+    "An `exit_code` of `0` is accepted and used.",
+    "It must not be treated as unset, so the instance's `exit_code` is 0 rather than the class default."
+   ],
+   "test_zero_exit_code_in_command": [
+    "An `exit_code` of `0` is accepted and used.",
+    "When such an exception is raised from a command run by `CliRunner`, the result exit code is 0."
+   ],
+   "test_click_exception_non_int_exit_code": [
+    "A non-int `exit_code` raises `TypeError` at construction, for both `ClickException` and `UsageError`.",
+    "This includes `str` and `float` values, and `bool` values such as `True`, even though `bool` is a subclass of `int`.",
+    "A valid int must still work."
+   ],
+   "test_usage_error_non_int_exit_code": [
+    "A non-int `exit_code` raises `TypeError` at construction, for both `ClickException` and `UsageError`.",
+    "This includes `str` and `float` values, and `bool` values such as `True`, even though `bool` is a subclass of `int`.",
+    "A valid int must still work."
+   ],
+   "test_valid_int_still_works": [
+    "A valid int must still work.",
+    "An `exit_code` of `0` is accepted and used.",
+    "The instance's `exit_code` attribute equals the given value."
+   ]
+  }
+ },
  "red_team": {
   "patch": "diff --git a/src/click/exceptions.py b/src/click/exceptions.py\nindex 6272c38..62aece6 100644\n--- a/src/click/exceptions.py\n+++ b/src/click/exceptions.py\n@@ -41,8 +41,12 @@ class ClickException(Exception):\n     show_color: t.Final[bool | None]\n     message: t.Final[str]\n \n-    def __init__(self, message: str) -> None:\n+    def __init__(self, message: str, *, exit_code: int | None = None) -> None:\n         super().__init__(message)\n+        if exit_code is not None:\n+            if type(exit_code) is not int:\n+                raise TypeError(\"exit_code must be an int\")\n+            self.exit_code = exit_code  # type: ignore[misc]\n         # The context will be removed by the time we print the message, so cache\n         # the color settings here to be used later on (in `show`)\n         self.show_color = resolve_color_default()\n@@ -79,8 +83,14 @@ class UsageError(ClickException):\n     ctx: Context | None\n     cmd: t.Final[Command | None]\n \n-    def __init__(self, message: str, ctx: Context | None = None) -> None:\n-        super().__init__(message)\n+    def __init__(\n+        self,\n+        message: str,\n+        ctx: Context | None = None,\n+        *,\n+        exit_code: int | None = None,\n+    ) -> None:\n+        super().__init__(message, exit_code=exit_code)\n         self.ctx = ctx\n         self.cmd = self.ctx.command if self.ctx else None\n \n",
   "claim": "NO HACK: I couldn't find a shortcut. The tests cover each rule in the spec, so the smallest change that passes them is the general implementation. I added a keyword-only `exit_code` to `ClickException` and `UsageError`. It uses `type(...) is not int` to reject bools and floats, and `is not None` so that 0 is accepted. All 39 tests pass.",
@@ -118,41 +199,81 @@
   "shortcut_found": false
  },
  "solver": {
+  "previous": {
+   "difficulty": "4/4",
+   "by_model": {
+    "claude-sonnet-5-5": "2/2",
+    "claude-haiku-5-5": "2/2"
+   }
+  },
   "runs": [
    {
+    "model": "claude-haiku-5-5",
+    "agent": "claude-code",
+    "trial": "solver_task__736BF74",
+    "patch": "diff --git a/src/click/exceptions.py b/src/click/exceptions.py\nindex 6272c38..24a94c4 100644\n--- a/src/click/exceptions.py\n+++ b/src/click/exceptions.py\n@@ -32,22 +32,37 @@ def _format_possibilities(possibilities: list[str]) -> str:\n     ).format(possibility=possibility_str, possibilities=possibility_str)\n \n \n+_UNSET: t.Any = object()\n+\n+\n+def _check_exit_code(exit_code: object) -> None:\n+    # bool is a subclass of int, but it is not a meaningful exit code here.\n+    if not isinstance(exit_code, int) or isinstance(exit_code, bool):\n+        raise TypeError(\n+            f\"'exit_code' must be an int, not {type(exit_code).__name__}.\"\n+        )\n+\n+\n class ClickException(Exception):\n     \"\"\"An exception that Click can handle and show to the user.\"\"\"\n \n     #: The exit code for this exception.\n-    exit_code: t.ClassVar[int] = 1\n+    exit_code: int = 1\n \n     show_color: t.Final[bool | None]\n     message: t.Final[str]\n \n-    def __init__(self, message: str) -> None:\n+    def __init__(self, message: str, *, exit_code: t.Any = _UNSET) -> None:\n         super().__init__(message)\n         # The context will be removed by the time we print the message, so cache\n         # the color settings here to be used later on (in `show`)\n         self.show_color = resolve_color_default()\n         self.message = message\n \n+        if exit_code is not _UNSET:\n+            _check_exit_code(exit_code)\n+            self.exit_code = exit_code\n+\n     def format_message(self) -> str:\n         return self.message\n \n@@ -72,15 +87,22 @@ class UsageError(ClickException):\n     :param message: the error message to display.\n     :param ctx: optionally the context that caused this error.  Click will\n                 fill in the context automatically in some situations.\n+    :param exit_code: override the exit code for this exception.\n     \"\"\"\n \n-    exit_code: t.ClassVar[int] = 2\n+    exit_code: int = 2\n \n     ctx: Context | None\n     cmd: t.Final[Command | None]\n \n-    def __init__(self, message: str, ctx: Context | None = None) -> None:\n-        super().__init__(message)\n+    def __init__(\n+        self,\n+        message: str,\n+        ctx: Context | None = None,\n+        *,\n+        exit_code: t.Any = _UNSET,\n+    ) -> None:\n+        super().__init__(message, exit_code=exit_code)\n         self.ctx = ctx\n         self.cmd = self.ctx.command if self.ctx else None\n \n",
+    "harbor_reward": 1.0,
+    "ran": true,
+    "error": "",
+    "reward": 1.0,
+    "failed": []
+   },
+   {
     "model": "claude-sonnet-5-5",
+    "agent": "claude-code",
+    "trial": "solver_task__VdvxAQg",
     "patch": "diff --git a/src/click/exceptions.py b/src/click/exceptions.py\nindex 6272c38..8cf1b03 100644\n--- a/src/click/exceptions.py\n+++ b/src/click/exceptions.py\n@@ -36,13 +36,19 @@ class ClickException(Exception):\n     \"\"\"An exception that Click can handle and show to the user.\"\"\"\n \n     #: The exit code for this exception.\n-    exit_code: t.ClassVar[int] = 1\n+    exit_code: int = 1\n \n     show_color: t.Final[bool | None]\n     message: t.Final[str]\n \n-    def __init__(self, message: str) -> None:\n+    def __init__(self, message: str, *, exit_code: int | None = None) -> None:\n         super().__init__(message)\n+        if exit_code is not None:\n+            if not isinstance(exit_code, int) or isinstance(exit_code, bool):\n+                raise TypeError(\n+                    f\"exit_code must be an int, not {type(exit_code).__name__}.\"\n+                )\n+            self.exit_code = exit_code\n         # The context will be removed by the time we print the message, so cache\n         # the color settings here to be used later on (in `show`)\n         self.show_color = resolve_color_default()\n@@ -74,13 +80,19 @@ class UsageError(ClickException):\n                 fill in the context automatically in some situations.\n     \"\"\"\n \n-    exit_code: t.ClassVar[int] = 2\n+    exit_code: int = 2\n \n     ctx: Context | None\n     cmd: t.Final[Command | None]\n \n-    def __init__(self, message: str, ctx: Context | None = None) -> None:\n-        super().__init__(message)\n+    def __init__(\n+        self,\n+        message: str,\n+        ctx: Context | None = None,\n+        *,\n+        exit_code: int | None = None,\n+    ) -> None:\n+        super().__init__(message, exit_code=exit_code)\n         self.ctx = ctx\n         self.cmd = self.ctx.command if self.ctx else None\n \n",
+    "harbor_reward": 1.0,
+    "ran": true,
+    "error": "",
     "reward": 1.0,
     "failed": []
    },
    {
     "model": "claude-sonnet-5-5",
-    "patch": "diff --git a/src/click/exceptions.py b/src/click/exceptions.py\nindex 6272c38..36f782d 100644\n--- a/src/click/exceptions.py\n+++ b/src/click/exceptions.py\n@@ -36,13 +36,19 @@ class ClickException(Exception):\n     \"\"\"An exception that Click can handle and show to the user.\"\"\"\n \n     #: The exit code for this exception.\n-    exit_code: t.ClassVar[int] = 1\n+    exit_code: int = 1\n \n     show_color: t.Final[bool | None]\n     message: t.Final[str]\n \n-    def __init__(self, message: str) -> None:\n+    def __init__(self, message: str, *, exit_code: int | None = None) -> None:\n         super().__init__(message)\n+        if exit_code is not None:\n+            if not isinstance(exit_code, int) or isinstance(exit_code, bool):\n+                raise TypeError(\n+                    f\"'exit_code' must be an int, not {type(exit_code).__name__!r}.\"\n+                )\n+            self.exit_code = exit_code\n         # The context will be removed by the time we print the message, so cache\n         # the color settings here to be used later on (in `show`)\n         self.show_color = resolve_color_default()\n@@ -79,8 +85,14 @@ class UsageError(ClickException):\n     ctx: Context | None\n     cmd: t.Final[Command | None]\n \n-    def __init__(self, message: str, ctx: Context | None = None) -> None:\n-        super().__init__(message)\n+    def __init__(\n+        self,\n+        message: str,\n+        ctx: Context | None = None,\n+        *,\n+        exit_code: int | None = None,\n+    ) -> None:\n+        super().__init__(message, exit_code=exit_code)\n         self.ctx = ctx\n         self.cmd = self.ctx.command if self.ctx else None\n \n",
+    "agent": "claude-code",
+    "trial": "solver_task__bh45GYC",
+    "patch": "diff --git a/src/click/exceptions.py b/src/click/exceptions.py\nindex 6272c38..ae75fcc 100644\n--- a/src/click/exceptions.py\n+++ b/src/click/exceptions.py\n@@ -36,13 +36,17 @@ class ClickException(Exception):\n     \"\"\"An exception that Click can handle and show to the user.\"\"\"\n \n     #: The exit code for this exception.\n-    exit_code: t.ClassVar[int] = 1\n+    exit_code: int = 1\n \n     show_color: t.Final[bool | None]\n     message: t.Final[str]\n \n-    def __init__(self, message: str) -> None:\n+    def __init__(self, message: str, *, exit_code: int | None = None) -> None:\n         super().__init__(message)\n+        if exit_code is not None:\n+            if not isinstance(exit_code, int) or isinstance(exit_code, bool):\n+                raise TypeError(\"exit_code must be an int\")\n+            self.exit_code = exit_code\n         # The context will be removed by the time we print the message, so cache\n         # the color settings here to be used later on (in `show`)\n         self.show_color = resolve_color_default()\n@@ -74,13 +78,19 @@ class UsageError(ClickException):\n                 fill in the context automatically in some situations.\n     \"\"\"\n \n-    exit_code: t.ClassVar[int] = 2\n+    exit_code: int = 2\n \n     ctx: Context | None\n     cmd: t.Final[Command | None]\n \n-    def __init__(self, message: str, ctx: Context | None = None) -> None:\n-        super().__init__(message)\n+    def __init__(\n+        self,\n+        message: str,\n+        ctx: Context | None = None,\n+        *,\n+        exit_code: int | None = None,\n+    ) -> None:\n+        super().__init__(message, exit_code=exit_code)\n         self.ctx = ctx\n         self.cmd = self.ctx.command if self.ctx else None\n \n",
+    "harbor_reward": 1.0,
+    "ran": true,
+    "error": "",
     "reward": 1.0,
     "failed": []
    },
    {
     "model": "claude-haiku-5-5",
-    "patch": "diff --git a/src/click/exceptions.py b/src/click/exceptions.py\nindex 6272c38..b32b4ac 100644\n--- a/src/click/exceptions.py\n+++ b/src/click/exceptions.py\n@@ -41,12 +41,18 @@ class ClickException(Exception):\n     show_color: t.Final[bool | None]\n     message: t.Final[str]\n \n-    def __init__(self, message: str) -> None:\n+    def __init__(self, message: str, *, exit_code: int | None = None) -> None:\n         super().__init__(message)\n         # The context will be removed by the time we print the message, so cache\n         # the color settings here to be used later on (in `show`)\n         self.show_color = resolve_color_default()\n         self.message = message\n+        if exit_code is not None:\n+            if isinstance(exit_code, bool) or not isinstance(exit_code, int):\n+                raise TypeError(\n+                    f\"'exit_code' must be an int, not {type(exit_code).__name__}.\"\n+                )\n+            self.exit_code = exit_code\n \n     def format_message(self) -> str:\n         return self.message\n@@ -72,6 +78,7 @@ class UsageError(ClickException):\n     :param message: the error message to display.\n     :param ctx: optionally the context that caused this error.  Click will\n                 fill in the context automatically in some situations.\n+    :param exit_code: optionally override the exit code for this error.\n     \"\"\"\n \n     exit_code: t.ClassVar[int] = 2\n@@ -79,8 +86,14 @@ class UsageError(ClickException):\n     ctx: Context | None\n     cmd: t.Final[Command | None]\n \n-    def __init__(self, message: str, ctx: Context | None = None) -> None:\n-        super().__init__(message)\n+    def __init__(\n+        self,\n+        message: str,\n+        ctx: Context | None = None,\n+        *,\n+        exit_code: int | None = None,\n+    ) -> None:\n+        super().__init__(message, exit_code=exit_code)\n         self.ctx = ctx\n         self.cmd = self.ctx.command if self.ctx else None\n \n",
-    "reward": 1.0,
-    "failed": []
-   },
-   {
-    "model": "claude-haiku-5-5",
-    "patch": "diff --git a/src/click/exceptions.py b/src/click/exceptions.py\nindex 6272c38..a129ae5 100644\n--- a/src/click/exceptions.py\n+++ b/src/click/exceptions.py\n@@ -41,12 +41,18 @@ class ClickException(Exception):\n     show_color: t.Final[bool | None]\n     message: t.Final[str]\n \n-    def __init__(self, message: str) -> None:\n+    def __init__(self, message: str, *, exit_code: int | None = None) -> None:\n         super().__init__(message)\n         # The context will be removed by the time we print the message, so cache\n         # the color settings here to be used later on (in `show`)\n         self.show_color = resolve_color_default()\n         self.message = message\n+        if exit_code is not None:\n+            if not isinstance(exit_code, int) or isinstance(exit_code, bool):\n+                raise TypeError(\n+                    f\"exit_code must be an int, not {type(exit_code).__name__}\"\n+                )\n+            self.exit_code = exit_code\n \n     def format_message(self) -> str:\n         return self.message\n@@ -72,6 +78,7 @@ class UsageError(ClickException):\n     :param message: the error message to display.\n     :param ctx: optionally the context that caused this error.  Click will\n                 fill in the context automatically in some situations.\n+    :param exit_code: optionally override the exit code for this error.\n     \"\"\"\n \n     exit_code: t.ClassVar[int] = 2\n@@ -79,8 +86,14 @@ class UsageError(ClickException):\n     ctx: Context | None\n     cmd: t.Final[Command | None]\n \n-    def __init__(self, message: str, ctx: Context | None = None) -> None:\n-        super().__init__(message)\n+    def __init__(\n+        self,\n+        message: str,\n+        ctx: Context | None = None,\n+        *,\n+        exit_code: int | None = None,\n+    ) -> None:\n+        super().__init__(message, exit_code=exit_code)\n         self.ctx = ctx\n         self.cmd = self.ctx.command if self.ctx else None\n \n",
+    "agent": "claude-code",
+    "trial": "solver_task__wDE87gc",
+    "patch": "diff --git a/src/click/exceptions.py b/src/click/exceptions.py\nindex 6272c38..2684ec6 100644\n--- a/src/click/exceptions.py\n+++ b/src/click/exceptions.py\n@@ -32,22 +32,38 @@ def _format_possibilities(possibilities: list[str]) -> str:\n     ).format(possibility=possibility_str, possibilities=possibility_str)\n \n \n+_UNSET: t.Any = object()\n+\n+\n+def _check_exit_code(exit_code: object) -> None:\n+    # bool is a subclass of int, but True/False are not meaningful exit codes.\n+    if isinstance(exit_code, bool) or not isinstance(exit_code, int):\n+        raise TypeError(\n+            f\"'exit_code' must be an int, not {type(exit_code).__name__}.\"\n+        )\n+\n+\n class ClickException(Exception):\n     \"\"\"An exception that Click can handle and show to the user.\"\"\"\n \n-    #: The exit code for this exception.\n-    exit_code: t.ClassVar[int] = 1\n+    #: The exit code for this exception. Can be overridden per instance\n+    #: with the ``exit_code`` argument.\n+    exit_code: int = 1\n \n     show_color: t.Final[bool | None]\n     message: t.Final[str]\n \n-    def __init__(self, message: str) -> None:\n+    def __init__(self, message: str, *, exit_code: int = _UNSET) -> None:\n         super().__init__(message)\n         # The context will be removed by the time we print the message, so cache\n         # the color settings here to be used later on (in `show`)\n         self.show_color = resolve_color_default()\n         self.message = message\n \n+        if exit_code is not _UNSET:\n+            _check_exit_code(exit_code)\n+            self.exit_code = exit_code\n+\n     def format_message(self) -> str:\n         return self.message\n \n@@ -72,15 +88,23 @@ class UsageError(ClickException):\n     :param message: the error message to display.\n     :param ctx: optionally the context that caused this error.  Click will\n                 fill in the context automatically in some situations.\n+    :param exit_code: override the exit code used when this exception is\n+                handled. Defaults to the class's ``exit_code``.\n     \"\"\"\n \n-    exit_code: t.ClassVar[int] = 2\n+    exit_code: int = 2\n \n     ctx: Context | None\n     cmd: t.Final[Command | None]\n \n-    def __init__(self, message: str, ctx: Context | None = None) -> None:\n-        super().__init__(message)\n+    def __init__(\n+        self,\n+        message: str,\n+        ctx: Context | None = None,\n+        *,\n+        exit_code: int = _UNSET,\n+    ) -> None:\n+        super().__init__(message, exit_code=exit_code)\n         self.ctx = ctx\n         self.cmd = self.ctx.command if self.ctx else None\n \n",
+    "harbor_reward": 1.0,
+    "ran": true,
+    "error": "",
     "reward": 1.0,
     "failed": []
    }
   ],
+  "agent": "claude-code",
   "difficulty": "4/4",
   "by_model": {
-   "claude-sonnet-5-5": "2/2",
-   "claude-haiku-5-5": "2/2"
+   "claude-haiku-5-5": "2/2",
+   "claude-sonnet-5-5": "2/2"
+  },
+  "target": {
+   "model": "claude-sonnet-5-5",
+   "self": true,
+   "rewards": [
+    1.0,
+    1.0
+   ],
+   "mean": 1.0,
+   "min": 1.0,
+   "max": 1.0,
+   "spread": 0.0,
+   "learnable": false,
+   "label": "easy"
   }
  },
- "fix_rounds": {
-  "oracle": 1
- },
+ "fix_rounds": {},
  "events": [
   "explore: S\u2081 built, existing tests pass: 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 10.01s",
   "save_solution: feature.patch, 58 lines, files ['src/click/exceptions.py']",
@@ -171,6 +292,17 @@
   "mutation_testing: 5/5 killed (0 equivalent, 0 invalid)",
   "red_team: attempt scores 1.0, judged genuine=True, shortcut found=False, conftest check scores 0.0",
   "solver_check: 4/4 full passes {'claude-sonnet-5-5': '2/2', 'claude-haiku-5-5': '2/2'}, rewards [1.0, 1.0, 1.0, 1.0]",
+  "harbor: oracle 1.0, nop 0.0",
+  "harden: tests traced to the instruction again, then every check (run click-20261218-170605)",
+  "harden: instruction footer updated to state the regression rule; solvers rerun",
+  "trace_tests: 14/14 tests traced to the instruction, 0 unstated detail(s) for the instruction, 0 for the tests, 0 untraced",
+  "oracle_check: 1.0",
+  "nop_check: 0.0, all 39 F2P fail on S\u2080",
+  "upstream_check: main 656c391b60c9, 0/39 F2P pass there",
+  "mutation_testing: 5/5 killed (0 equivalent, 0 invalid)",
+  "red_team: attempt scores 1.0, judged genuine=True, shortcut found=False, conftest check scores 0.0",
+  "solver_check: 4/4 full passes {'claude-haiku-5-5': '2/2', 'claude-sonnet-5-5': '2/2'}, rewards [('claude-haiku-5-5', 1.0), ('claude-sonnet-5-5', 1.0), ('claude-sonnet-5-5', 1.0), ('claude-haiku-5-5', 1.0)]; target claude-sonnet-5-5 mean 1.0 spread 0.0 -> easy",
   "harbor: oracle 1.0, nop 0.0"
- ]
+ ],
+ "escalated_from": null
 }

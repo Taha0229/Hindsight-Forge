@@ -1,0 +1,11 @@
+{
+    "task": {
+        "path": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261218-170620/harden-click-choice-prefix-match/task"
+    },
+    "trial_name": "task__xCzqfWs",
+    "trials_dir": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261218-170620/harden-click-choice-prefix-match/jobs/task-nop",
+    "agent": {
+        "name": "nop"
+    },
+    "job_id": "48dac507-e678-43cc-8a63-1d633c96c388"
+}

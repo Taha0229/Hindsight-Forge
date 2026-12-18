@@ -1,0 +1,11 @@
+{
+    "task": {
+        "path": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261218-170605/harden-click-intrange-multiple-of/task"
+    },
+    "trial_name": "task__gGLwqCg",
+    "trials_dir": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261218-170605/harden-click-intrange-multiple-of/jobs/task-nop",
+    "agent": {
+        "name": "nop"
+    },
+    "job_id": "b41b07b2-0645-40ec-9be8-53cde86fe058"
+}

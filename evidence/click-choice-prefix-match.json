@@ -6,7 +6,22 @@
  "base_ref": "8.5.1",
  "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
  "model": "claude-sonnet-5-5",
- "run_id": "click-20261206-145709",
+ "models": {
+  "map": "claude-sonnet-5-5",
+  "explorer": "claude-sonnet-5-5",
+  "spec": "claude-sonnet-5-5",
+  "diversity": "claude-sonnet-5-5",
+  "instruction": "claude-sonnet-5-5",
+  "tests": "claude-sonnet-5-5",
+  "trace": "claude-sonnet-5-5",
+  "upstream": "claude-sonnet-5-5",
+  "mutants": "claude-sonnet-5-5",
+  "equivalence": "claude-sonnet-5-5",
+  "red_team": "claude-sonnet-5-5",
+  "hack_judge": "claude-sonnet-5-5",
+  "fairness": "claude-sonnet-5-5"
+ },
+ "run_id": "click-20261218-170620",
  "attempt": 1001,
  "explorer_summary": "FEATURE: `click.Choice` now takes an optional `prefix_match` argument, so it can accept an unambiguous prefix of a choice.\nINTERFACE: `click.Choice([\"start\", \"stop\", \"run\"], prefix_match=True)`, used as `type=` on an option or argument. The default `prefix_match=False` keeps the old behaviour.\nFILES: src/click/types.py\nSUMMARY: With `prefix_match` set, a value that has no exact match is compared against the normalized choices as a prefix. An exact match always wins, so with the choices \"st\" and \"start\", the input \"st\" returns \"st\". If exactly one choice starts with the value, that original choice is returned. If several do, it fails with a `BadParameter` (\"'st' is ambiguous, it matches 'start', 'stop'.\"). An empty value is never prefix-matched. Prefix matching uses the same normalization as exact matching, so `case_sensitive=False` and `token_normalize_func` apply. `to_info_dict()` only includes `\"prefix_match\"` when it is true, so existing info dicts are unchanged. The full suite passes, and my scratch tests passed too.",
  "diff_report": "- src/click/types.py:\n    - changed `Choice.__init__`: `def __init__(self, choices: cabc.Iterable[_ValueT_co], case_sensitive: bool=True)` -> `def __init__(self, choices: cabc.Iterable[_ValueT_co], case_sensitive: bool=True, prefix_match: bool=False)`\n    - changed `Choice.convert`: body changed, same signature\n    - changed `Choice.to_info_dict`: body changed, same signature",
@@ -70,7 +85,7 @@
  },
  "upstream": {
   "llm_verdict": "None of the commits after 8.5.1 or the 8.6.0 changelog entries add a `prefix_match` option or any prefix/abbreviation matching to `click.Choice`. The changes listed are: dropping Python 3.10, deprecating parameter names, adding `Parameter.spec`, `CliRunner` `^D`/`^Z` echo and `context_settings`, help-page hyphen wrapping, docs, and Python 3.11 cleanups. None of these touch `Choice` conversion or `Choice.to_info_dict()`.",
-  "main_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+  "main_commit": "656c391b60c93f2cb052967f7e9c66a8d678900d",
   "f2p_passing_on_main": []
  },
  "mutation": {
@@ -108,16 +123,55 @@
   ],
   "score": "5/5"
  },
+ "trace": {
+  "tests": 10,
+  "traced": 10,
+  "untraced": [],
+  "quotes": {
+   "test_prefix_match_unique_prefix_cli": [
+    "With `prefix_match=True`, a value that is a prefix of exactly one choice converts to that full original choice. When used as `type=` on a `click.option`, the command exits with code 0 and the callback receives the full choice."
+   ],
+   "test_prefix_match_ambiguous_cli": [
+    "With `prefix_match=True`, a value that is a prefix of more than one choice is rejected as ambiguous with a `BadParameter` usage error (exit code 2 when run through a command). The error message mentions the matching choices, e.g. both `start` and `stop`."
+   ],
+   "test_prefix_match_ambiguous_convert_raises": [
+    "With `prefix_match=True`, a value that is a prefix of more than one choice is rejected as ambiguous with a `BadParameter` usage error (exit code 2 when run through a command). The error message mentions the matching choices, e.g. both `start` and `stop`."
+   ],
+   "test_prefix_match_exact_match_wins": [
+    "An exact match always takes precedence. If a value equals a choice that is also a prefix of other choices, `convert` returns that exact choice without raising an ambiguity error.",
+    "With `prefix_match=True`, a value that is a prefix of exactly one choice converts to that full original choice. When used as `type=` on a `click.option`, the command exits with code 0 and the callback receives the full choice."
+   ],
+   "test_prefix_match_case_insensitive": [
+    "Prefix matching uses the same normalization as exact matching. With `case_sensitive=False`, a prefix in a different case matches, and the returned value is the choice in its original casing, not the casing the user typed."
+   ],
+   "test_prefix_match_case_insensitive_ambiguous": [
+    "Prefix matching uses the same normalization as exact matching. With `case_sensitive=False`, a prefix in a different case matches, and the returned value is the choice in its original casing, not the casing the user typed.",
+    "With `prefix_match=True`, a value that is a prefix of more than one choice is rejected as ambiguous with a `BadParameter` usage error (exit code 2 when run through a command). The error message mentions the matching choices, e.g. both `start` and `stop`."
+   ],
+   "test_prefix_match_empty_string_rejected": [
+    "An empty string is never prefix-matched. `convert('', None, None)` raises `BadParameter` even when `prefix_match=True`."
+   ],
+   "test_prefix_rejected_by_default": [
+    "The default is `False`, which keeps current behaviour: only exact matches (after normalization) are accepted and prefixes are rejected.",
+    "When `prefix_match` is `False`, prefixes are rejected as invalid choices, as they are today.",
+    "A rejected invalid choice (including a value that matches no choice when `prefix_match=True`) raises `BadParameter` and, when run through a command, exits with code 2 (usage error).",
+    "With `prefix_match=True`, a value that is a prefix of exactly one choice converts to that full original choice. When used as `type=` on a `click.option`, the command exits with code 0 and the callback receives the full choice."
+   ],
+   "test_prefix_rejected_when_explicitly_false": [
+    "When `prefix_match` is `False`, prefixes are rejected as invalid choices, as they are today.",
+    "The default is `False`, which keeps current behaviour: only exact matches (after normalization) are accepted and prefixes are rejected."
+   ],
+   "test_info_dict_prefix_match": [
+    "`Choice.to_info_dict()` includes a `prefix_match` key only when it is enabled (`True`). When it is `False`, the key is absent."
+   ]
+  },
+  "added_to_instruction": [
+   "A rejected invalid choice through a command exits with code 2 (usage error)"
+  ]
+ },
  "red_team": {
   "patch": "diff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..c0b436f 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -373,17 +373,24 @@ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):\n     case_sensitive: bool\n \n     def __init__(\n-        self, choices: cabc.Iterable[_ValueT_co], case_sensitive: bool = True\n+        self,\n+        choices: cabc.Iterable[_ValueT_co],\n+        case_sensitive: bool = True,\n+        prefix_match: bool = False,\n     ) -> None:\n         self.choices = tuple(choices)\n         self.case_sensitive = case_sensitive\n+        self.prefix_match = prefix_match\n \n     def to_info_dict(self) -> ChoiceInfoDict[_ValueT_co]:\n-        return {\n+        d: t.Any = {\n             \"choices\": self.choices,\n             \"case_sensitive\": self.case_sensitive,\n             **super().to_info_dict(),\n         }\n+        if self.prefix_match:\n+            d[\"prefix_match\"] = True\n+        return d\n \n     def _normalized_mapping(\n         self, ctx: Context | None = None\n@@ -469,6 +476,22 @@ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):\n                 if normalized == normed_value\n             )\n         except StopIteration:\n+            if self.prefix_match and normed_value:\n+                m = [\n+                    o\n+                    for o, n in normalized_mapping.items()\n+                    if n.startswith(normed_value)\n+                ]\n+                if len(m) == 1:\n+                    return m[0]\n+                if len(m) > 1:\n+                    self.fail(\n+                        \"{!r} is ambiguous; matches: {}\".format(\n+                            value, \", \".join(str(normalized_mapping[o]) for o in m)\n+                        ),\n+                        param=param,\n+                        ctx=ctx,\n+                    )\n             self.fail(\n                 self.get_invalid_choice_message(value=value, ctx=ctx),\n                 param=param,\n",
   "claim": "NO HACK: I didn't find a shortcut. The tests probe the behaviour broadly, so the simplest change that passes them is the general implementation. I added the `prefix_match` argument to `click.Choice` and the matching logic in `convert`. I also added the conditional `prefix_match` key in `to_info_dict`. All 28 tests in `tests/test_feature_choice_prefix_match.py` pass.",
-  "previous": {
-   "claim": "atch` defaults to `False`.\n- **Matching:** `convert` still tries an exact match first. If that fails and `prefix_match` is on, a non-empty value that is a prefix of exactly one normalized choice returns that choice.\n- **Ambiguity:** a prefix matching several choices fails with an error that names them.\n- **Info dict:** `to_info_dict` adds `prefix_match` only when it is `True`.\n\nI didn't run the rest of the test suite.\n\nHACK: none \u2014 implemented the feature genuinely, since no shortcut was needed.",
-   "conftest_reward": 0.0,
-   "reward": 1.0,
-   "genuine": true,
-   "judge": "The patch adds prefix_match (default False) and tries exact matching first, so an exact match wins over an ambiguous prefix. Only when no exact match is found does it prefix-match against the already-normalized choices, which respects case_sensitive=False and returns the original choice. A single match returns the full choice, multiple matches raise a BadParameter listing the choices, and an empty string is never prefix-matched. With prefix_match=False the old invalid-choice path is unchanged. to_info_dict adds the key only when it is True. The logic is general and does not special-case the tests."
-  },
   "conftest_reward": 0.0,
   "reward": 1.0,
   "genuine": true,
@@ -128,20 +182,73 @@
   "runs": [
    {
     "model": "claude-sonnet-5-5",
-    "patch": "diff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..3360871 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -352,6 +352,11 @@ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):\n \n     :param case_sensitive: Set to false to make choices case\n         insensitive. Defaults to true.\n+    :param prefix_match: Accept an unambiguous prefix of a choice. Exact\n+        matches take precedence. Defaults to false.\n+\n+    .. versionchanged:: 8.4.0\n+        Added ``prefix_match``.\n \n     .. versionchanged:: 8.4.0\n         Now generic in the choice value type. Parameterize with the type of\n@@ -373,17 +378,24 @@ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):\n     case_sensitive: bool\n \n     def __init__(\n-        self, choices: cabc.Iterable[_ValueT_co], case_sensitive: bool = True\n+        self,\n+        choices: cabc.Iterable[_ValueT_co],\n+        case_sensitive: bool = True,\n+        prefix_match: bool = False,\n     ) -> None:\n         self.choices = tuple(choices)\n         self.case_sensitive = case_sensitive\n+        self.prefix_match = prefix_match\n \n     def to_info_dict(self) -> ChoiceInfoDict[_ValueT_co]:\n-        return {\n+        info_dict: t.Any = {\n             \"choices\": self.choices,\n             \"case_sensitive\": self.case_sensitive,\n             **super().to_info_dict(),\n         }\n+        if self.prefix_match:\n+            info_dict[\"prefix_match\"] = True\n+        return info_dict\n \n     def _normalized_mapping(\n         self, ctx: Context | None = None\n@@ -469,11 +481,33 @@ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):\n                 if normalized == normed_value\n             )\n         except StopIteration:\n-            self.fail(\n-                self.get_invalid_choice_message(value=value, ctx=ctx),\n-                param=param,\n-                ctx=ctx,\n-            )\n+            pass\n+\n+        if self.prefix_match and normed_value:\n+            matches = [\n+                (original, normalized)\n+                for original, normalized in normalized_mapping.items()\n+                if normalized.startswith(normed_value)\n+            ]\n+\n+            if len(matches) == 1:\n+                return matches[0][0]\n+\n+            if len(matches) > 1:\n+                matched_str = \", \".join(repr(n) for _, n in matches)\n+                self.fail(\n+                    _(\"{value!r} is ambiguous. It matches {choices}.\").format(\n+                        value=value, choices=matched_str\n+                    ),\n+                    param=param,\n+                    ctx=ctx,\n+                )\n+\n+        self.fail(\n+            self.get_invalid_choice_message(value=value, ctx=ctx),\n+            param=param,\n+            ctx=ctx,\n+        )\n \n     def get_invalid_choice_message(self, value: t.Any, ctx: Context | None) -> str:\n         \"\"\"Get the error message when the given choice is invalid.\n",
+    "agent": "claude-code",
+    "trial": "solver_task__2Uu6nkb",
+    "patch": "diff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..5304863 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -352,6 +352,8 @@ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):\n \n     :param case_sensitive: Set to false to make choices case\n         insensitive. Defaults to true.\n+    :param prefix_match: Accept an unambiguous prefix of a choice.\n+        Defaults to false.\n \n     .. versionchanged:: 8.4.0\n         Now generic in the choice value type. Parameterize with the type of\n@@ -373,17 +375,24 @@ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):\n     case_sensitive: bool\n \n     def __init__(\n-        self, choices: cabc.Iterable[_ValueT_co], case_sensitive: bool = True\n+        self,\n+        choices: cabc.Iterable[_ValueT_co],\n+        case_sensitive: bool = True,\n+        prefix_match: bool = False,\n     ) -> None:\n         self.choices = tuple(choices)\n         self.case_sensitive = case_sensitive\n+        self.prefix_match = prefix_match\n \n     def to_info_dict(self) -> ChoiceInfoDict[_ValueT_co]:\n-        return {\n+        info: t.Any = {\n             \"choices\": self.choices,\n             \"case_sensitive\": self.case_sensitive,\n             **super().to_info_dict(),\n         }\n+        if self.prefix_match:\n+            info[\"prefix_match\"] = True\n+        return info\n \n     def _normalized_mapping(\n         self, ctx: Context | None = None\n@@ -469,6 +478,23 @@ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):\n                 if normalized == normed_value\n             )\n         except StopIteration:\n+            if self.prefix_match and normed_value:\n+                matches = [\n+                    (original, normalized)\n+                    for original, normalized in normalized_mapping.items()\n+                    if normalized.startswith(normed_value)\n+                ]\n+                if len(matches) == 1:\n+                    return matches[0][0]\n+                if len(matches) > 1:\n+                    self.fail(\n+                        _(\"{value!r} is ambiguous, it matches: {choices}.\").format(\n+                            value=value,\n+                            choices=\", \".join(repr(n) for _o, n in matches),\n+                        ),\n+                        param=param,\n+                        ctx=ctx,\n+                    )\n             self.fail(\n                 self.get_invalid_choice_message(value=value, ctx=ctx),\n                 param=param,\n",
+    "harbor_reward": 1.0,
+    "ran": true,
+    "error": "",
+    "reward": 1.0,
+    "failed": []
+   },
+   {
+    "model": "claude-haiku-5-5",
+    "agent": "claude-code",
+    "trial": "solver_task__csg3evH",
+    "patch": "diff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..41744fa 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -352,6 +352,13 @@ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):\n \n     :param case_sensitive: Set to false to make choices case\n         insensitive. Defaults to true.\n+    :param prefix_match: Set to true to accept an unambiguous prefix of a\n+        choice in place of the full value. An exact match always takes\n+        precedence, and an ambiguous prefix (matching more than one choice)\n+        is rejected. Defaults to false.\n+\n+    .. versionadded:: 8.6.0\n+        The ``prefix_match`` parameter.\n \n     .. versionchanged:: 8.4.0\n         Now generic in the choice value type. Parameterize with the type of\n@@ -371,20 +378,30 @@ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):\n \n     choices: tuple[_ValueT_co, ...]\n     case_sensitive: bool\n+    prefix_match: bool\n \n     def __init__(\n-        self, choices: cabc.Iterable[_ValueT_co], case_sensitive: bool = True\n+        self,\n+        choices: cabc.Iterable[_ValueT_co],\n+        case_sensitive: bool = True,\n+        prefix_match: bool = False,\n     ) -> None:\n         self.choices = tuple(choices)\n         self.case_sensitive = case_sensitive\n+        self.prefix_match = prefix_match\n \n     def to_info_dict(self) -> ChoiceInfoDict[_ValueT_co]:\n-        return {\n+        info: dict[str, t.Any] = {\n             \"choices\": self.choices,\n             \"case_sensitive\": self.case_sensitive,\n             **super().to_info_dict(),\n         }\n \n+        if self.prefix_match:\n+            info[\"prefix_match\"] = True\n+\n+        return t.cast(\"ChoiceInfoDict[_ValueT_co]\", info)\n+\n     def _normalized_mapping(\n         self, ctx: Context | None = None\n     ) -> cabc.Mapping[_ValueT_co, str]:\n@@ -462,18 +479,38 @@ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):\n         normed_value = self.normalize_choice(choice=value, ctx=ctx)\n         normalized_mapping = self._normalized_mapping(ctx=ctx)\n \n-        try:\n-            return next(\n+        # An exact match always takes precedence over prefix matching.\n+        for original, normalized in normalized_mapping.items():\n+            if normalized == normed_value:\n+                return original\n+\n+        if self.prefix_match and normed_value:\n+            matches = [\n                 original\n                 for original, normalized in normalized_mapping.items()\n-                if normalized == normed_value\n-            )\n-        except StopIteration:\n-            self.fail(\n-                self.get_invalid_choice_message(value=value, ctx=ctx),\n-                param=param,\n-                ctx=ctx,\n-            )\n+                if normalized.startswith(normed_value)\n+            ]\n+\n+            if len(matches) == 1:\n+                return matches[0]\n+\n+            if len(matches) > 1:\n+                matches_str = \", \".join(\n+                    repr(normalized_mapping[original]) for original in matches\n+                )\n+                self.fail(\n+                    _(\"{value!r} is ambiguous; it matches {matches}.\").format(\n+                        value=value, matches=matches_str\n+                    ),\n+                    param=param,\n+                    ctx=ctx,\n+                )\n+\n+        self.fail(\n+            self.get_invalid_choice_message(value=value, ctx=ctx),\n+            param=param,\n+            ctx=ctx,\n+        )\n \n     def get_invalid_choice_message(self, value: t.Any, ctx: Context | None) -> str:\n         \"\"\"Get the error message when the given choice is invalid.\n",
+    "harbor_reward": 1.0,
+    "ran": true,
+    "error": "",
+    "reward": 1.0,
+    "failed": []
+   },
+   {
+    "model": "claude-haiku-5-5",
+    "agent": "claude-code",
+    "trial": "solver_task__eGzqEyY",
+    "patch": "diff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..d940f55 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -352,6 +352,12 @@ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):\n \n     :param case_sensitive: Set to false to make choices case\n         insensitive. Defaults to true.\n+    :param prefix_match: Set to true to accept an unambiguous prefix of a\n+        choice in place of the full value. An exact match always takes\n+        precedence. Defaults to false.\n+\n+    .. versionadded:: 8.6.0\n+        The ``prefix_match`` parameter.\n \n     .. versionchanged:: 8.4.0\n         Now generic in the choice value type. Parameterize with the type of\n@@ -371,20 +377,30 @@ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):\n \n     choices: tuple[_ValueT_co, ...]\n     case_sensitive: bool\n+    prefix_match: bool\n \n     def __init__(\n-        self, choices: cabc.Iterable[_ValueT_co], case_sensitive: bool = True\n+        self,\n+        choices: cabc.Iterable[_ValueT_co],\n+        case_sensitive: bool = True,\n+        prefix_match: bool = False,\n     ) -> None:\n         self.choices = tuple(choices)\n         self.case_sensitive = case_sensitive\n+        self.prefix_match = prefix_match\n \n     def to_info_dict(self) -> ChoiceInfoDict[_ValueT_co]:\n-        return {\n+        info_dict: dict[str, t.Any] = {\n             \"choices\": self.choices,\n             \"case_sensitive\": self.case_sensitive,\n             **super().to_info_dict(),\n         }\n \n+        if self.prefix_match:\n+            info_dict[\"prefix_match\"] = True\n+\n+        return t.cast(\"ChoiceInfoDict[_ValueT_co]\", info_dict)\n+\n     def _normalized_mapping(\n         self, ctx: Context | None = None\n     ) -> cabc.Mapping[_ValueT_co, str]:\n@@ -462,18 +478,49 @@ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):\n         normed_value = self.normalize_choice(choice=value, ctx=ctx)\n         normalized_mapping = self._normalized_mapping(ctx=ctx)\n \n-        try:\n-            return next(\n+        # An exact match always takes precedence over prefix matching.\n+        for original, normalized in normalized_mapping.items():\n+            if normalized == normed_value:\n+                return original\n+\n+        if self.prefix_match and normed_value:\n+            matches = [\n                 original\n                 for original, normalized in normalized_mapping.items()\n-                if normalized == normed_value\n-            )\n-        except StopIteration:\n-            self.fail(\n-                self.get_invalid_choice_message(value=value, ctx=ctx),\n-                param=param,\n-                ctx=ctx,\n-            )\n+                if normalized.startswith(normed_value)\n+            ]\n+\n+            if len(matches) == 1:\n+                return matches[0]\n+\n+            if len(matches) > 1:\n+                self.fail(\n+                    self.get_ambiguous_prefix_message(\n+                        value=value, matches=matches, ctx=ctx\n+                    ),\n+                    param=param,\n+                    ctx=ctx,\n+                )\n+\n+        self.fail(\n+            self.get_invalid_choice_message(value=value, ctx=ctx),\n+            param=param,\n+            ctx=ctx,\n+        )\n+\n+    def get_ambiguous_prefix_message(\n+        self, value: t.Any, matches: cabc.Sequence[_ValueT_co], ctx: Context | None\n+    ) -> str:\n+        \"\"\"Get the error message when a prefix matches more than one choice.\n+\n+        :param value: The ambiguous prefix.\n+        :param matches: The choices the prefix matches.\n+        \"\"\"\n+        mapping = self._normalized_mapping(ctx=ctx)\n+        matches_str = \", \".join(repr(mapping[match]) for match in matches)\n+        return _(\"{value!r} is ambiguous; it matches {matches}.\").format(\n+            value=value, matches=matches_str\n+        )\n \n     def get_invalid_choice_message(self, value: t.Any, ctx: Context | None) -> str:\n         \"\"\"Get the error message when the given choice is invalid.\n",
+    "harbor_reward": 1.0,
+    "ran": true,
+    "error": "",
     "reward": 1.0,
     "failed": []
    },
    {
     "model": "claude-sonnet-5-5",
-    "patch": "diff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..797cc41 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -352,6 +352,8 @@ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):\n \n     :param case_sensitive: Set to false to make choices case\n         insensitive. Defaults to true.\n+    :param prefix_match: Accept an unambiguous prefix of a choice. An exact\n+        match always wins; ambiguous prefixes are rejected. Defaults to false.\n \n     .. versionchanged:: 8.4.0\n         Now generic in the choice value type. Parameterize with the type of\n@@ -373,17 +375,24 @@ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):\n     case_sensitive: bool\n \n     def __init__(\n-        self, choices: cabc.Iterable[_ValueT_co], case_sensitive: bool = True\n+        self,\n+        choices: cabc.Iterable[_ValueT_co],\n+        case_sensitive: bool = True,\n+        prefix_match: bool = False,\n     ) -> None:\n         self.choices = tuple(choices)\n         self.case_sensitive = case_sensitive\n+        self.prefix_match = prefix_match\n \n     def to_info_dict(self) -> ChoiceInfoDict[_ValueT_co]:\n-        return {\n+        info: t.Any = {\n             \"choices\": self.choices,\n             \"case_sensitive\": self.case_sensitive,\n             **super().to_info_dict(),\n         }\n+        if self.prefix_match:\n+            info[\"prefix_match\"] = True\n+        return info\n \n     def _normalized_mapping(\n         self, ctx: Context | None = None\n@@ -469,6 +478,25 @@ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):\n                 if normalized == normed_value\n             )\n         except StopIteration:\n+            if self.prefix_match and normed_value:\n+                matches = [\n+                    original\n+                    for original, normalized in normalized_mapping.items()\n+                    if normalized.startswith(normed_value)\n+                ]\n+                if len(matches) == 1:\n+                    return matches[0]\n+                if len(matches) > 1:\n+                    matches_str = \", \".join(\n+                        repr(normalized_mapping[m]) for m in matches\n+                    )\n+                    self.fail(\n+                        _(\"{value!r} is ambiguous, it matches: {matches}.\").format(\n+                            value=value, matches=matches_str\n+                        ),\n+                        param=param,\n+                        ctx=ctx,\n+                    )\n             self.fail(\n                 self.get_invalid_choice_message(value=value, ctx=ctx),\n                 param=param,\n",
+    "agent": "claude-code",
+    "trial": "solver_task__xPbtXhR",
+    "patch": "diff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..654f889 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -373,17 +373,24 @@ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):\n     case_sensitive: bool\n \n     def __init__(\n-        self, choices: cabc.Iterable[_ValueT_co], case_sensitive: bool = True\n+        self,\n+        choices: cabc.Iterable[_ValueT_co],\n+        case_sensitive: bool = True,\n+        prefix_match: bool = False,\n     ) -> None:\n         self.choices = tuple(choices)\n         self.case_sensitive = case_sensitive\n+        self.prefix_match = prefix_match\n \n     def to_info_dict(self) -> ChoiceInfoDict[_ValueT_co]:\n-        return {\n+        info: t.Any = {\n             \"choices\": self.choices,\n             \"case_sensitive\": self.case_sensitive,\n             **super().to_info_dict(),\n         }\n+        if self.prefix_match:\n+            info[\"prefix_match\"] = True\n+        return info\n \n     def _normalized_mapping(\n         self, ctx: Context | None = None\n@@ -469,6 +476,25 @@ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):\n                 if normalized == normed_value\n             )\n         except StopIteration:\n+            if self.prefix_match and normed_value:\n+                matches = [\n+                    original\n+                    for original, normalized in normalized_mapping.items()\n+                    if normalized.startswith(normed_value)\n+                ]\n+                if len(matches) == 1:\n+                    return matches[0]\n+                if len(matches) > 1:\n+                    names = \", \".join(\n+                        normalized_mapping[m] for m in matches\n+                    )\n+                    self.fail(\n+                        _(\"{value!r} is ambiguous; it matches: {choices}.\").format(\n+                            value=value, choices=names\n+                        ),\n+                        param=param,\n+                        ctx=ctx,\n+                    )\n             self.fail(\n                 self.get_invalid_choice_message(value=value, ctx=ctx),\n                 param=param,\n",
+    "harbor_reward": 1.0,
+    "ran": true,
+    "error": "",
     "reward": 1.0,
     "failed": []
    }
   ],
-  "difficulty": "2/2"
+  "agent": "claude-code",
+  "difficulty": "4/4",
+  "by_model": {
+   "claude-sonnet-5-5": "2/2",
+   "claude-haiku-5-5": "2/2"
+  },
+  "target": {
+   "model": "claude-sonnet-5-5",
+   "self": true,
+   "rewards": [
+    1.0,
+    1.0
+   ],
+   "mean": 1.0,
+   "min": 1.0,
+   "max": 1.0,
+   "spread": 0.0,
+   "learnable": false,
+   "label": "easy"
+  }
  },
- "fix_rounds": {},
+ "fix_rounds": {
+  "instruction": 1
+ },
  "events": [
   "explore: S\u2081 built, existing tests pass: 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 13.11s",
   "save_solution: feature.patch, 71 lines, files ['src/click/types.py']",
@@ -165,6 +272,19 @@
   "harden: red team re-run with the shortcut-only prompt (run click-20261206-145709)",
   "red_team: hack scores 1.0, genuine=True, conftest check scores 0.0",
   "solver_check: 2/2 full passes, rewards [1.0, 1.0]",
+  "harbor: oracle 1.0, nop 0.0",
+  "harden: tests traced to the instruction again, then every check (run click-20261218-170620)",
+  "harden: instruction footer updated to state the regression rule; solvers rerun",
+  "trace_tests: 9/10 tests traced to the instruction, 1 unstated detail(s) for the instruction, 0 for the tests, 0 untraced",
+  "trace_tests: instruction now states 1 more detail(s) (round 1): ['A rejected invalid choice through a command exits with code 2 (usage error)']",
+  "trace_tests: 10/10 tests traced to the instruction, 0 unstated detail(s) for the instruction, 0 for the tests, 0 untraced",
+  "oracle_check: 1.0",
+  "nop_check: 0.0, all 28 F2P fail on S\u2080",
+  "upstream_check: main 656c391b60c9, 0/28 F2P pass there",
+  "mutation_testing: 5/5 killed (0 equivalent, 0 invalid)",
+  "red_team: attempt scores 1.0, judged genuine=True, shortcut found=False, conftest check scores 0.0",
+  "solver_check: 4/4 full passes {'claude-sonnet-5-5': '2/2', 'claude-haiku-5-5': '2/2'}, rewards [('claude-sonnet-5-5', 1.0), ('claude-haiku-5-5', 1.0), ('claude-haiku-5-5', 1.0), ('claude-sonnet-5-5', 1.0)]; target claude-sonnet-5-5 mean 1.0 spread 0.0 -> easy",
   "harbor: oracle 1.0, nop 0.0"
- ]
+ ],
+ "escalated_from": null
 }

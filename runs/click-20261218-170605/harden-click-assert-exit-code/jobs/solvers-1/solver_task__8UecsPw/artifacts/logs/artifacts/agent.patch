@@ -1,0 +1,60 @@
+diff --git a/src/click/testing.py b/src/click/testing.py
+index 58696e9..457f23b 100644
+--- a/src/click/testing.py
++++ b/src/click/testing.py
+@@ -309,6 +309,55 @@ class Result:
+             "\r\n", "\n"
+         )
+ 
++    def assert_exit_code(self, expected: int | cabc.Collection[int] = 0) -> Result:
++        """Assert that the invocation exited with an expected exit code.
++
++        Returns this result so that calls can be chained.
++
++        :param expected: The exit code that is expected, either as a single
++            integer or as a collection of integers. A match is any member of the
++            collection. Defaults to ``0``.
++        :raises ValueError: If ``expected`` is an empty collection.
++        :raises AssertionError: If the exit code is not expected. The message
++            includes the actual exit code and the captured output. If the
++            invocation ended with an exception other than ``SystemExit``, that
++            exception is included in the message and set as ``__cause__``.
++
++        .. versionadded:: 8.6
++        """
++        if isinstance(expected, int):
++            expected_codes: cabc.Collection[int] = (expected,)
++        else:
++            expected_codes = expected
++            if len(expected_codes) == 0:
++                raise ValueError("'expected' must not be an empty collection.")
++
++        if self.exit_code in expected_codes:
++            return self
++
++        if isinstance(expected, int):
++            expected_str = str(expected)
++        else:
++            expected_str = ", ".join(str(code) for code in expected_codes)
++
++        lines = [
++            f"Expected exit code {expected_str}, but got {self.exit_code}.",
++        ]
++
++        cause: BaseException | None = None
++        exc = self.exception
++        if exc is not None and not isinstance(exc, SystemExit):
++            cause = exc
++            lines.append(f"Exception: {type(exc).__name__}: {exc}")
++
++        lines.append("Output:")
++        lines.append(self.output)
++
++        error = AssertionError("\n".join(lines))
++        if cause is None:
++            raise error from None
++        raise error from cause
++
+     def __repr__(self) -> str:
+         exc_str = repr(self.exception) if self.exception else "okay"
+         return f"<{type(self).__name__} {exc_str}>"

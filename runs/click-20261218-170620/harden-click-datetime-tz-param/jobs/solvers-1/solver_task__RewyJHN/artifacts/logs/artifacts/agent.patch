@@ -1,0 +1,87 @@
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..59c5202 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -9,6 +9,7 @@ import sys
+ import typing as t
+ import uuid
+ from datetime import datetime
++from datetime import tzinfo
+ from gettext import gettext as _
+ from gettext import ngettext
+ 
+@@ -517,6 +518,7 @@ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):
+ 
+ class DateTimeInfoDict(ParamTypeInfoDict):
+     formats: cabc.Sequence[str]
++    tz: t.NotRequired[tzinfo]
+ 
+ 
+ class DateTime(ParamType[datetime]):
+@@ -538,13 +540,22 @@ class DateTime(ParamType[datetime]):
+                     which they should be tried. Defaults to
+                     ``'%Y-%m-%d'``, ``'%Y-%m-%dT%H:%M:%S'``,
+                     ``'%Y-%m-%d %H:%M:%S'``.
++    :param tz: A ``datetime.tzinfo`` attached to naive datetimes.
+     """
+ 
+     name = "datetime"
+ 
+     formats: cabc.Sequence[str]
+ 
+-    def __init__(self, formats: cabc.Sequence[str] | None = None):
++    def __init__(
++        self,
++        formats: cabc.Sequence[str] | None = None,
++        tz: tzinfo | None = None,
++    ):
++        if tz is not None and not isinstance(tz, tzinfo):
++            raise TypeError("'tz' must be a datetime.tzinfo instance or None.")
++
++        self.tz = tz
+         self.formats = formats or [
+             "%Y-%m-%d",
+             "%Y-%m-%dT%H:%M:%S",
+@@ -552,7 +563,15 @@ class DateTime(ParamType[datetime]):
+         ]
+ 
+     def to_info_dict(self) -> DateTimeInfoDict:
+-        return {"formats": self.formats, **super().to_info_dict()}
++        info_dict: DateTimeInfoDict = {
++            "formats": self.formats,
++            **super().to_info_dict(),
++        }
++
++        if self.tz is not None:
++            info_dict["tz"] = self.tz
++
++        return info_dict
+ 
+     def get_metavar(self, param: Parameter, ctx: Context) -> str:
+         return f"[{'|'.join(self.formats)}]"
+@@ -563,17 +582,23 @@ class DateTime(ParamType[datetime]):
+         except ValueError:
+             return None
+ 
++    def _apply_tz(self, value: datetime) -> datetime:
++        if self.tz is not None and value.utcoffset() is None:
++            return value.replace(tzinfo=self.tz)
++
++        return value
++
+     def convert(
+         self, value: t.Any, param: Parameter | None, ctx: Context | None
+     ) -> datetime:
+         if isinstance(value, datetime):
+-            return value
++            return self._apply_tz(value)
+ 
+         for format in self.formats:
+             converted = self._try_to_convert_date(value, format)
+ 
+             if converted is not None:
+-                return converted
++                return self._apply_tz(converted)
+ 
+         formats_str = ", ".join(map(repr, self.formats))
+         self.fail(

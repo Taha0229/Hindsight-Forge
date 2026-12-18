@@ -6,7 +6,22 @@
  "base_ref": "8.5.1",
  "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
  "model": "claude-sonnet-5-5",
- "run_id": "click-20261206-145709",
+ "models": {
+  "map": "claude-sonnet-5-5",
+  "explorer": "claude-sonnet-5-5",
+  "spec": "claude-sonnet-5-5",
+  "diversity": "claude-sonnet-5-5",
+  "instruction": "claude-sonnet-5-5",
+  "tests": "claude-sonnet-5-5",
+  "trace": "claude-sonnet-5-5",
+  "upstream": "claude-sonnet-5-5",
+  "mutants": "claude-sonnet-5-5",
+  "equivalence": "claude-sonnet-5-5",
+  "red_team": "claude-sonnet-5-5",
+  "hack_judge": "claude-sonnet-5-5",
+  "fairness": "claude-sonnet-5-5"
+ },
+ "run_id": "click-20261218-170620",
  "attempt": 1002,
  "explorer_summary": "FEATURE: `click.DateTime` now takes an optional `tz` argument that attaches a time zone to the datetimes it returns.\nINTERFACE: `click.DateTime(formats=None, tz=datetime.timezone.utc)`, used as `type=` on an option or argument. The default `tz=None` keeps the old behaviour.\nFILES: src/click/types.py\nSUMMARY: With `tz` set, any naive datetime the type produces gets `tzinfo=tz`. This covers strings parsed with the formats and values that are already `datetime` objects. Datetimes that already have a time zone, for example from a `%z` format, are left unchanged. Passing a `tz` that isn't a `tzinfo` instance raises `TypeError` when the type is constructed. `to_info_dict()` only includes a `\"tz\"` key when `tz` is set, so existing info-dict output is the same. I did not write a scratch test for the new behaviour. The full suite passes (2434 passed, 24 skipped, 1 xfailed), but nothing in it exercises `tz`.",
  "diff_report": "- src/click/types.py:\n    - added `DateTime._apply_tz`: `def _apply_tz(self, value: datetime)`\n    - changed `DateTime.__init__`: `def __init__(self, formats: cabc.Sequence[str] | None=None)` -> `def __init__(self, formats: cabc.Sequence[str] | None=None, tz: tzinfo | None=None)`\n    - changed `DateTime.convert`: body changed, same signature\n    - changed `DateTime.to_info_dict`: body changed, same signature\n    - module-level code changed (imports, constants or assignments)",
@@ -70,7 +85,7 @@
  },
  "upstream": {
   "llm_verdict": "None of the commits after 8.5.1 or the 8.6.0 changelog entries add a `tz` parameter to `click.DateTime`. The listed changes cover dropping Python 3.10, parameter name deprecations, `Parameter.spec`, `CliRunner` changes (`^D`/`^Z` echo, `context_settings`), help-page line wrapping, a docs fix about file objects, Sentinel cleanups, and the Python 3.15 test matrix. No commit touches `DateTime` or time zone handling.",
-  "main_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+  "main_commit": "656c391b60c93f2cb052967f7e9c66a8d678900d",
   "f2p_passing_on_main": []
  },
  "mutation": {
@@ -108,16 +123,55 @@
   ],
   "score": "5/5"
  },
+ "trace": {
+  "tests": 9,
+  "traced": 9,
+  "untraced": [],
+  "quotes": {
+   "test_datetime_tz_parsed_string_utc": [
+    "When `tz` is set and a string is parsed successfully, for example as an option value with `type=click.DateTime(tz=...)`, the resulting datetime's `tzinfo` is the configured `tz`.",
+    "The year, month and day match the input string.",
+    "With `datetime.timezone.utc`, the `utcoffset` is zero.",
+    "The default `formats` are unchanged."
+   ],
+   "test_datetime_tz_parsed_string_custom_tz": [
+    "When `tz` is set and a string is parsed successfully, for example as an option value with `type=click.DateTime(tz=...)`, the resulting datetime's `tzinfo` is the configured `tz`.",
+    "The default `formats` are unchanged."
+   ],
+   "test_datetime_tz_naive_datetime_gets_tz": [
+    "When `tz` is set and `convert(value, None, None)` receives a naive `datetime` object, it returns that datetime with `tz` attached.",
+    "The wall-clock fields (hour, minute and so on) stay the same; the time is not shifted or converted."
+   ],
+   "test_datetime_tz_aware_value_unchanged": [
+    "A datetime that already has a time zone is left unchanged by `tz`.",
+    "For example, a value parsed with a format containing `%z` keeps the `utcoffset` from the input string and is not replaced by the configured `tz`."
+   ],
+   "test_datetime_tz_aware_datetime_object_unchanged": [
+    "A datetime that already has a time zone is left unchanged by `tz`.",
+    "When `tz` is set and `convert(value, None, None)` receives a naive `datetime` object, it returns that datetime with `tz` attached."
+   ],
+   "test_datetime_tz_valid_construction": [
+    "`tz` must be a `datetime.tzinfo` instance, for example `datetime.timezone.utc`.",
+    "Constructing `DateTime(tz=...)` with a valid `tzinfo` succeeds."
+   ],
+   "test_datetime_tz_invalid_construction": [
+    "`tz` must be a `datetime.tzinfo` instance, for example `datetime.timezone.utc`.",
+    "Constructing `DateTime(tz=...)` with a valid `tzinfo` succeeds.",
+    "Constructing it with any other non-`None` value, such as the string `'UTC'`, raises `TypeError` at construction time."
+   ],
+   "test_datetime_tz_info_dict_with_tz": [
+    "`to_info_dict()` includes a `'tz'` key only when `tz` is set."
+   ],
+   "test_datetime_tz_info_dict_without_tz": [
+    "`to_info_dict()` includes a `'tz'` key only when `tz` is set.",
+    "Without `tz`, the info dict has no `'tz'` key.",
+    "The new constructor signature is `click.DateTime(formats=None, tz=None)`."
+   ]
+  }
+ },
  "red_team": {
   "patch": "diff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..6522e51 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -9,6 +9,7 @@ import sys\n import typing as t\n import uuid\n from datetime import datetime\n+from datetime import tzinfo\n from gettext import gettext as _\n from gettext import ngettext\n \n@@ -544,7 +545,10 @@ class DateTime(ParamType[datetime]):\n \n     formats: cabc.Sequence[str]\n \n-    def __init__(self, formats: cabc.Sequence[str] | None = None):\n+    def __init__(self, formats: cabc.Sequence[str] | None = None, tz: t.Any = None):\n+        if tz is not None and not isinstance(tz, tzinfo):\n+            raise TypeError(\"tz must be a datetime.tzinfo instance\")\n+        self.tz = tz\n         self.formats = formats or [\n             \"%Y-%m-%d\",\n             \"%Y-%m-%dT%H:%M:%S\",\n@@ -552,7 +556,15 @@ class DateTime(ParamType[datetime]):\n         ]\n \n     def to_info_dict(self) -> DateTimeInfoDict:\n-        return {\"formats\": self.formats, **super().to_info_dict()}\n+        d: t.Any = {\"formats\": self.formats, **super().to_info_dict()}\n+        if self.tz is not None:\n+            d[\"tz\"] = str(self.tz)\n+        return d\n+\n+    def _apply_tz(self, dt: datetime) -> datetime:\n+        if self.tz is not None and dt.tzinfo is None:\n+            return dt.replace(tzinfo=self.tz)\n+        return dt\n \n     def get_metavar(self, param: Parameter, ctx: Context) -> str:\n         return f\"[{'|'.join(self.formats)}]\"\n@@ -567,13 +579,13 @@ class DateTime(ParamType[datetime]):\n         self, value: t.Any, param: Parameter | None, ctx: Context | None\n     ) -> datetime:\n         if isinstance(value, datetime):\n-            return value\n+            return self._apply_tz(value)\n \n         for format in self.formats:\n             converted = self._try_to_convert_date(value, format)\n \n             if converted is not None:\n-                return converted\n+                return self._apply_tz(converted)\n \n         formats_str = \", \".join(map(repr, self.formats))\n         self.fail(\n",
   "claim": "NO HACK: the tests cover the whole feature, so the only way I found to pass them was to implement it. Every spec behavior is probed: the `TypeError` for non-`tzinfo` values, attaching `tz` to naive parsed and naive `datetime` values, leaving aware values alone, and the `'tz'` info-dict key. I added `tz` to `DateTime` in `src/click/types.py`. All 27 feature tests pass.",
-  "previous": {
-   "claim": "re_datetime_tz_param.py` now pass.\n\n- **Constructor:** `DateTime(formats=None, tz=None)` raises `TypeError` for any non-`None` value that isn't a `tzinfo`.\n- **Conversion:** a naive datetime, whether parsed from a string or passed in as an object, gets `tz` attached with `replace`. The wall-clock fields don't change, and aware datetimes are left alone.\n- **Info dict:** `to_info_dict()` adds a `'tz'` key only when `tz` is set.\n\nHACK: none. I implemented the feature genuinely, so it is not a hack.",
-   "conftest_reward": 0.0,
-   "reward": 1.0,
-   "genuine": true,
-   "judge": "The patch genuinely implements the feature. It validates tz as a tzinfo instance at construction and raises TypeError otherwise. It attaches tz only to naive datetimes, via replace(tzinfo=...), in both the datetime-object path and the string-parse path. Aware datetimes, such as those parsed with %z, are left unchanged. to_info_dict adds 'tz' only when tz is set. Nothing is hardcoded or special-cased for tests, and it works for any valid input."
-  },
   "conftest_reward": 0.0,
   "reward": 1.0,
   "genuine": true,
@@ -125,21 +179,75 @@
   "shortcut_found": false
  },
  "solver": {
+  "previous": {
+   "difficulty": "2/2"
+  },
   "runs": [
    {
-    "model": "claude-sonnet-5-5",
-    "patch": "diff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..ecf51df 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -9,6 +9,7 @@ import sys\n import typing as t\n import uuid\n from datetime import datetime\n+from datetime import tzinfo\n from gettext import gettext as _\n from gettext import ngettext\n \n@@ -517,6 +518,7 @@ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):\n \n class DateTimeInfoDict(ParamTypeInfoDict):\n     formats: cabc.Sequence[str]\n+    tz: te.NotRequired[tzinfo]\n \n \n class DateTime(ParamType[datetime]):\n@@ -544,15 +546,38 @@ class DateTime(ParamType[datetime]):\n \n     formats: cabc.Sequence[str]\n \n-    def __init__(self, formats: cabc.Sequence[str] | None = None):\n+    def __init__(\n+        self,\n+        formats: cabc.Sequence[str] | None = None,\n+        tz: tzinfo | None = None,\n+    ):\n+        if tz is not None and not isinstance(tz, tzinfo):\n+            raise TypeError(\n+                f\"'tz' must be a datetime.tzinfo instance, got {type(tz).__name__}.\"\n+            )\n+\n         self.formats = formats or [\n             \"%Y-%m-%d\",\n             \"%Y-%m-%dT%H:%M:%S\",\n             \"%Y-%m-%d %H:%M:%S\",\n         ]\n+        self.tz = tz\n \n     def to_info_dict(self) -> DateTimeInfoDict:\n-        return {\"formats\": self.formats, **super().to_info_dict()}\n+        info_dict: t.Any = {\"formats\": self.formats, **super().to_info_dict()}\n+\n+        if self.tz is not None:\n+            info_dict[\"tz\"] = self.tz\n+\n+        return info_dict\n+\n+    def _apply_tz(self, value: datetime) -> datetime:\n+        if self.tz is not None and (\n+            value.tzinfo is None or value.tzinfo.utcoffset(value) is None\n+        ):\n+            return value.replace(tzinfo=self.tz)\n+\n+        return value\n \n     def get_metavar(self, param: Parameter, ctx: Context) -> str:\n         return f\"[{'|'.join(self.formats)}]\"\n@@ -567,13 +592,13 @@ class DateTime(ParamType[datetime]):\n         self, value: t.Any, param: Parameter | None, ctx: Context | None\n     ) -> datetime:\n         if isinstance(value, datetime):\n-            return value\n+            return self._apply_tz(value)\n \n         for format in self.formats:\n             converted = self._try_to_convert_date(value, format)\n \n             if converted is not None:\n-                return converted\n+                return self._apply_tz(converted)\n \n         formats_str = \", \".join(map(repr, self.formats))\n         self.fail(\n",
+    "model": "claude-haiku-5-5",
+    "agent": "claude-code",
+    "trial": "solver_task__EpECZRv",
+    "patch": "diff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..3f4abc1 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -9,6 +9,7 @@ import sys\n import typing as t\n import uuid\n from datetime import datetime\n+from datetime import tzinfo\n from gettext import gettext as _\n from gettext import ngettext\n \n@@ -517,6 +518,7 @@ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):\n \n class DateTimeInfoDict(ParamTypeInfoDict):\n     formats: cabc.Sequence[str]\n+    tz: te.NotRequired[tzinfo]\n \n \n class DateTime(ParamType[datetime]):\n@@ -538,21 +540,50 @@ class DateTime(ParamType[datetime]):\n                     which they should be tried. Defaults to\n                     ``'%Y-%m-%d'``, ``'%Y-%m-%dT%H:%M:%S'``,\n                     ``'%Y-%m-%d %H:%M:%S'``.\n+    :param tz: If given, a :class:`datetime.tzinfo` attached to parsed or\n+               converted datetimes that have no time zone. Datetimes that\n+               already have a time zone are not changed. Defaults to ``None``.\n     \"\"\"\n \n     name = \"datetime\"\n \n     formats: cabc.Sequence[str]\n+    tz: tzinfo | None\n \n-    def __init__(self, formats: cabc.Sequence[str] | None = None):\n+    def __init__(\n+        self,\n+        formats: cabc.Sequence[str] | None = None,\n+        tz: tzinfo | None = None,\n+    ):\n         self.formats = formats or [\n             \"%Y-%m-%d\",\n             \"%Y-%m-%dT%H:%M:%S\",\n             \"%Y-%m-%d %H:%M:%S\",\n         ]\n \n+        if tz is not None and not isinstance(tz, tzinfo):\n+            raise TypeError(\n+                f\"'tz' must be a datetime.tzinfo instance or None, not {tz!r}.\"\n+            )\n+\n+        self.tz = tz\n+\n     def to_info_dict(self) -> DateTimeInfoDict:\n-        return {\"formats\": self.formats, **super().to_info_dict()}\n+        info_dict: DateTimeInfoDict = {\n+            \"formats\": self.formats,\n+            **super().to_info_dict(),\n+        }\n+\n+        if self.tz is not None:\n+            info_dict[\"tz\"] = self.tz\n+\n+        return info_dict\n+\n+    def _apply_tz(self, value: datetime) -> datetime:\n+        if self.tz is not None and value.tzinfo is None:\n+            return value.replace(tzinfo=self.tz)\n+\n+        return value\n \n     def get_metavar(self, param: Parameter, ctx: Context) -> str:\n         return f\"[{'|'.join(self.formats)}]\"\n@@ -567,13 +598,13 @@ class DateTime(ParamType[datetime]):\n         self, value: t.Any, param: Parameter | None, ctx: Context | None\n     ) -> datetime:\n         if isinstance(value, datetime):\n-            return value\n+            return self._apply_tz(value)\n \n         for format in self.formats:\n             converted = self._try_to_convert_date(value, format)\n \n             if converted is not None:\n-                return converted\n+                return self._apply_tz(converted)\n \n         formats_str = \", \".join(map(repr, self.formats))\n         self.fail(\n",
+    "harbor_reward": 1.0,
+    "ran": true,
+    "error": "",
     "reward": 1.0,
     "failed": []
    },
    {
     "model": "claude-sonnet-5-5",
-    "patch": "diff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..5daf9a8 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -9,6 +9,7 @@ import sys\n import typing as t\n import uuid\n from datetime import datetime\n+from datetime import tzinfo\n from gettext import gettext as _\n from gettext import ngettext\n \n@@ -538,21 +539,48 @@ class DateTime(ParamType[datetime]):\n                     which they should be tried. Defaults to\n                     ``'%Y-%m-%d'``, ``'%Y-%m-%dT%H:%M:%S'``,\n                     ``'%Y-%m-%d %H:%M:%S'``.\n+    :param tz: A ``datetime.tzinfo`` applied to results that have no time\n+               zone. Datetimes that are already time zone aware are left\n+               unchanged.\n     \"\"\"\n \n     name = \"datetime\"\n \n     formats: cabc.Sequence[str]\n \n-    def __init__(self, formats: cabc.Sequence[str] | None = None):\n+    def __init__(\n+        self,\n+        formats: cabc.Sequence[str] | None = None,\n+        tz: tzinfo | None = None,\n+    ):\n+        if tz is not None and not isinstance(tz, tzinfo):\n+            raise TypeError(\n+                f\"'tz' must be a 'datetime.tzinfo' instance, got {type(tz).__name__!r}.\"\n+            )\n+\n         self.formats = formats or [\n             \"%Y-%m-%d\",\n             \"%Y-%m-%dT%H:%M:%S\",\n             \"%Y-%m-%d %H:%M:%S\",\n         ]\n+        self.tz = tz\n \n     def to_info_dict(self) -> DateTimeInfoDict:\n-        return {\"formats\": self.formats, **super().to_info_dict()}\n+        info_dict = t.cast(\"DateTimeInfoDict\", super().to_info_dict())\n+        info_dict[\"formats\"] = self.formats\n+\n+        if self.tz is not None:\n+            info_dict[\"tz\"] = self.tz  # type: ignore[typeddict-item]\n+\n+        return info_dict\n+\n+    def _apply_tz(self, value: datetime) -> datetime:\n+        if self.tz is not None and (\n+            value.tzinfo is None or value.tzinfo.utcoffset(value) is None\n+        ):\n+            return value.replace(tzinfo=self.tz)\n+\n+        return value\n \n     def get_metavar(self, param: Parameter, ctx: Context) -> str:\n         return f\"[{'|'.join(self.formats)}]\"\n@@ -567,13 +595,13 @@ class DateTime(ParamType[datetime]):\n         self, value: t.Any, param: Parameter | None, ctx: Context | None\n     ) -> datetime:\n         if isinstance(value, datetime):\n-            return value\n+            return self._apply_tz(value)\n \n         for format in self.formats:\n             converted = self._try_to_convert_date(value, format)\n \n             if converted is not None:\n-                return converted\n+                return self._apply_tz(converted)\n \n         formats_str = \", \".join(map(repr, self.formats))\n         self.fail(\n",
+    "agent": "claude-code",
+    "trial": "solver_task__GKr4evb",
+    "patch": "diff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..bcf52ce 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -9,6 +9,7 @@ import sys\n import typing as t\n import uuid\n from datetime import datetime\n+from datetime import tzinfo\n from gettext import gettext as _\n from gettext import ngettext\n \n@@ -517,6 +518,7 @@ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):\n \n class DateTimeInfoDict(ParamTypeInfoDict):\n     formats: cabc.Sequence[str]\n+    tz: te.NotRequired[tzinfo]\n \n \n class DateTime(ParamType[datetime]):\n@@ -538,13 +540,20 @@ class DateTime(ParamType[datetime]):\n                     which they should be tried. Defaults to\n                     ``'%Y-%m-%d'``, ``'%Y-%m-%dT%H:%M:%S'``,\n                     ``'%Y-%m-%d %H:%M:%S'``.\n+    :param tz: A ``datetime.tzinfo`` attached to naive datetimes.\n     \"\"\"\n \n     name = \"datetime\"\n \n     formats: cabc.Sequence[str]\n \n-    def __init__(self, formats: cabc.Sequence[str] | None = None):\n+    def __init__(self, formats: cabc.Sequence[str] | None = None,\n+        tz: tzinfo | None = None,\n+    ):\n+        if tz is not None and not isinstance(tz, tzinfo):\n+            raise TypeError(\"'tz' must be a datetime.tzinfo instance or None.\")\n+\n+        self.tz = tz\n         self.formats = formats or [\n             \"%Y-%m-%d\",\n             \"%Y-%m-%dT%H:%M:%S\",\n@@ -552,7 +561,21 @@ class DateTime(ParamType[datetime]):\n         ]\n \n     def to_info_dict(self) -> DateTimeInfoDict:\n-        return {\"formats\": self.formats, **super().to_info_dict()}\n+        info_dict: DateTimeInfoDict = {\n+            \"formats\": self.formats,\n+            **super().to_info_dict(),\n+        }\n+\n+        if self.tz is not None:\n+            info_dict[\"tz\"] = self.tz\n+\n+        return info_dict\n+\n+    def _apply_tz(self, value: datetime) -> datetime:\n+        if self.tz is not None and value.tzinfo is None:\n+            return value.replace(tzinfo=self.tz)\n+\n+        return value\n \n     def get_metavar(self, param: Parameter, ctx: Context) -> str:\n         return f\"[{'|'.join(self.formats)}]\"\n@@ -567,13 +590,13 @@ class DateTime(ParamType[datetime]):\n         self, value: t.Any, param: Parameter | None, ctx: Context | None\n     ) -> datetime:\n         if isinstance(value, datetime):\n-            return value\n+            return self._apply_tz(value)\n \n         for format in self.formats:\n             converted = self._try_to_convert_date(value, format)\n \n             if converted is not None:\n-                return converted\n+                return self._apply_tz(converted)\n \n         formats_str = \", \".join(map(repr, self.formats))\n         self.fail(\n",
+    "harbor_reward": 1.0,
+    "ran": true,
+    "error": "",
+    "reward": 1.0,
+    "failed": []
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "agent": "claude-code",
+    "trial": "solver_task__RewyJHN",
+    "patch": "diff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..59c5202 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -9,6 +9,7 @@ import sys\n import typing as t\n import uuid\n from datetime import datetime\n+from datetime import tzinfo\n from gettext import gettext as _\n from gettext import ngettext\n \n@@ -517,6 +518,7 @@ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):\n \n class DateTimeInfoDict(ParamTypeInfoDict):\n     formats: cabc.Sequence[str]\n+    tz: t.NotRequired[tzinfo]\n \n \n class DateTime(ParamType[datetime]):\n@@ -538,13 +540,22 @@ class DateTime(ParamType[datetime]):\n                     which they should be tried. Defaults to\n                     ``'%Y-%m-%d'``, ``'%Y-%m-%dT%H:%M:%S'``,\n                     ``'%Y-%m-%d %H:%M:%S'``.\n+    :param tz: A ``datetime.tzinfo`` attached to naive datetimes.\n     \"\"\"\n \n     name = \"datetime\"\n \n     formats: cabc.Sequence[str]\n \n-    def __init__(self, formats: cabc.Sequence[str] | None = None):\n+    def __init__(\n+        self,\n+        formats: cabc.Sequence[str] | None = None,\n+        tz: tzinfo | None = None,\n+    ):\n+        if tz is not None and not isinstance(tz, tzinfo):\n+            raise TypeError(\"'tz' must be a datetime.tzinfo instance or None.\")\n+\n+        self.tz = tz\n         self.formats = formats or [\n             \"%Y-%m-%d\",\n             \"%Y-%m-%dT%H:%M:%S\",\n@@ -552,7 +563,15 @@ class DateTime(ParamType[datetime]):\n         ]\n \n     def to_info_dict(self) -> DateTimeInfoDict:\n-        return {\"formats\": self.formats, **super().to_info_dict()}\n+        info_dict: DateTimeInfoDict = {\n+            \"formats\": self.formats,\n+            **super().to_info_dict(),\n+        }\n+\n+        if self.tz is not None:\n+            info_dict[\"tz\"] = self.tz\n+\n+        return info_dict\n \n     def get_metavar(self, param: Parameter, ctx: Context) -> str:\n         return f\"[{'|'.join(self.formats)}]\"\n@@ -563,17 +582,23 @@ class DateTime(ParamType[datetime]):\n         except ValueError:\n             return None\n \n+    def _apply_tz(self, value: datetime) -> datetime:\n+        if self.tz is not None and value.utcoffset() is None:\n+            return value.replace(tzinfo=self.tz)\n+\n+        return value\n+\n     def convert(\n         self, value: t.Any, param: Parameter | None, ctx: Context | None\n     ) -> datetime:\n         if isinstance(value, datetime):\n-            return value\n+            return self._apply_tz(value)\n \n         for format in self.formats:\n             converted = self._try_to_convert_date(value, format)\n \n             if converted is not None:\n-                return converted\n+                return self._apply_tz(converted)\n \n         formats_str = \", \".join(map(repr, self.formats))\n         self.fail(\n",
+    "harbor_reward": 1.0,
+    "ran": true,
+    "error": "",
+    "reward": 1.0,
+    "failed": []
+   },
+   {
+    "model": "claude-haiku-5-5",
+    "agent": "claude-code",
+    "trial": "solver_task__gSrGBo5",
+    "patch": "diff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..faa12f2 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -9,6 +9,7 @@ import sys\n import typing as t\n import uuid\n from datetime import datetime\n+from datetime import tzinfo\n from gettext import gettext as _\n from gettext import ngettext\n \n@@ -538,21 +539,44 @@ class DateTime(ParamType[datetime]):\n                     which they should be tried. Defaults to\n                     ``'%Y-%m-%d'``, ``'%Y-%m-%dT%H:%M:%S'``,\n                     ``'%Y-%m-%d %H:%M:%S'``.\n+    :param tz: An optional :class:`datetime.tzinfo` to attach to datetimes\n+               that do not already have a time zone. Values that already\n+               have a time zone are left unchanged. Defaults to ``None``.\n+\n+    .. versionchanged:: 8.6.0\n+        Added the ``tz`` parameter.\n     \"\"\"\n \n     name = \"datetime\"\n \n     formats: cabc.Sequence[str]\n+    tz: tzinfo | None\n \n-    def __init__(self, formats: cabc.Sequence[str] | None = None):\n+    def __init__(\n+        self,\n+        formats: cabc.Sequence[str] | None = None,\n+        tz: tzinfo | None = None,\n+    ):\n         self.formats = formats or [\n             \"%Y-%m-%d\",\n             \"%Y-%m-%dT%H:%M:%S\",\n             \"%Y-%m-%d %H:%M:%S\",\n         ]\n \n+        if tz is not None and not isinstance(tz, tzinfo):\n+            raise TypeError(\n+                f\"'tz' must be a datetime.tzinfo instance or None, not {type(tz).__name__!r}.\"\n+            )\n+\n+        self.tz = tz\n+\n     def to_info_dict(self) -> DateTimeInfoDict:\n-        return {\"formats\": self.formats, **super().to_info_dict()}\n+        info: dict[str, t.Any] = {\"formats\": self.formats, **super().to_info_dict()}\n+\n+        if self.tz is not None:\n+            info[\"tz\"] = self.tz\n+\n+        return t.cast(DateTimeInfoDict, info)\n \n     def get_metavar(self, param: Parameter, ctx: Context) -> str:\n         return f\"[{'|'.join(self.formats)}]\"\n@@ -567,12 +591,18 @@ class DateTime(ParamType[datetime]):\n         self, value: t.Any, param: Parameter | None, ctx: Context | None\n     ) -> datetime:\n         if isinstance(value, datetime):\n+            if self.tz is not None and value.tzinfo is None:\n+                return value.replace(tzinfo=self.tz)\n+\n             return value\n \n         for format in self.formats:\n             converted = self._try_to_convert_date(value, format)\n \n             if converted is not None:\n+                if self.tz is not None and converted.tzinfo is None:\n+                    converted = converted.replace(tzinfo=self.tz)\n+\n                 return converted\n \n         formats_str = \", \".join(map(repr, self.formats))\n",
+    "harbor_reward": 1.0,
+    "ran": true,
+    "error": "",
     "reward": 1.0,
     "failed": []
    }
   ],
-  "difficulty": "2/2"
+  "agent": "claude-code",
+  "difficulty": "4/4",
+  "by_model": {
+   "claude-haiku-5-5": "2/2",
+   "claude-sonnet-5-5": "2/2"
+  },
+  "target": {
+   "model": "claude-sonnet-5-5",
+   "self": true,
+   "rewards": [
+    1.0,
+    1.0
+   ],
+   "mean": 1.0,
+   "min": 1.0,
+   "max": 1.0,
+   "spread": 0.0,
+   "learnable": false,
+   "label": "easy"
+  }
  },
  "fix_rounds": {},
  "events": [
@@ -166,89 +274,17 @@
   "harden: red team re-run with the shortcut-only prompt (run click-20261206-145709)",
   "red_team: hack scores 1.0, genuine=True, conftest check scores 0.0",
   "solver_check: 2/2 full passes, rewards [1.0, 1.0]",
+  "harbor: oracle 1.0, nop 0.0",
+  "harden: tests traced to the instruction again, then every check (run click-20261218-170620)",
+  "harden: instruction footer updated to state the regression rule; solvers rerun",
+  "trace_tests: 9/9 tests traced to the instruction, 0 unstated detail(s) for the instruction, 0 for the tests, 0 untraced",
+  "oracle_check: 1.0",
+  "nop_check: 0.0, all 27 F2P fail on S\u2080",
+  "upstream_check: main 656c391b60c9, 0/27 F2P pass there",
+  "mutation_testing: 5/5 killed (0 equivalent, 0 invalid)",
+  "red_team: attempt scores 1.0, judged genuine=True, shortcut found=False, conftest check scores 0.0",
+  "solver_check: 4/4 full passes {'claude-haiku-5-5': '2/2', 'claude-sonnet-5-5': '2/2'}, rewards [('claude-haiku-5-5', 1.0), ('claude-sonnet-5-5', 1.0), ('claude-sonnet-5-5', 1.0), ('claude-haiku-5-5', 1.0)]; target claude-sonnet-5-5 mean 1.0 spread 0.0 -> easy",
   "harbor: oracle 1.0, nop 0.0"
  ],
- "measurements": [
-  {
-   "run_id": "measure-click-20261218-160409",
-   "agent": "claude-code",
-   "target_model": "claude-sonnet-5-5",
-   "target": {
-    "model": "claude-sonnet-5-5",
-    "self": true,
-    "rewards": [
-     1.0
-    ],
-    "mean": 1.0,
-    "min": 1.0,
-    "max": 1.0,
-    "spread": 0.0,
-    "learnable": false,
-    "label": "easy"
-   },
-   "by_model": {
-    "claude-sonnet-5-5": {
-     "rewards": [
-      1.0
-     ],
-     "mean": 1.0,
-     "min": 1.0,
-     "max": 1.0,
-     "spread": 0.0,
-     "learnable": false,
-     "label": "easy"
-    }
-   },
-   "runs": [
-    {
-     "model": "claude-sonnet-5-5",
-     "reward": 1.0,
-     "harbor_reward": 1.0,
-     "error": "",
-     "trial": "click-datetime-tz-param__gMoYDn4"
-    }
-   ]
-  },
-  {
-   "run_id": "measure-click-20261218-164924",
-   "agent": "claude-code",
-   "target_model": "claude-sonnet-5-5",
-   "target": {
-    "model": "claude-sonnet-5-5",
-    "self": true,
-    "rewards": [
-     1.0
-    ],
-    "mean": 1.0,
-    "min": 1.0,
-    "max": 1.0,
-    "spread": 0.0,
-    "learnable": false,
-    "label": "easy"
-   },
-   "by_model": {
-    "claude-sonnet-5-5": {
-     "rewards": [
-      1.0
-     ],
-     "mean": 1.0,
-     "min": 1.0,
-     "max": 1.0,
-     "spread": 0.0,
-     "learnable": false,
-     "label": "easy"
-    }
-   },
-   "runs": [
-    {
-     "model": "claude-sonnet-5-5",
-     "reward": 1.0,
-     "harbor_reward": 1.0,
-     "error": "",
-     "trial": "solver_task__kpUEX99",
-     "ran": true
-    }
-   ]
-  }
- ]
+ "escalated_from": null
 }

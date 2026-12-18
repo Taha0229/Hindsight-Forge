@@ -9,6 +9,7 @@ Add an opt-in `prefix_match` keyword argument to `click.Choice` so that a user m
 - Prefix matching uses the same normalization as exact matching. With `case_sensitive=False`, a prefix in a different case matches, and the returned value is the choice in its original casing, not the casing the user typed.
 - An empty string is never prefix-matched. `convert('', None, None)` raises `BadParameter` even when `prefix_match=True`.
 - When `prefix_match` is `False`, prefixes are rejected as invalid choices, as they are today.
+- A rejected invalid choice (including a value that matches no choice when `prefix_match=True`) raises `BadParameter` and, when run through a command, exits with code 2 (usage error).
 - `Choice.to_info_dict()` includes a `prefix_match` key only when it is enabled (`True`). When it is `False`, the key is absent.
 
-Make your changes under `src/`; changes elsewhere are not graded.
+Make your changes under `src/`; changes elsewhere are not graded. The repository's existing tests must still pass.

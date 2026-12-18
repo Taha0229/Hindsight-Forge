@@ -20,4 +20,4 @@ Add a `unique` keyword argument to click parameters, accepted by `click.option` 
   - `click.Argument(['x'], unique=True)` raises `TypeError`.
   - `click.Option(['-t'], multiple=True, unique=True)` is valid and does not raise.
 
-Make your changes under `src/`; changes elsewhere are not graded.
+Make your changes under `src/`; changes elsewhere are not graded. The repository's existing tests must still pass.

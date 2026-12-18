@@ -1,0 +1,11 @@
+{
+    "task": {
+        "path": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261218-170605/harden-click-uuid-version-check/task"
+    },
+    "trial_name": "task__eCePPCb",
+    "trials_dir": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261218-170605/harden-click-uuid-version-check/jobs/task-nop",
+    "agent": {
+        "name": "nop"
+    },
+    "job_id": "38b9f916-a0d7-48ce-9cf4-1209824afa19"
+}

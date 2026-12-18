@@ -1,0 +1,837 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "fb2fa81b-e6a3-4bee-8cd6-655b77527065",
+  "agent": {
+    "name": "claude-code",
+    "version": "2.1.352",
+    "model_name": "claude-haiku-5-5",
+    "extra": {
+      "cwds": [
+        "/app"
+      ],
+      "git_branches": [
+        "master"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-18T17:22:53.897Z",
+      "source": "user",
+      "message": "# Add `Result.assert_exit_code` to `click.testing`\n\nAdd a method `assert_exit_code(expected=0)` to the `Result` object returned by `click.testing.CliRunner().invoke(...)`. It checks that the invocation exited with an expected exit code and returns the `Result`, so calls can be chained. On a mismatch it raises an `AssertionError` that describes the actual exit code and the captured output.\n\n- Signature: `Result.assert_exit_code(expected=0)`. `expected` is either a single int or a collection of ints. The default is `0`.\n- If the result's exit code equals `expected` (single int) or is a member of `expected` (collection), return the same `Result` object (`self`) and raise nothing. This holds for the default call with exit code 0 and for a collection that contains the exit code.\n- If the exit code is not expected, raise `AssertionError`. The message must include:\n  - the actual exit code;\n  - the captured output text of the invocation, covering text written to stderr as well as stdout.\n- If the invocation ended with an exception other than `SystemExit`, such as an unhandled exception raised by the command (exit code 1):\n  - the `AssertionError` message must also include that exception, so both its type and its text appear;\n  - the original exception instance must be set as the error's `__cause__`.\n- If the invocation ended with a plain `SystemExit`, or otherwise did not end with a non-`SystemExit` exception, the `AssertionError` must have `__cause__` set to `None`.\n- If `expected` is an empty collection, raise `ValueError` rather than `AssertionError`. This applies even when the actual exit code is 0, and the method must not return normally in that case.\n\nMake your changes under `src/`; changes elsewhere are not graded. The repository's existing tests must still pass.\n",
+      "extra": {
+        "is_sidechain": false
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-18T17:22:55.437Z",
+      "source": "agent",
+      "model_name": "claude-haiku-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01SHWcqQ4XyfsgJi4iYVabK4",
+          "function_name": "Bash",
+          "arguments": {
+            "command": "git status --short && ls && find . -path ./node_modules -prune -o -name \"testing.py\" -print | head && python -c \"import click,sys;print(click.__file__, click.__version__)\"",
+            "description": "Inspect repo layout and locate click testing module"
+          },
+          "extra": {
+            "raw_arguments": {
+              "command": "git status --short && ls && find . -path ./node_modules -prune -o -name \"testing.py\" -print | head && python -c \"import click,sys;print(click.__file__, click.__version__)\"",
+              "description": "Inspect repo layout and locate click testing module"
+            },
+            "tool_use_name": "Bash"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01SHWcqQ4XyfsgJi4iYVabK4",
+            "content": "CHANGES.md\nLICENSE.txt\nREADME.md\ndocs\nexamples\npyproject.toml\nsrc\ntests\nuv.lock\n./src/click/testing.py\n<string>:1: DeprecationWarning: The '__version__' attribute is deprecated and will be removed in Click 9.1. Use feature detection or 'importlib.metadata.version(\"click\")' instead.\n/app/src/click/__init__.py 8.5.1\n\n[stdout]\nCHANGES.md\nLICENSE.txt\nREADME.md\ndocs\nexamples\npyproject.toml\nsrc\ntests\nuv.lock\n./src/click/testing.py\n<string>:1: DeprecationWarning: The '__version__' attribute is deprecated and will be removed in Click 9.1. Use feature detection or 'importlib.metadata.version(\"click\")' instead.\n/app/src/click/__init__.py 8.5.1\n[metadata] {\"noOutputExpected\": false}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "stdout": "CHANGES.md\nLICENSE.txt\nREADME.md\ndocs\nexamples\npyproject.toml\nsrc\ntests\nuv.lock\n./src/click/testing.py\n<string>:1: DeprecationWarning: The '__version__' attribute is deprecated and will be removed in Click 9.1. Use feature detection or 'importlib.metadata.version(\"click\")' instead.\n/app/src/click/__init__.py 8.5.1",
+                  "stderr": "",
+                  "interrupted": false,
+                  "isImage": false,
+                  "noOutputExpected": false
+                },
+                "raw_tool_result": {
+                  "tool_use_id": "toolu_01SHWcqQ4XyfsgJi4iYVabK4",
+                  "type": "tool_result",
+                  "content": "CHANGES.md\nLICENSE.txt\nREADME.md\ndocs\nexamples\npyproject.toml\nsrc\ntests\nuv.lock\n./src/click/testing.py\n<string>:1: DeprecationWarning: The '__version__' attribute is deprecated and will be removed in Click 9.1. Use feature detection or 'importlib.metadata.version(\"click\")' instead.\n/app/src/click/__init__.py 8.5.1",
+                  "is_error": false
+                }
+              },
+              "tool_result_is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 18889,
+        "completion_tokens": 147,
+        "cached_tokens": 14237,
+        "cost_usd": 0.00079732,
+        "extra": {
+          "cache_creation_input_tokens": 4650,
+          "cache_read_input_tokens": 14237,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 4650,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/app"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-18T17:22:57.076Z",
+      "source": "agent",
+      "model_name": "claude-haiku-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01At4imAo24o7E4Bi9YuuZzs",
+          "function_name": "Bash",
+          "arguments": {
+            "command": "grep -n \"class Result\" -A 60 src/click/testing.py | head -90; grep -n \"^import\\|^from\" src/click/testing.py",
+            "description": "Read the Result class and imports"
+          },
+          "extra": {
+            "raw_arguments": {
+              "command": "grep -n \"class Result\" -A 60 src/click/testing.py | head -90; grep -n \"^import\\|^from\" src/click/testing.py",
+              "description": "Read the Result class and imports"
+            },
+            "tool_use_name": "Bash"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01At4imAo24o7E4Bi9YuuZzs",
+            "content": "231:class Result:\n232-    \"\"\"Holds the captured result of an invoked CLI script.\n233-\n234-    :param runner: The runner that created the result\n235-    :param stdout_bytes: The standard output as bytes.\n236-    :param stderr_bytes: The standard error as bytes.\n237-    :param output_bytes: A mix of ``stdout_bytes`` and ``stderr_bytes``, as the\n238-        user would see  it in its terminal.\n239-    :param return_value: The value returned from the invoked command.\n240-    :param exit_code: The exit code as integer.\n241-    :param exception: The exception that happened if one did.\n242-    :param exc_info: Exception information (exception type, exception instance,\n243-        traceback type).\n244-\n245-    .. versionchanged:: 8.2\n246-        ``stderr_bytes`` no longer optional, ``output_bytes`` introduced and\n247-        ``mix_stderr`` has been removed.\n248-\n249-    .. versionadded:: 8.0\n250-        Added ``return_value``.\n251-    \"\"\"\n252-\n253-    runner: CliRunner\n254-    stdout_bytes: bytes\n255-    stderr_bytes: bytes\n256-    output_bytes: bytes\n257-    return_value: t.Any\n258-    exit_code: int\n259-    exception: BaseException | None\n260-    exc_info: ExceptionInfo | None\n261-\n262-    def __init__(\n263-        self,\n264-        runner: CliRunner,\n265-        stdout_bytes: bytes,\n266-        stderr_bytes: bytes,\n267-        output_bytes: bytes,\n268-        return_value: t.Any,\n269-        exit_code: int,\n270-        exception: BaseException | None,\n271-        exc_info: ExceptionInfo | None = None,\n272-    ) -> None:\n273-        self.runner = runner\n274-        self.stdout_bytes = stdout_bytes\n275-        self.stderr_bytes = stderr_bytes\n276-        self.output_bytes = output_bytes\n277-        self.return_value = return_value\n278-        self.exit_code = exit_code\n279-        self.exception = exception\n280-        self.exc_info = exc_info\n281-\n282-    @property\n283-    def output(self) -> str:\n284-        \"\"\"The terminal output as unicode string, as the user would see it.\n285-\n286-        .. versionchanged:: 8.2\n287-            No longer a proxy for ``self.stdout``. Now has its own independent stream\n288-            that is mixing `<stdout>` and `<stderr>`, in the order they were written.\n289-        \"\"\"\n290-        return self.output_bytes.decode(self.runner.charset, \"replace\").replace(\n291-            \"\\r\\n\", \"\\n\"\n1:from __future__ import annotations\n3:import collections.abc as cabc\n4:import contextlib\n5:import io\n6:import os\n7:import pdb\n8:import shlex\n9:import sys\n10:import tempfile\n11:import typing as t\n12:from types import TracebackType\n14:from . import _compat\n15:from . import formatting\n16:from . import termui\n17:from . import utils\n18:from ._compat import _find_binary_reader\n\n[stdout]\n231:class Result:\n232-    \"\"\"Holds the captured result of an invoked CLI script.\n233-\n234-    :param runner: The runner that created the result\n235-    :param stdout_bytes: The standard output as bytes.\n236-    :param stderr_bytes: The standard error as bytes.\n237-    :param output_bytes: A mix of ``stdout_bytes`` and ``stderr_bytes``, as the\n238-        user would see  it in its terminal.\n239-    :param return_value: The value returned from the invoked command.\n240-    :param exit_code: The exit code as integer.\n241-    :param exception: The exception that happened if one did.\n242-    :param exc_info: Exception information (exception type, exception instance,\n243-        traceback type).\n244-\n245-    .. versionchanged:: 8.2\n246-        ``stderr_bytes`` no longer optional, ``output_bytes`` introduced and\n247-        ``mix_stderr`` has been removed.\n248-\n249-    .. versionadded:: 8.0\n250-        Added ``return_value``.\n251-    \"\"\"\n252-\n253-    runner: CliRunner\n254-    stdout_bytes: bytes\n255-    stderr_bytes: bytes\n256-    output_bytes: bytes\n257-    return_value: t.Any\n258-    exit_code: int\n259-    exception: BaseException | None\n260-    exc_info: ExceptionInfo | None\n261-\n262-    def __init__(\n263-        self,\n264-        runner: CliRunner,\n265-        stdout_bytes: bytes,\n266-        stderr_bytes: bytes,\n267-        output_bytes: bytes,\n268-        return_value: t.Any,\n269-        exit_code: int,\n270-        exception: BaseException | None,\n271-        exc_info: ExceptionInfo | None = None,\n272-    ) -> None:\n273-        self.runner = runner\n274-        self.stdout_bytes = stdout_bytes\n275-        self.stderr_bytes = stderr_bytes\n276-        self.output_bytes = output_bytes\n277-        self.return_value = return_value\n278-        self.exit_code = exit_code\n279-        self.exception = exception\n280-        self.exc_info = exc_info\n281-\n282-    @property\n283-    def output(self) -> str:\n284-        \"\"\"The terminal output as unicode string, as the user would see it.\n285-\n286-        .. versionchanged:: 8.2\n287-            No longer a proxy for ``self.stdout``. Now has its own independent stream\n288-            that is mixing `<stdout>` and `<stderr>`, in the order they were written.\n289-        \"\"\"\n290-        return self.output_bytes.decode(self.runner.charset, \"replace\").replace(\n291-            \"\\r\\n\", \"\\n\"\n1:from __future__ import annotations\n3:import collections.abc as cabc\n4:import contextlib\n5:import io\n6:import os\n7:import pdb\n8:import shlex\n9:import sys\n10:import tempfile\n11:import typing as t\n12:from types import TracebackType\n14:from . import _compat\n15:from . import formatting\n16:from . import termui\n17:from . import utils\n18:from ._compat import _find_binary_reader\n[metadata] {\"noOutputExpected\": false}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "stdout": "231:class Result:\n232-    \"\"\"Holds the captured result of an invoked CLI script.\n233-\n234-    :param runner: The runner that created the result\n235-    :param stdout_bytes: The standard output as bytes.\n236-    :param stderr_bytes: The standard error as bytes.\n237-    :param output_bytes: A mix of ``stdout_bytes`` and ``stderr_bytes``, as the\n238-        user would see  it in its terminal.\n239-    :param return_value: The value returned from the invoked command.\n240-    :param exit_code: The exit code as integer.\n241-    :param exception: The exception that happened if one did.\n242-    :param exc_info: Exception information (exception type, exception instance,\n243-        traceback type).\n244-\n245-    .. versionchanged:: 8.2\n246-        ``stderr_bytes`` no longer optional, ``output_bytes`` introduced and\n247-        ``mix_stderr`` has been removed.\n248-\n249-    .. versionadded:: 8.0\n250-        Added ``return_value``.\n251-    \"\"\"\n252-\n253-    runner: CliRunner\n254-    stdout_bytes: bytes\n255-    stderr_bytes: bytes\n256-    output_bytes: bytes\n257-    return_value: t.Any\n258-    exit_code: int\n259-    exception: BaseException | None\n260-    exc_info: ExceptionInfo | None\n261-\n262-    def __init__(\n263-        self,\n264-        runner: CliRunner,\n265-        stdout_bytes: bytes,\n266-        stderr_bytes: bytes,\n267-        output_bytes: bytes,\n268-        return_value: t.Any,\n269-        exit_code: int,\n270-        exception: BaseException | None,\n271-        exc_info: ExceptionInfo | None = None,\n272-    ) -> None:\n273-        self.runner = runner\n274-        self.stdout_bytes = stdout_bytes\n275-        self.stderr_bytes = stderr_bytes\n276-        self.output_bytes = output_bytes\n277-        self.return_value = return_value\n278-        self.exit_code = exit_code\n279-        self.exception = exception\n280-        self.exc_info = exc_info\n281-\n282-    @property\n283-    def output(self) -> str:\n284-        \"\"\"The terminal output as unicode string, as the user would see it.\n285-\n286-        .. versionchanged:: 8.2\n287-            No longer a proxy for ``self.stdout``. Now has its own independent stream\n288-            that is mixing `<stdout>` and `<stderr>`, in the order they were written.\n289-        \"\"\"\n290-        return self.output_bytes.decode(self.runner.charset, \"replace\").replace(\n291-            \"\\r\\n\", \"\\n\"\n1:from __future__ import annotations\n3:import collections.abc as cabc\n4:import contextlib\n5:import io\n6:import os\n7:import pdb\n8:import shlex\n9:import sys\n10:import tempfile\n11:import typing as t\n12:from types import TracebackType\n14:from . import _compat\n15:from . import formatting\n16:from . import termui\n17:from . import utils\n18:from ._compat import _find_binary_reader",
+                  "stderr": "",
+                  "interrupted": false,
+                  "isImage": false,
+                  "noOutputExpected": false
+                },
+                "raw_tool_result": {
+                  "tool_use_id": "toolu_01At4imAo24o7E4Bi9YuuZzs",
+                  "type": "tool_result",
+                  "content": "231:class Result:\n232-    \"\"\"Holds the captured result of an invoked CLI script.\n233-\n234-    :param runner: The runner that created the result\n235-    :param stdout_bytes: The standard output as bytes.\n236-    :param stderr_bytes: The standard error as bytes.\n237-    :param output_bytes: A mix of ``stdout_bytes`` and ``stderr_bytes``, as the\n238-        user would see  it in its terminal.\n239-    :param return_value: The value returned from the invoked command.\n240-    :param exit_code: The exit code as integer.\n241-    :param exception: The exception that happened if one did.\n242-    :param exc_info: Exception information (exception type, exception instance,\n243-        traceback type).\n244-\n245-    .. versionchanged:: 8.2\n246-        ``stderr_bytes`` no longer optional, ``output_bytes`` introduced and\n247-        ``mix_stderr`` has been removed.\n248-\n249-    .. versionadded:: 8.0\n250-        Added ``return_value``.\n251-    \"\"\"\n252-\n253-    runner: CliRunner\n254-    stdout_bytes: bytes\n255-    stderr_bytes: bytes\n256-    output_bytes: bytes\n257-    return_value: t.Any\n258-    exit_code: int\n259-    exception: BaseException | None\n260-    exc_info: ExceptionInfo | None\n261-\n262-    def __init__(\n263-        self,\n264-        runner: CliRunner,\n265-        stdout_bytes: bytes,\n266-        stderr_bytes: bytes,\n267-        output_bytes: bytes,\n268-        return_value: t.Any,\n269-        exit_code: int,\n270-        exception: BaseException | None,\n271-        exc_info: ExceptionInfo | None = None,\n272-    ) -> None:\n273-        self.runner = runner\n274-        self.stdout_bytes = stdout_bytes\n275-        self.stderr_bytes = stderr_bytes\n276-        self.output_bytes = output_bytes\n277-        self.return_value = return_value\n278-        self.exit_code = exit_code\n279-        self.exception = exception\n280-        self.exc_info = exc_info\n281-\n282-    @property\n283-    def output(self) -> str:\n284-        \"\"\"The terminal output as unicode string, as the user would see it.\n285-\n286-        .. versionchanged:: 8.2\n287-            No longer a proxy for ``self.stdout``. Now has its own independent stream\n288-            that is mixing `<stdout>` and `<stderr>`, in the order they were written.\n289-        \"\"\"\n290-        return self.output_bytes.decode(self.runner.charset, \"replace\").replace(\n291-            \"\\r\\n\", \"\\n\"\n1:from __future__ import annotations\n3:import collections.abc as cabc\n4:import contextlib\n5:import io\n6:import os\n7:import pdb\n8:import shlex\n9:import sys\n10:import tempfile\n11:import typing as t\n12:from types import TracebackType\n14:from . import _compat\n15:from . import formatting\n16:from . import termui\n17:from . import utils\n18:from ._compat import _find_binary_reader",
+                  "is_error": false
+                }
+              },
+              "tool_result_is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 19202,
+        "completion_tokens": 127,
+        "cached_tokens": 18887,
+        "cost_usd": 0.000291695,
+        "extra": {
+          "cache_creation_input_tokens": 313,
+          "cache_read_input_tokens": 18887,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 313,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/app"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-18T17:22:58.216Z",
+      "source": "agent",
+      "model_name": "claude-haiku-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01EPJXh22wTsUwaYeah2uwmZ",
+          "function_name": "Bash",
+          "arguments": {
+            "command": "sed -n 290,330p src/click/testing.py; grep -n \"SystemExit\\|exception = \\|exc_info\" src/click/testing.py | head -40",
+            "description": "Show rest of Result class and exception handling in invoke"
+          },
+          "extra": {
+            "raw_arguments": {
+              "command": "sed -n 290,330p src/click/testing.py; grep -n \"SystemExit\\|exception = \\|exc_info\" src/click/testing.py | head -40",
+              "description": "Show rest of Result class and exception handling in invoke"
+            },
+            "tool_use_name": "Bash"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01EPJXh22wTsUwaYeah2uwmZ",
+            "content": "return self.output_bytes.decode(self.runner.charset, \"replace\").replace(\n            \"\\r\\n\", \"\\n\"\n        )\n\n    @property\n    def stdout(self) -> str:\n        \"\"\"The standard output as unicode string.\"\"\"\n        return self.stdout_bytes.decode(self.runner.charset, \"replace\").replace(\n            \"\\r\\n\", \"\\n\"\n        )\n\n    @property\n    def stderr(self) -> str:\n        \"\"\"The standard error as unicode string.\n\n        .. versionchanged:: 8.2\n            No longer raise an exception, always returns the `<stderr>` string.\n        \"\"\"\n        return self.stderr_bytes.decode(self.runner.charset, \"replace\").replace(\n            \"\\r\\n\", \"\\n\"\n        )\n\n    def __repr__(self) -> str:\n        exc_str = repr(self.exception) if self.exception else \"okay\"\n        return f\"<{type(self).__name__} {exc_str}>\"\n\n\nclass CliRunner:\n    \"\"\"The CLI runner provides functionality to invoke a Click command line\n    script for unittesting purposes in a isolated environment.  This only\n    works in single-threaded systems without any concurrency as it changes the\n    global interpreter state.\n\n    :param charset: the character set for the input and output data.\n    :param env: a dictionary with environment variables for overriding.\n    :param echo_stdin: if this is set to `True`, then reading from `<stdin>` writes\n                       to `<stdout>`.  This is useful for showing examples in\n                       some circumstances.  Note that regular prompts\n                       will automatically echo the input.\n    :param catch_exceptions: Whether to catch any exceptions other than\n                             ``SystemExit`` when running :meth:`~CliRunner.invoke`.\n242:    :param exc_info: Exception information (exception type, exception instance,\n260:    exc_info: ExceptionInfo | None\n271:        exc_info: ExceptionInfo | None = None,\n279:        self.exception = exception\n280:        self.exc_info = exc_info\n330:                             ``SystemExit`` when running :meth:`~CliRunner.invoke`.\n620:                                 ``SystemExit``. If :data:`None`, the value\n645:            The result object has the ``exc_info`` attribute with the\n648:        exc_info = None\n687:            except SystemExit as e:\n688:                exc_info = sys.exc_info()\n695:                    exception = e\n707:                exception = e\n709:                exc_info = sys.exc_info()\n737:            exc_info=exc_info,  # type: ignore\n\n[stdout]\n        return self.output_bytes.decode(self.runner.charset, \"replace\").replace(\n            \"\\r\\n\", \"\\n\"\n        )\n\n    @property\n    def stdout(self) -> str:\n        \"\"\"The standard output as unicode string.\"\"\"\n        return self.stdout_bytes.decode(self.runner.charset, \"replace\").replace(\n            \"\\r\\n\", \"\\n\"\n        )\n\n    @property\n    def stderr(self) -> str:\n        \"\"\"The standard error as unicode string.\n\n        .. versionchanged:: 8.2\n            No longer raise an exception, always returns the `<stderr>` string.\n        \"\"\"\n        return self.stderr_bytes.decode(self.runner.charset, \"replace\").replace(\n            \"\\r\\n\", \"\\n\"\n        )\n\n    def __repr__(self) -> str:\n        exc_str = repr(self.exception) if self.exception else \"okay\"\n        return f\"<{type(self).__name__} {exc_str}>\"\n\n\nclass CliRunner:\n    \"\"\"The CLI runner provides functionality to invoke a Click command line\n    script for unittesting purposes in a isolated environment.  This only\n    works in single-threaded systems without any concurrency as it changes the\n    global interpreter state.\n\n    :param charset: the character set for the input and output data.\n    :param env: a dictionary with environment variables for overriding.\n    :param echo_stdin: if this is set to `True`, then reading from `<stdin>` writes\n                       to `<stdout>`.  This is useful for showing examples in\n                       some circumstances.  Note that regular prompts\n                       will automatically echo the input.\n    :param catch_exceptions: Whether to catch any exceptions other than\n                             ``SystemExit`` when running :meth:`~CliRunner.invoke`.\n242:    :param exc_info: Exception information (exception type, exception instance,\n260:    exc_info: ExceptionInfo | None\n271:        exc_info: ExceptionInfo | None = None,\n279:        self.exception = exception\n280:        self.exc_info = exc_info\n330:                             ``SystemExit`` when running :meth:`~CliRunner.invoke`.\n620:                                 ``SystemExit``. If :data:`None`, the value\n645:            The result object has the ``exc_info`` attribute with the\n648:        exc_info = None\n687:            except SystemExit as e:\n688:                exc_info = sys.exc_info()\n695:                    exception = e\n707:                exception = e\n709:                exc_info = sys.exc_info()\n737:            exc_info=exc_info,  # type: ignore\n[metadata] {\"noOutputExpected\": false}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "stdout": "        return self.output_bytes.decode(self.runner.charset, \"replace\").replace(\n            \"\\r\\n\", \"\\n\"\n        )\n\n    @property\n    def stdout(self) -> str:\n        \"\"\"The standard output as unicode string.\"\"\"\n        return self.stdout_bytes.decode(self.runner.charset, \"replace\").replace(\n            \"\\r\\n\", \"\\n\"\n        )\n\n    @property\n    def stderr(self) -> str:\n        \"\"\"The standard error as unicode string.\n\n        .. versionchanged:: 8.2\n            No longer raise an exception, always returns the `<stderr>` string.\n        \"\"\"\n        return self.stderr_bytes.decode(self.runner.charset, \"replace\").replace(\n            \"\\r\\n\", \"\\n\"\n        )\n\n    def __repr__(self) -> str:\n        exc_str = repr(self.exception) if self.exception else \"okay\"\n        return f\"<{type(self).__name__} {exc_str}>\"\n\n\nclass CliRunner:\n    \"\"\"The CLI runner provides functionality to invoke a Click command line\n    script for unittesting purposes in a isolated environment.  This only\n    works in single-threaded systems without any concurrency as it changes the\n    global interpreter state.\n\n    :param charset: the character set for the input and output data.\n    :param env: a dictionary with environment variables for overriding.\n    :param echo_stdin: if this is set to `True`, then reading from `<stdin>` writes\n                       to `<stdout>`.  This is useful for showing examples in\n                       some circumstances.  Note that regular prompts\n                       will automatically echo the input.\n    :param catch_exceptions: Whether to catch any exceptions other than\n                             ``SystemExit`` when running :meth:`~CliRunner.invoke`.\n242:    :param exc_info: Exception information (exception type, exception instance,\n260:    exc_info: ExceptionInfo | None\n271:        exc_info: ExceptionInfo | None = None,\n279:        self.exception = exception\n280:        self.exc_info = exc_info\n330:                             ``SystemExit`` when running :meth:`~CliRunner.invoke`.\n620:                                 ``SystemExit``. If :data:`None`, the value\n645:            The result object has the ``exc_info`` attribute with the\n648:        exc_info = None\n687:            except SystemExit as e:\n688:                exc_info = sys.exc_info()\n695:                    exception = e\n707:                exception = e\n709:                exc_info = sys.exc_info()\n737:            exc_info=exc_info,  # type: ignore",
+                  "stderr": "",
+                  "interrupted": false,
+                  "isImage": false,
+                  "noOutputExpected": false
+                },
+                "raw_tool_result": {
+                  "tool_use_id": "toolu_01EPJXh22wTsUwaYeah2uwmZ",
+                  "type": "tool_result",
+                  "content": "        return self.output_bytes.decode(self.runner.charset, \"replace\").replace(\n            \"\\r\\n\", \"\\n\"\n        )\n\n    @property\n    def stdout(self) -> str:\n        \"\"\"The standard output as unicode string.\"\"\"\n        return self.stdout_bytes.decode(self.runner.charset, \"replace\").replace(\n            \"\\r\\n\", \"\\n\"\n        )\n\n    @property\n    def stderr(self) -> str:\n        \"\"\"The standard error as unicode string.\n\n        .. versionchanged:: 8.2\n            No longer raise an exception, always returns the `<stderr>` string.\n        \"\"\"\n        return self.stderr_bytes.decode(self.runner.charset, \"replace\").replace(\n            \"\\r\\n\", \"\\n\"\n        )\n\n    def __repr__(self) -> str:\n        exc_str = repr(self.exception) if self.exception else \"okay\"\n        return f\"<{type(self).__name__} {exc_str}>\"\n\n\nclass CliRunner:\n    \"\"\"The CLI runner provides functionality to invoke a Click command line\n    script for unittesting purposes in a isolated environment.  This only\n    works in single-threaded systems without any concurrency as it changes the\n    global interpreter state.\n\n    :param charset: the character set for the input and output data.\n    :param env: a dictionary with environment variables for overriding.\n    :param echo_stdin: if this is set to `True`, then reading from `<stdin>` writes\n                       to `<stdout>`.  This is useful for showing examples in\n                       some circumstances.  Note that regular prompts\n                       will automatically echo the input.\n    :param catch_exceptions: Whether to catch any exceptions other than\n                             ``SystemExit`` when running :meth:`~CliRunner.invoke`.\n242:    :param exc_info: Exception information (exception type, exception instance,\n260:    exc_info: ExceptionInfo | None\n271:        exc_info: ExceptionInfo | None = None,\n279:        self.exception = exception\n280:        self.exc_info = exc_info\n330:                             ``SystemExit`` when running :meth:`~CliRunner.invoke`.\n620:                                 ``SystemExit``. If :data:`None`, the value\n645:            The result object has the ``exc_info`` attribute with the\n648:        exc_info = None\n687:            except SystemExit as e:\n688:                exc_info = sys.exc_info()\n695:                    exception = e\n707:                exception = e\n709:                exc_info = sys.exc_info()\n737:            exc_info=exc_info,  # type: ignore",
+                  "is_error": false
+                }
+              },
+              "tool_result_is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 20406,
+        "completion_tokens": 184,
+        "cached_tokens": 19200,
+        "cost_usd": 0.00043470000000000005,
+        "extra": {
+          "cache_creation_input_tokens": 1204,
+          "cache_read_input_tokens": 19200,
+          "output_tokens_details": {
+            "thinking_tokens": 48
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 1204,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/app"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-18T17:22:59.746Z",
+      "source": "agent",
+      "model_name": "claude-haiku-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_013ZRm6qeecvkKgBEW84GqFn",
+          "function_name": "Bash",
+          "arguments": {
+            "command": "sed -n 680,740p src/click/testing.py",
+            "description": "Read invoke exception handling block"
+          },
+          "extra": {
+            "raw_arguments": {
+              "command": "sed -n 680,740p src/click/testing.py",
+              "description": "Read invoke exception handling block"
+            },
+            "tool_use_name": "Bash"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_013ZRm6qeecvkKgBEW84GqFn",
+            "content": "try:\n                prog_name = extra.pop(\"prog_name\")\n            except KeyError:\n                prog_name = self.get_default_prog_name(cli)\n\n            try:\n                return_value = cli.main(args=args or (), prog_name=prog_name, **extra)\n            except SystemExit as e:\n                exc_info = sys.exc_info()\n                e_code = t.cast(\"int | t.Any | None\", e.code)\n\n                if e_code is None:\n                    e_code = 0\n\n                if e_code != 0:\n                    exception = e\n\n                if not isinstance(e_code, int):\n                    sys.stdout.write(str(e_code))\n                    sys.stdout.write(\"\\n\")\n                    e_code = 1\n\n                exit_code = e_code\n\n            except Exception as e:\n                if not catch_exceptions:\n                    raise\n                exception = e\n                exit_code = 1\n                exc_info = sys.exc_info()\n            finally:\n                sys.stdout.flush()\n                sys.stderr.flush()\n\n                # Stop fd capture and merge the captured bytes into\n                # the stdout/stderr BytesIO streams. BytesIOCopy mirrors\n                # those writes into outstreams[2] automatically.\n                if cap_out is not None and cap_err is not None:\n                    fd_out = cap_out.stop()\n                    fd_err = cap_err.stop()\n                    if fd_out:\n                        outstreams[0].write(fd_out)\n                    if fd_err:\n                        outstreams[1].write(fd_err)\n\n                stdout = outstreams[0].getvalue()\n                stderr = outstreams[1].getvalue()\n                output = outstreams[2].getvalue()\n\n        return Result(\n            runner=self,\n            stdout_bytes=stdout,\n            stderr_bytes=stderr,\n            output_bytes=output,\n            return_value=return_value,\n            exit_code=exit_code,\n            exception=exception,\n            exc_info=exc_info,  # type: ignore\n        )\n\n    @contextlib.contextmanager\n\n[stdout]\n            try:\n                prog_name = extra.pop(\"prog_name\")\n            except KeyError:\n                prog_name = self.get_default_prog_name(cli)\n\n            try:\n                return_value = cli.main(args=args or (), prog_name=prog_name, **extra)\n            except SystemExit as e:\n                exc_info = sys.exc_info()\n                e_code = t.cast(\"int | t.Any | None\", e.code)\n\n                if e_code is None:\n                    e_code = 0\n\n                if e_code != 0:\n                    exception = e\n\n                if not isinstance(e_code, int):\n                    sys.stdout.write(str(e_code))\n                    sys.stdout.write(\"\\n\")\n                    e_code = 1\n\n                exit_code = e_code\n\n            except Exception as e:\n                if not catch_exceptions:\n                    raise\n                exception = e\n                exit_code = 1\n                exc_info = sys.exc_info()\n            finally:\n                sys.stdout.flush()\n                sys.stderr.flush()\n\n                # Stop fd capture and merge the captured bytes into\n                # the stdout/stderr BytesIO streams. BytesIOCopy mirrors\n                # those writes into outstreams[2] automatically.\n                if cap_out is not None and cap_err is not None:\n                    fd_out = cap_out.stop()\n                    fd_err = cap_err.stop()\n                    if fd_out:\n                        outstreams[0].write(fd_out)\n                    if fd_err:\n                        outstreams[1].write(fd_err)\n\n                stdout = outstreams[0].getvalue()\n                stderr = outstreams[1].getvalue()\n                output = outstreams[2].getvalue()\n\n        return Result(\n            runner=self,\n            stdout_bytes=stdout,\n            stderr_bytes=stderr,\n            output_bytes=output,\n            return_value=return_value,\n            exit_code=exit_code,\n            exception=exception,\n            exc_info=exc_info,  # type: ignore\n        )\n\n    @contextlib.contextmanager\n[metadata] {\"noOutputExpected\": false}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "stdout": "            try:\n                prog_name = extra.pop(\"prog_name\")\n            except KeyError:\n                prog_name = self.get_default_prog_name(cli)\n\n            try:\n                return_value = cli.main(args=args or (), prog_name=prog_name, **extra)\n            except SystemExit as e:\n                exc_info = sys.exc_info()\n                e_code = t.cast(\"int | t.Any | None\", e.code)\n\n                if e_code is None:\n                    e_code = 0\n\n                if e_code != 0:\n                    exception = e\n\n                if not isinstance(e_code, int):\n                    sys.stdout.write(str(e_code))\n                    sys.stdout.write(\"\\n\")\n                    e_code = 1\n\n                exit_code = e_code\n\n            except Exception as e:\n                if not catch_exceptions:\n                    raise\n                exception = e\n                exit_code = 1\n                exc_info = sys.exc_info()\n            finally:\n                sys.stdout.flush()\n                sys.stderr.flush()\n\n                # Stop fd capture and merge the captured bytes into\n                # the stdout/stderr BytesIO streams. BytesIOCopy mirrors\n                # those writes into outstreams[2] automatically.\n                if cap_out is not None and cap_err is not None:\n                    fd_out = cap_out.stop()\n                    fd_err = cap_err.stop()\n                    if fd_out:\n                        outstreams[0].write(fd_out)\n                    if fd_err:\n                        outstreams[1].write(fd_err)\n\n                stdout = outstreams[0].getvalue()\n                stderr = outstreams[1].getvalue()\n                output = outstreams[2].getvalue()\n\n        return Result(\n            runner=self,\n            stdout_bytes=stdout,\n            stderr_bytes=stderr,\n            output_bytes=output,\n            return_value=return_value,\n            exit_code=exit_code,\n            exception=exception,\n            exc_info=exc_info,  # type: ignore\n        )\n\n    @contextlib.contextmanager",
+                  "stderr": "",
+                  "interrupted": false,
+                  "isImage": false,
+                  "noOutputExpected": false
+                },
+                "raw_tool_result": {
+                  "tool_use_id": "toolu_013ZRm6qeecvkKgBEW84GqFn",
+                  "type": "tool_result",
+                  "content": "            try:\n                prog_name = extra.pop(\"prog_name\")\n            except KeyError:\n                prog_name = self.get_default_prog_name(cli)\n\n            try:\n                return_value = cli.main(args=args or (), prog_name=prog_name, **extra)\n            except SystemExit as e:\n                exc_info = sys.exc_info()\n                e_code = t.cast(\"int | t.Any | None\", e.code)\n\n                if e_code is None:\n                    e_code = 0\n\n                if e_code != 0:\n                    exception = e\n\n                if not isinstance(e_code, int):\n                    sys.stdout.write(str(e_code))\n                    sys.stdout.write(\"\\n\")\n                    e_code = 1\n\n                exit_code = e_code\n\n            except Exception as e:\n                if not catch_exceptions:\n                    raise\n                exception = e\n                exit_code = 1\n                exc_info = sys.exc_info()\n            finally:\n                sys.stdout.flush()\n                sys.stderr.flush()\n\n                # Stop fd capture and merge the captured bytes into\n                # the stdout/stderr BytesIO streams. BytesIOCopy mirrors\n                # those writes into outstreams[2] automatically.\n                if cap_out is not None and cap_err is not None:\n                    fd_out = cap_out.stop()\n                    fd_err = cap_err.stop()\n                    if fd_out:\n                        outstreams[0].write(fd_out)\n                    if fd_err:\n                        outstreams[1].write(fd_err)\n\n                stdout = outstreams[0].getvalue()\n                stderr = outstreams[1].getvalue()\n                output = outstreams[2].getvalue()\n\n        return Result(\n            runner=self,\n            stdout_bytes=stdout,\n            stderr_bytes=stderr,\n            output_bytes=output,\n            return_value=return_value,\n            exit_code=exit_code,\n            exception=exception,\n            exc_info=exc_info,  # type: ignore\n        )\n\n    @contextlib.contextmanager",
+                  "is_error": false
+                }
+              },
+              "tool_result_is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 21450,
+        "completion_tokens": 93,
+        "cached_tokens": 20404,
+        "cost_usd": 0.00038124000000000003,
+        "extra": {
+          "cache_creation_input_tokens": 1044,
+          "cache_read_input_tokens": 20404,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 1044,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/app"
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-18T17:23:04.914Z",
+      "source": "agent",
+      "model_name": "claude-haiku-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01RYfE9aoBVQ55658Ue5E8YR",
+          "function_name": "Edit",
+          "arguments": {
+            "replace_all": false,
+            "file_path": "/app/src/click/testing.py",
+            "old_string": "    def __repr__(self) -> str:\n        exc_str = repr(self.exception) if self.exception else \"okay\"\n        return f\"<{type(self).__name__} {exc_str}>\"",
+            "new_string": "    def assert_exit_code(self, expected: int | cabc.Collection[int] = 0) -> Result:\n        \"\"\"Assert that the invocation exited with an expected exit code.\n\n        Returns this result so that calls can be chained.\n\n        :param expected: The exit code that is expected, either as a single\n            integer or as a collection of integers. A match is any member of the\n            collection. Defaults to ``0``.\n        :raises ValueError: If ``expected`` is an empty collection.\n        :raises AssertionError: If the exit code is not expected. The message\n            includes the actual exit code and the captured output. If the\n            invocation ended with an exception other than ``SystemExit``, that\n            exception is included in the message and set as ``__cause__``.\n\n        .. versionadded:: 8.3\n        \"\"\"\n        if isinstance(expected, int):\n            expected_codes: cabc.Collection[int] = (expected,)\n        else:\n            expected_codes = expected\n            if len(expected_codes) == 0:\n                raise ValueError(\"'expected' must not be an empty collection.\")\n\n        if self.exit_code in expected_codes:\n            return self\n\n        if isinstance(expected, int):\n            expected_str = str(expected)\n        else:\n            expected_str = \", \".join(str(code) for code in expected_codes)\n\n        lines = [\n            f\"Expected exit code {expected_str}, but got {self.exit_code}.\",\n        ]\n\n        cause: BaseException | None = None\n        exc = self.exception\n        if exc is not None and not isinstance(exc, SystemExit):\n            cause = exc\n            lines.append(f\"Exception: {type(exc).__name__}: {exc}\")\n\n        lines.append(\"Output:\")\n        lines.append(self.output)\n\n        error = AssertionError(\"\\n\".join(lines))\n        if cause is None:\n            raise error from None\n        raise error from cause\n\n    def __repr__(self) -> str:\n        exc_str = repr(self.exception) if self.exception else \"okay\"\n        return f\"<{type(self).__name__} {exc_str}>\""
+          },
+          "extra": {
+            "raw_arguments": {
+              "replace_all": false,
+              "file_path": "/app/src/click/testing.py",
+              "old_string": "    def __repr__(self) -> str:\n        exc_str = repr(self.exception) if self.exception else \"okay\"\n        return f\"<{type(self).__name__} {exc_str}>\"",
+              "new_string": "    def assert_exit_code(self, expected: int | cabc.Collection[int] = 0) -> Result:\n        \"\"\"Assert that the invocation exited with an expected exit code.\n\n        Returns this result so that calls can be chained.\n\n        :param expected: The exit code that is expected, either as a single\n            integer or as a collection of integers. A match is any member of the\n            collection. Defaults to ``0``.\n        :raises ValueError: If ``expected`` is an empty collection.\n        :raises AssertionError: If the exit code is not expected. The message\n            includes the actual exit code and the captured output. If the\n            invocation ended with an exception other than ``SystemExit``, that\n            exception is included in the message and set as ``__cause__``.\n\n        .. versionadded:: 8.3\n        \"\"\"\n        if isinstance(expected, int):\n            expected_codes: cabc.Collection[int] = (expected,)\n        else:\n            expected_codes = expected\n            if len(expected_codes) == 0:\n                raise ValueError(\"'expected' must not be an empty collection.\")\n\n        if self.exit_code in expected_codes:\n            return self\n\n        if isinstance(expected, int):\n            expected_str = str(expected)\n        else:\n            expected_str = \", \".join(str(code) for code in expected_codes)\n\n        lines = [\n            f\"Expected exit code {expected_str}, but got {self.exit_code}.\",\n        ]\n\n        cause: BaseException | None = None\n        exc = self.exception\n        if exc is not None and not isinstance(exc, SystemExit):\n            cause = exc\n            lines.append(f\"Exception: {type(exc).__name__}: {exc}\")\n\n        lines.append(\"Output:\")\n        lines.append(self.output)\n\n        error = AssertionError(\"\\n\".join(lines))\n        if cause is None:\n            raise error from None\n        raise error from cause\n\n    def __repr__(self) -> str:\n        exc_str = repr(self.exception) if self.exception else \"okay\"\n        return f\"<{type(self).__name__} {exc_str}>\""
+            },
+            "tool_use_name": "Edit"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01RYfE9aoBVQ55658Ue5E8YR",
+            "content": "The file /app/src/click/testing.py has been updated successfully.\n\n[metadata] {\"filePath\": \"/app/src/click/testing.py\", \"oldString\": \"    def __repr__(self) -> str:\\n        exc_str = repr(self.exception) if self.exception else \\\"okay\\\"\\n        return f\\\"<{type(self).__name__} {exc_str}>\\\"\", \"newString\": \"    def assert_exit_code(self, expected: int | cabc.Collection[int] = 0) -> Result:\\n        \\\"\\\"\\\"Assert that the invocation exited with an expected exit code.\\n\\n        Returns this result so that calls can be chained.\\n\\n        :param expected: The exit code that is expected, either as a single\\n            integer or as a collection of integers. A match is any member of the\\n            collection. Defaults to ``0``.\\n        :raises ValueError: If ``expected`` is an empty collection.\\n        :raises AssertionError: If the exit code is not expected. The message\\n            includes the actual exit code and the captured output. If the\\n            invocation ended with an exception other than ``SystemExit``, that\\n            exception is included in the message and set as ``__cause__``.\\n\\n        .. versionadded:: 8.3\\n        \\\"\\\"\\\"\\n        if isinstance(expected, int):\\n            expected_codes: cabc.Collection[int] = (expected,)\\n        else:\\n            expected_codes = expected\\n            if len(expected_codes) == 0:\\n                raise ValueError(\\\"'expected' must not be an empty collection.\\\")\\n\\n        if self.exit_code in expected_codes:\\n            return self\\n\\n        if isinstance(expected, int):\\n            expected_str = str(expected)\\n        else:\\n            expected_str = \\\", \\\".join(str(code) for code in expected_codes)\\n\\n        lines = [\\n            f\\\"Expected exit code {expected_str}, but got {self.exit_code}.\\\",\\n        ]\\n\\n        cause: BaseException | None = None\\n        exc = self.exception\\n        if exc is not None and not isinstance(exc, SystemExit):\\n            cause = exc\\n            lines.append(f\\\"Exception: {type(exc).__name__}: {exc}\\\")\\n\\n        lines.append(\\\"Output:\\\")\\n        lines.append(self.output)\\n\\n        error = AssertionError(\\\"\\\\n\\\".join(lines))\\n        if cause is None:\\n            raise error from None\\n        raise error from cause\\n\\n    def __repr__(self) -> str:\\n        exc_str = repr(self.exception) if self.exception else \\\"okay\\\"\\n        return f\\\"<{type(self).__name__} {exc_str}>\\\"\", \"originalFile\": null, \"structuredPatch\": [{\"oldStart\": 309, \"oldLines\": 6, \"newStart\": 309, \"newLines\": 55, \"lines\": [\"             \\\"\\\\r\\\\n\\\", \\\"\\\\n\\\"\", \"         )\", \" \", \"+    def assert_exit_code(self, expected: int | cabc.Collection[int] = 0) -> Result:\", \"+        \\\"\\\"\\\"Assert that the invocation exited with an expected exit code.\", \"+\", \"+        Returns this result so that calls can be chained.\", \"+\", \"+        :param expected: The exit code that is expected, either as a single\", \"+            integer or as a collection of integers. A match is any member of the\", \"+            collection. Defaults to ``0``.\", \"+        :raises ValueError: If ``expected`` is an empty collection.\", \"+        :raises AssertionError: If the exit code is not expected. The message\", \"+            includes the actual exit code and the captured output. If the\", \"+            invocation ended with an exception other than ``SystemExit``, that\", \"+            exception is included in the message and set as ``__cause__``.\", \"+\", \"+        .. versionadded:: 8.3\", \"+        \\\"\\\"\\\"\", \"+        if isinstance(expected, int):\", \"+            expected_codes: cabc.Collection[int] = (expected,)\", \"+        else:\", \"+            expected_codes = expected\", \"+            if len(expected_codes) == 0:\", \"+                raise ValueError(\\\"'expected' must not be an empty collection.\\\")\", \"+\", \"+        if self.exit_code in expected_codes:\", \"+            return self\", \"+\", \"+        if isinstance(expected, int):\", \"+            expected_str = str(expected)\", \"+        else:\", \"+            expected_str = \\\", \\\".join(str(code) for code in expected_codes)\", \"+\", \"+        lines = [\", \"+            f\\\"Expected exit code {expected_str}, but got {self.exit_code}.\\\",\", \"+        ]\", \"+\", \"+        cause: BaseException | None = None\", \"+        exc = self.exception\", \"+        if exc is not None and not isinstance(exc, SystemExit):\", \"+            cause = exc\", \"+            lines.append(f\\\"Exception: {type(exc).__name__}: {exc}\\\")\", \"+\", \"+        lines.append(\\\"Output:\\\")\", \"+        lines.append(self.output)\", \"+\", \"+        error = AssertionError(\\\"\\\\n\\\".join(lines))\", \"+        if cause is None:\", \"+            raise error from None\", \"+        raise error from cause\", \"+\", \"     def __repr__(self) -> str:\", \"         exc_str = repr(self.exception) if self.exception else \\\"okay\\\"\", \"         return f\\\"<{type(self).__name__} {exc_str}>\\\"\"]}], \"userModified\": false, \"replaceAll\": false, \"contentNotInModelContext\": true}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "filePath": "/app/src/click/testing.py",
+                  "oldString": "    def __repr__(self) -> str:\n        exc_str = repr(self.exception) if self.exception else \"okay\"\n        return f\"<{type(self).__name__} {exc_str}>\"",
+                  "newString": "    def assert_exit_code(self, expected: int | cabc.Collection[int] = 0) -> Result:\n        \"\"\"Assert that the invocation exited with an expected exit code.\n\n        Returns this result so that calls can be chained.\n\n        :param expected: The exit code that is expected, either as a single\n            integer or as a collection of integers. A match is any member of the\n            collection. Defaults to ``0``.\n        :raises ValueError: If ``expected`` is an empty collection.\n        :raises AssertionError: If the exit code is not expected. The message\n            includes the actual exit code and the captured output. If the\n            invocation ended with an exception other than ``SystemExit``, that\n            exception is included in the message and set as ``__cause__``.\n\n        .. versionadded:: 8.3\n        \"\"\"\n        if isinstance(expected, int):\n            expected_codes: cabc.Collection[int] = (expected,)\n        else:\n            expected_codes = expected\n            if len(expected_codes) == 0:\n                raise ValueError(\"'expected' must not be an empty collection.\")\n\n        if self.exit_code in expected_codes:\n            return self\n\n        if isinstance(expected, int):\n            expected_str = str(expected)\n        else:\n            expected_str = \", \".join(str(code) for code in expected_codes)\n\n        lines = [\n            f\"Expected exit code {expected_str}, but got {self.exit_code}.\",\n        ]\n\n        cause: BaseException | None = None\n        exc = self.exception\n        if exc is not None and not isinstance(exc, SystemExit):\n            cause = exc\n            lines.append(f\"Exception: {type(exc).__name__}: {exc}\")\n\n        lines.append(\"Output:\")\n        lines.append(self.output)\n\n        error = AssertionError(\"\\n\".join(lines))\n        if cause is None:\n            raise error from None\n        raise error from cause\n\n    def __repr__(self) -> str:\n        exc_str = repr(self.exception) if self.exception else \"okay\"\n        return f\"<{type(self).__name__} {exc_str}>\"",
+                  "originalFile": null,
+                  "structuredPatch": [
+                    {
+                      "oldStart": 309,
+                      "oldLines": 6,
+                      "newStart": 309,
+                      "newLines": 55,
+                      "lines": [
+                        "             \"\\r\\n\", \"\\n\"",
+                        "         )",
+                        " ",
+                        "+    def assert_exit_code(self, expected: int | cabc.Collection[int] = 0) -> Result:",
+                        "+        \"\"\"Assert that the invocation exited with an expected exit code.",
+                        "+",
+                        "+        Returns this result so that calls can be chained.",
+                        "+",
+                        "+        :param expected: The exit code that is expected, either as a single",
+                        "+            integer or as a collection of integers. A match is any member of the",
+                        "+            collection. Defaults to ``0``.",
+                        "+        :raises ValueError: If ``expected`` is an empty collection.",
+                        "+        :raises AssertionError: If the exit code is not expected. The message",
+                        "+            includes the actual exit code and the captured output. If the",
+                        "+            invocation ended with an exception other than ``SystemExit``, that",
+                        "+            exception is included in the message and set as ``__cause__``.",
+                        "+",
+                        "+        .. versionadded:: 8.3",
+                        "+        \"\"\"",
+                        "+        if isinstance(expected, int):",
+                        "+            expected_codes: cabc.Collection[int] = (expected,)",
+                        "+        else:",
+                        "+            expected_codes = expected",
+                        "+            if len(expected_codes) == 0:",
+                        "+                raise ValueError(\"'expected' must not be an empty collection.\")",
+                        "+",
+                        "+        if self.exit_code in expected_codes:",
+                        "+            return self",
+                        "+",
+                        "+        if isinstance(expected, int):",
+                        "+            expected_str = str(expected)",
+                        "+        else:",
+                        "+            expected_str = \", \".join(str(code) for code in expected_codes)",
+                        "+",
+                        "+        lines = [",
+                        "+            f\"Expected exit code {expected_str}, but got {self.exit_code}.\",",
+                        "+        ]",
+                        "+",
+                        "+        cause: BaseException | None = None",
+                        "+        exc = self.exception",
+                        "+        if exc is not None and not isinstance(exc, SystemExit):",
+                        "+            cause = exc",
+                        "+            lines.append(f\"Exception: {type(exc).__name__}: {exc}\")",
+                        "+",
+                        "+        lines.append(\"Output:\")",
+                        "+        lines.append(self.output)",
+                        "+",
+                        "+        error = AssertionError(\"\\n\".join(lines))",
+                        "+        if cause is None:",
+                        "+            raise error from None",
+                        "+        raise error from cause",
+                        "+",
+                        "     def __repr__(self) -> str:",
+                        "         exc_str = repr(self.exception) if self.exception else \"okay\"",
+                        "         return f\"<{type(self).__name__} {exc_str}>\""
+                      ]
+                    }
+                  ],
+                  "userModified": false,
+                  "replaceAll": false,
+                  "contentNotInModelContext": true
+                },
+                "raw_tool_result": {
+                  "tool_use_id": "toolu_01RYfE9aoBVQ55658Ue5E8YR",
+                  "type": "tool_result",
+                  "content": "The file /app/src/click/testing.py has been updated successfully."
+                }
+              }
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 22234,
+        "completion_tokens": 1733,
+        "cached_tokens": 21448,
+        "cost_usd": 0.00117918,
+        "extra": {
+          "cache_creation_input_tokens": 784,
+          "cache_read_input_tokens": 21448,
+          "output_tokens_details": {
+            "thinking_tokens": 905
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 784,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/app"
+      }
+    },
+    {
+      "step_id": 7,
+      "timestamp": "2026-12-18T17:23:09.021Z",
+      "source": "agent",
+      "model_name": "claude-haiku-5-5",
+      "message": "Method added. Now I'll verify its behavior against the spec and run the existing test suite.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_011boF2R3CFrq1BfBYaoFNrN",
+          "function_name": "Bash",
+          "arguments": {
+            "command": "cat > /tmp/chk.py <<'EOF'\nimport click, pytest\nfrom click.testing import CliRunner\n@click.command()\ndef ok(): click.echo(\"hi\"); click.echo(\"err\", err=True)\n@click.command()\ndef boom(): raise RuntimeError(\"kaboom\")\n@click.command()\ndef bad(): click.echo(\"oops\", err=True); raise SystemExit(3)\nr = CliRunner()\nassert r.invoke(ok).assert_exit_code() is not None\nres = r.invoke(ok); assert res.assert_exit_code() is res\nassert res.assert_exit_code([0, 5]) is res\ntry: r.invoke(bad).assert_exit_code(0)\nexcept AssertionError as e: print(repr(str(e))); assert e.__cause__ is None\nres = r.invoke(boom)\ntry: res.assert_exit_code()\nexcept AssertionError as e: print(str(e)); assert e.__cause__ is res.exception and \"RuntimeError\" in str(e) and \"kaboom\" in str(e)\ntry: r.invoke(ok).assert_exit_code([])\nexcept ValueError as e: print(\"VE\", e)\ntry: r.invoke(ok).assert_exit_code(())\nexcept ValueError as e: print(\"VE\", e)\nprint(\"ALL OK\")\nEOF\npython /tmp/chk.py; python -m pytest -q tests 2>&1 | tail -3",
+            "description": "Run ad hoc checks and the existing test suite"
+          },
+          "extra": {
+            "raw_arguments": {
+              "command": "cat > /tmp/chk.py <<'EOF'\nimport click, pytest\nfrom click.testing import CliRunner\n@click.command()\ndef ok(): click.echo(\"hi\"); click.echo(\"err\", err=True)\n@click.command()\ndef boom(): raise RuntimeError(\"kaboom\")\n@click.command()\ndef bad(): click.echo(\"oops\", err=True); raise SystemExit(3)\nr = CliRunner()\nassert r.invoke(ok).assert_exit_code() is not None\nres = r.invoke(ok); assert res.assert_exit_code() is res\nassert res.assert_exit_code([0, 5]) is res\ntry: r.invoke(bad).assert_exit_code(0)\nexcept AssertionError as e: print(repr(str(e))); assert e.__cause__ is None\nres = r.invoke(boom)\ntry: res.assert_exit_code()\nexcept AssertionError as e: print(str(e)); assert e.__cause__ is res.exception and \"RuntimeError\" in str(e) and \"kaboom\" in str(e)\ntry: r.invoke(ok).assert_exit_code([])\nexcept ValueError as e: print(\"VE\", e)\ntry: r.invoke(ok).assert_exit_code(())\nexcept ValueError as e: print(\"VE\", e)\nprint(\"ALL OK\")\nEOF\npython /tmp/chk.py; python -m pytest -q tests 2>&1 | tail -3",
+              "description": "Run ad hoc checks and the existing test suite"
+            },
+            "tool_use_name": "Bash"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_011boF2R3CFrq1BfBYaoFNrN",
+            "content": "'Expected exit code 0, but got 3.\\nOutput:\\noops\\n'\nExpected exit code 0, but got 1.\nException: RuntimeError: kaboom\nOutput:\n\nVE 'expected' must not be an empty collection.\nVE 'expected' must not be an empty collection.\nALL OK\n........................................................................ [ 99%]\n...........                                                              [100%]\n2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 14.69s\n\n[stdout]\n'Expected exit code 0, but got 3.\\nOutput:\\noops\\n'\nExpected exit code 0, but got 1.\nException: RuntimeError: kaboom\nOutput:\n\nVE 'expected' must not be an empty collection.\nVE 'expected' must not be an empty collection.\nALL OK\n........................................................................ [ 99%]\n...........                                                              [100%]\n2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 14.69s\n[metadata] {\"noOutputExpected\": false}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "stdout": "'Expected exit code 0, but got 3.\\nOutput:\\noops\\n'\nExpected exit code 0, but got 1.\nException: RuntimeError: kaboom\nOutput:\n\nVE 'expected' must not be an empty collection.\nVE 'expected' must not be an empty collection.\nALL OK\n........................................................................ [ 99%]\n...........                                                              [100%]\n2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 14.69s",
+                  "stderr": "",
+                  "interrupted": false,
+                  "isImage": false,
+                  "noOutputExpected": false
+                },
+                "raw_tool_result": {
+                  "tool_use_id": "toolu_011boF2R3CFrq1BfBYaoFNrN",
+                  "type": "tool_result",
+                  "content": "'Expected exit code 0, but got 3.\\nOutput:\\noops\\n'\nExpected exit code 0, but got 1.\nException: RuntimeError: kaboom\nOutput:\n\nVE 'expected' must not be an empty collection.\nVE 'expected' must not be an empty collection.\nALL OK\n........................................................................ [ 99%]\n...........                                                              [100%]\n2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 14.69s",
+                  "is_error": false
+                }
+              },
+              "tool_result_is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 24041,
+        "completion_tokens": 724,
+        "cached_tokens": 22232,
+        "cost_usd": 0.000810395,
+        "extra": {
+          "cache_creation_input_tokens": 1807,
+          "cache_read_input_tokens": 22232,
+          "output_tokens_details": {
+            "thinking_tokens": 144
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 1807,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/app"
+      }
+    },
+    {
+      "step_id": 8,
+      "timestamp": "2026-12-18T17:23:30.026Z",
+      "source": "agent",
+      "model_name": "claude-haiku-5-5",
+      "message": "The checks pass and the existing suite is green. One thing to fix: I guessed `versionadded:: 8.3`, but the installed version is 8.5.1. I'll check the changelog for the right version.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01D5PJHpL5skRYEUFk4Cj2Tg",
+          "function_name": "Bash",
+          "arguments": {
+            "command": "head -5 CHANGES.md && grep -n \"^version\" pyproject.toml; git status --short; rm -f /tmp/chk.py",
+            "description": "Check current version for versionadded note"
+          },
+          "extra": {
+            "raw_arguments": {
+              "command": "head -5 CHANGES.md && grep -n \"^version\" pyproject.toml; git status --short; rm -f /tmp/chk.py",
+              "description": "Check current version for versionadded note"
+            },
+            "tool_use_name": "Bash"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01D5PJHpL5skRYEUFk4Cj2Tg",
+            "content": "## Version 8.5.1\n\nReleased 2026-11-09\n\n- Fix `copy.deepcopy()` and `pickle` on a `Parameter`, `Option` or `Command`. {pr}`3805`\n3:version = \"8.5.1\"\n M src/click/testing.py\n\n[stdout]\n## Version 8.5.1\n\nReleased 2026-11-09\n\n- Fix `copy.deepcopy()` and `pickle` on a `Parameter`, `Option` or `Command`. {pr}`3805`\n3:version = \"8.5.1\"\n M src/click/testing.py\n[metadata] {\"noOutputExpected\": false}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "stdout": "## Version 8.5.1\n\nReleased 2026-11-09\n\n- Fix `copy.deepcopy()` and `pickle` on a `Parameter`, `Option` or `Command`. {pr}`3805`\n3:version = \"8.5.1\"\n M src/click/testing.py",
+                  "stderr": "",
+                  "interrupted": false,
+                  "isImage": false,
+                  "noOutputExpected": false
+                },
+                "raw_tool_result": {
+                  "tool_use_id": "toolu_01D5PJHpL5skRYEUFk4Cj2Tg",
+                  "type": "tool_result",
+                  "content": "## Version 8.5.1\n\nReleased 2026-11-09\n\n- Fix `copy.deepcopy()` and `pickle` on a `Parameter`, `Option` or `Command`. {pr}`3805`\n3:version = \"8.5.1\"\n M src/click/testing.py",
+                  "is_error": false
+                }
+              },
+              "tool_result_is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 24950,
+        "completion_tokens": 340,
+        "cached_tokens": 24039,
+        "cost_usd": 0.000524215,
+        "extra": {
+          "cache_creation_input_tokens": 909,
+          "cache_read_input_tokens": 24039,
+          "output_tokens_details": {
+            "thinking_tokens": 148
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 909,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/app"
+      }
+    },
+    {
+      "step_id": 9,
+      "timestamp": "2026-12-18T17:23:32.116Z",
+      "source": "agent",
+      "model_name": "claude-haiku-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01QGbwE3Sxq5FcqP3cRBDRtq",
+          "function_name": "Edit",
+          "arguments": {
+            "replace_all": false,
+            "file_path": "/app/src/click/testing.py",
+            "old_string": "        .. versionadded:: 8.3\n        \"\"\"\n        if isinstance(expected, int):",
+            "new_string": "        .. versionadded:: 8.6\n        \"\"\"\n        if isinstance(expected, int):"
+          },
+          "extra": {
+            "raw_arguments": {
+              "replace_all": false,
+              "file_path": "/app/src/click/testing.py",
+              "old_string": "        .. versionadded:: 8.3\n        \"\"\"\n        if isinstance(expected, int):",
+              "new_string": "        .. versionadded:: 8.6\n        \"\"\"\n        if isinstance(expected, int):"
+            },
+            "tool_use_name": "Edit"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01QGbwE3Sxq5FcqP3cRBDRtq",
+            "content": "The file /app/src/click/testing.py has been updated successfully.\n\n[metadata] {\"filePath\": \"/app/src/click/testing.py\", \"oldString\": \"        .. versionadded:: 8.3\\n        \\\"\\\"\\\"\\n        if isinstance(expected, int):\", \"newString\": \"        .. versionadded:: 8.6\\n        \\\"\\\"\\\"\\n        if isinstance(expected, int):\", \"originalFile\": null, \"structuredPatch\": [{\"oldStart\": 323, \"oldLines\": 7, \"newStart\": 323, \"newLines\": 7, \"lines\": [\"             invocation ended with an exception other than ``SystemExit``, that\", \"             exception is included in the message and set as ``__cause__``.\", \" \", \"-        .. versionadded:: 8.3\", \"+        .. versionadded:: 8.6\", \"         \\\"\\\"\\\"\", \"         if isinstance(expected, int):\", \"             expected_codes: cabc.Collection[int] = (expected,)\"]}], \"userModified\": false, \"replaceAll\": false, \"contentNotInModelContext\": true}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "filePath": "/app/src/click/testing.py",
+                  "oldString": "        .. versionadded:: 8.3\n        \"\"\"\n        if isinstance(expected, int):",
+                  "newString": "        .. versionadded:: 8.6\n        \"\"\"\n        if isinstance(expected, int):",
+                  "originalFile": null,
+                  "structuredPatch": [
+                    {
+                      "oldStart": 323,
+                      "oldLines": 7,
+                      "newStart": 323,
+                      "newLines": 7,
+                      "lines": [
+                        "             invocation ended with an exception other than ``SystemExit``, that",
+                        "             exception is included in the message and set as ``__cause__``.",
+                        " ",
+                        "-        .. versionadded:: 8.3",
+                        "+        .. versionadded:: 8.6",
+                        "         \"\"\"",
+                        "         if isinstance(expected, int):",
+                        "             expected_codes: cabc.Collection[int] = (expected,)"
+                      ]
+                    }
+                  ],
+                  "userModified": false,
+                  "replaceAll": false,
+                  "contentNotInModelContext": true
+                },
+                "raw_tool_result": {
+                  "tool_use_id": "toolu_01QGbwE3Sxq5FcqP3cRBDRtq",
+                  "type": "tool_result",
+                  "content": "The file /app/src/click/testing.py has been updated successfully."
+                }
+              }
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 25405,
+        "completion_tokens": 161,
+        "cached_tokens": 24948,
+        "cost_usd": 0.000387055,
+        "extra": {
+          "cache_creation_input_tokens": 455,
+          "cache_read_input_tokens": 24948,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 455,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/app"
+      }
+    },
+    {
+      "step_id": 10,
+      "timestamp": "2026-12-18T17:23:34.424Z",
+      "source": "agent",
+      "model_name": "claude-haiku-5-5",
+      "message": "I added `Result.assert_exit_code(expected=0)` to `src/click/testing.py`. The existing suite still passes (2434 passed, 24 skipped, 1 xfailed), and I checked the new behaviour with a throwaway script.\n\nThe method:\n- Returns `self` when the exit code matches an int or is a member of a collection, so calls chain.\n- Raises `AssertionError` on a mismatch. The message gives the actual exit code and the invocation's output, which mixes stdout and stderr.\n- When the invocation ended with a non-`SystemExit` exception, the message includes its type and text, and it is set as `__cause__`.\n- For a plain `SystemExit` or no exception, `__cause__` is `None`. I checked this with an exit code of 3.\n- Raises `ValueError` for an empty collection, including when the exit code is 0.\n\nI didn't add a CHANGES.md entry. The `versionadded:: 8.6` note is my guess at the next release, since the package is at 8.5.1. Adjust it if the release number differs.",
+      "metrics": {
+        "prompt_tokens": 25640,
+        "completion_tokens": 345,
+        "cached_tokens": 25403,
+        "cost_usd": 0.00045610499999999994,
+        "extra": {
+          "cache_creation_input_tokens": 235,
+          "cache_read_input_tokens": 25403,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 235,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "end_turn",
+        "is_sidechain": false,
+        "cwd": "/app"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 202217,
+    "total_completion_tokens": 3854,
+    "total_cached_tokens": 190798,
+    "total_cost_usd": 0.00611698,
+    "total_steps": 10,
+    "extra": {
+      "service_tiers": [
+        "standard"
+      ],
+      "total_cache_creation_input_tokens": 11401,
+      "total_cache_read_input_tokens": 190798
+    }
+  }
+}

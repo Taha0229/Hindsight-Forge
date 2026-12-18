@@ -1,0 +1,58 @@
+diff --git a/src/click/testing.py b/src/click/testing.py
+index 58696e9..f53ca52 100644
+--- a/src/click/testing.py
++++ b/src/click/testing.py
+@@ -309,6 +309,53 @@ class Result:
+             "\r\n", "\n"
+         )
+ 
++    def assert_exit_code(self, expected: int | cabc.Collection[int] = 0) -> Result:
++        """Assert that the invocation exited with the expected exit code.
++
++        :param expected: An exit code, or a collection of acceptable exit codes.
++            Defaults to ``0``.
++        :return: This result object, so that calls can be chained.
++        :raises ValueError: If ``expected`` is an empty collection.
++        :raises AssertionError: If the exit code is not expected. The message
++            includes the actual exit code and the captured output. If the
++            invocation ended with an exception other than ``SystemExit``, that
++            exception is included in the message and set as ``__cause__``.
++
++        .. versionadded:: 8.2
++        """
++        if isinstance(expected, int):
++            expected_codes: cabc.Collection[int] = (expected,)
++        else:
++            expected_codes = tuple(expected)
++            if not expected_codes:
++                raise ValueError("'expected' must not be an empty collection.")
++
++        if self.exit_code in expected_codes:
++            return self
++
++        if isinstance(expected, int):
++            expected_desc = f"exit code {expected}"
++        else:
++            expected_desc = f"one of exit codes {sorted(expected_codes)}"
++
++        message = (
++            f"Expected {expected_desc}, but the invocation exited with exit code"
++            f" {self.exit_code}."
++        )
++
++        cause: BaseException | None = None
++        if self.exception is not None and not isinstance(self.exception, SystemExit):
++            cause = self.exception
++            message += (
++                f"\nThe invocation raised {type(cause).__name__}: {cause}"
++            )
++
++        message += f"\nOutput:\n{self.output}"
++
++        error = AssertionError(message)
++        error.__cause__ = cause
++        raise error
++
+     def __repr__(self) -> str:
+         exc_str = repr(self.exception) if self.exception else "okay"
+         return f"<{type(self).__name__} {exc_str}>"

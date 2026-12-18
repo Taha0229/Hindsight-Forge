@@ -1,0 +1,22 @@
+{
+ "p2p_total": 2434,
+ "p2p_broken": [],
+ "f2p_total": 15,
+ "f2p_passed": [
+  "tests/test_feature_completionitem_repr.py::test_repr_full[basic]",
+  "tests/test_feature_completionitem_repr.py::test_repr_full[two-extras]",
+  "tests/test_feature_completionitem_repr.py::test_repr_full[bool-extra]",
+  "tests/test_feature_completionitem_repr.py::test_repr_full[quote-and-list]",
+  "tests/test_feature_completionitem_repr.py::test_repr_defaults_omitted[a]",
+  "tests/test_feature_completionitem_repr.py::test_repr_defaults_omitted[word]",
+  "tests/test_feature_completionitem_repr.py::test_repr_defaults_omitted[flag]",
+  "tests/test_feature_completionitem_repr.py::test_repr_defaults_omitted[empty]",
+  "tests/test_feature_completionitem_repr.py::test_repr_plain_type_explicit_omitted",
+  "tests/test_feature_completionitem_repr.py::test_repr_empty_help_shown[a]",
+  "tests/test_feature_completionitem_repr.py::test_repr_empty_help_shown[bb]",
+  "tests/test_feature_completionitem_repr.py::test_repr_empty_help_shown[opt]",
+  "tests/test_feature_completionitem_repr.py::test_repr_empty_help_with_type",
+  "tests/test_feature_completionitem_repr.py::test_repr_subclass_name_and_kwarg_order",
+  "tests/test_feature_completionitem_repr.py::test_repr_type_only"
+ ]
+}

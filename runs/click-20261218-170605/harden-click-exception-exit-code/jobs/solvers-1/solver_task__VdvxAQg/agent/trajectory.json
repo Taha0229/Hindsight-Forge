@@ -1,0 +1,326 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "b1d2fc19-7c44-4841-a367-4d2524b08354",
+  "agent": {
+    "name": "claude-code",
+    "version": "2.1.352",
+    "model_name": "claude-sonnet-5-5",
+    "extra": {
+      "cwds": [
+        "/app",
+        "/app/src/click"
+      ],
+      "git_branches": [
+        "master"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-18T17:32:37.800Z",
+      "source": "user",
+      "message": "# Add `exit_code` argument to `ClickException` and `UsageError`\n\nAllow `ClickException` and `UsageError` to take a keyword-only `exit_code` argument that overrides the class-level default exit code for that instance. This lets a command raise an exception that makes the process exit with a custom code.\n\n- `click.ClickException(message, exit_code=N)` accepts a keyword-only `exit_code`. The instance's `exit_code` attribute equals the given value. Without the argument, the instance keeps the class default (1).\n- `click.UsageError(message, ctx=None, exit_code=N)` accepts a keyword-only `exit_code`. The instance's `exit_code` attribute equals the given value. Without the argument, the instance keeps the class default (2).\n- When a command run through `click.testing.CliRunner().invoke(command)` raises a `ClickException` or `UsageError` with a custom `exit_code`, `result.exit_code` equals that code, and the error message text still appears in the output.\n- An `exit_code` of `0` is accepted and used. It must not be treated as unset, so the instance's `exit_code` is 0 rather than the class default. When such an exception is raised from a command run by `CliRunner`, the result exit code is 0.\n- A non-int `exit_code` raises `TypeError` at construction, for both `ClickException` and `UsageError`. This includes `str` and `float` values, and `bool` values such as `True`, even though `bool` is a subclass of `int`. A valid int must still work.\n- Not passing `exit_code` leaves existing behaviour unchanged.\n\nMake your changes under `src/`; changes elsewhere are not graded. The repository's existing tests must still pass.\n",
+      "extra": {
+        "is_sidechain": false
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-18T17:32:39.333Z",
+      "source": "agent",
+      "model_name": "claude-sonnet-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_011kERmdm8NyEqtWCygoKRov",
+          "function_name": "Bash",
+          "arguments": {
+            "command": "cd /app/src/click && grep -n \"exit_code\\|class \\|def __init__\" exceptions.py | head -50; sed -n 1,20p exceptions.py"
+          },
+          "extra": {
+            "raw_arguments": {
+              "command": "cd /app/src/click && grep -n \"exit_code\\|class \\|def __init__\" exceptions.py | head -50; sed -n 1,20p exceptions.py"
+            },
+            "tool_use_name": "Bash"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_011kERmdm8NyEqtWCygoKRov",
+            "content": "35:class ClickException(Exception):\n39:    exit_code: t.ClassVar[int] = 1\n44:    def __init__(self, message: str) -> None:\n68:class UsageError(ClickException):\n77:    exit_code: t.ClassVar[int] = 2\n82:    def __init__(self, message: str, ctx: Context | None = None) -> None:\n114:class BadParameter(UsageError):\n135:    def __init__(\n159:class MissingParameter(BadParameter):\n173:    def __init__(\n232:class NoSuchOption(UsageError):\n241:    def __init__(\n268:class NoSuchCommand(UsageError):\n277:    def __init__(\n304:class BadOptionUsage(UsageError):\n316:    def __init__(\n323:class BadArgumentUsage(UsageError):\n332:class NoArgsIsHelpError(UsageError):\n335:    def __init__(self, ctx: Context) -> None:\n342:class FileError(ClickException):\n348:    def __init__(self, filename: str, hint: str | None = None) -> None:\n362:class Abort(RuntimeError):\n366:class Exit(RuntimeError):\n373:    __slots__ = (\"exit_code\",)\n375:    exit_code: t.Final[int]\n377:    def __init__(self, code: int = 0) -> None:\n378:        self.exit_code = code\nfrom __future__ import annotations\n\nimport collections.abc as cabc\nimport typing as t\nfrom gettext import gettext as _\nfrom gettext import ngettext\n\nfrom ._compat import get_text_stderr\nfrom .globals import resolve_color_default\nfrom .utils import echo\nfrom .utils import format_filename\n\nif t.TYPE_CHECKING:\n    from .core import Command\n    from .core import Context\n    from .core import Parameter\n\n\ndef _join_param_hints(param_hint: cabc.Sequence[str] | str | None) -> str | None:\n    if param_hint is not None and not isinstance(param_hint, str):\n\n[stdout]\n35:class ClickException(Exception):\n39:    exit_code: t.ClassVar[int] = 1\n44:    def __init__(self, message: str) -> None:\n68:class UsageError(ClickException):\n77:    exit_code: t.ClassVar[int] = 2\n82:    def __init__(self, message: str, ctx: Context | None = None) -> None:\n114:class BadParameter(UsageError):\n135:    def __init__(\n159:class MissingParameter(BadParameter):\n173:    def __init__(\n232:class NoSuchOption(UsageError):\n241:    def __init__(\n268:class NoSuchCommand(UsageError):\n277:    def __init__(\n304:class BadOptionUsage(UsageError):\n316:    def __init__(\n323:class BadArgumentUsage(UsageError):\n332:class NoArgsIsHelpError(UsageError):\n335:    def __init__(self, ctx: Context) -> None:\n342:class FileError(ClickException):\n348:    def __init__(self, filename: str, hint: str | None = None) -> None:\n362:class Abort(RuntimeError):\n366:class Exit(RuntimeError):\n373:    __slots__ = (\"exit_code\",)\n375:    exit_code: t.Final[int]\n377:    def __init__(self, code: int = 0) -> None:\n378:        self.exit_code = code\nfrom __future__ import annotations\n\nimport collections.abc as cabc\nimport typing as t\nfrom gettext import gettext as _\nfrom gettext import ngettext\n\nfrom ._compat import get_text_stderr\nfrom .globals import resolve_color_default\nfrom .utils import echo\nfrom .utils import format_filename\n\nif t.TYPE_CHECKING:\n    from .core import Command\n    from .core import Context\n    from .core import Parameter\n\n\ndef _join_param_hints(param_hint: cabc.Sequence[str] | str | None) -> str | None:\n    if param_hint is not None and not isinstance(param_hint, str):\n[metadata] {\"noOutputExpected\": false}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "stdout": "35:class ClickException(Exception):\n39:    exit_code: t.ClassVar[int] = 1\n44:    def __init__(self, message: str) -> None:\n68:class UsageError(ClickException):\n77:    exit_code: t.ClassVar[int] = 2\n82:    def __init__(self, message: str, ctx: Context | None = None) -> None:\n114:class BadParameter(UsageError):\n135:    def __init__(\n159:class MissingParameter(BadParameter):\n173:    def __init__(\n232:class NoSuchOption(UsageError):\n241:    def __init__(\n268:class NoSuchCommand(UsageError):\n277:    def __init__(\n304:class BadOptionUsage(UsageError):\n316:    def __init__(\n323:class BadArgumentUsage(UsageError):\n332:class NoArgsIsHelpError(UsageError):\n335:    def __init__(self, ctx: Context) -> None:\n342:class FileError(ClickException):\n348:    def __init__(self, filename: str, hint: str | None = None) -> None:\n362:class Abort(RuntimeError):\n366:class Exit(RuntimeError):\n373:    __slots__ = (\"exit_code\",)\n375:    exit_code: t.Final[int]\n377:    def __init__(self, code: int = 0) -> None:\n378:        self.exit_code = code\nfrom __future__ import annotations\n\nimport collections.abc as cabc\nimport typing as t\nfrom gettext import gettext as _\nfrom gettext import ngettext\n\nfrom ._compat import get_text_stderr\nfrom .globals import resolve_color_default\nfrom .utils import echo\nfrom .utils import format_filename\n\nif t.TYPE_CHECKING:\n    from .core import Command\n    from .core import Context\n    from .core import Parameter\n\n\ndef _join_param_hints(param_hint: cabc.Sequence[str] | str | None) -> str | None:\n    if param_hint is not None and not isinstance(param_hint, str):",
+                  "stderr": "",
+                  "interrupted": false,
+                  "isImage": false,
+                  "noOutputExpected": false
+                },
+                "raw_tool_result": {
+                  "tool_use_id": "toolu_011kERmdm8NyEqtWCygoKRov",
+                  "type": "tool_result",
+                  "content": "35:class ClickException(Exception):\n39:    exit_code: t.ClassVar[int] = 1\n44:    def __init__(self, message: str) -> None:\n68:class UsageError(ClickException):\n77:    exit_code: t.ClassVar[int] = 2\n82:    def __init__(self, message: str, ctx: Context | None = None) -> None:\n114:class BadParameter(UsageError):\n135:    def __init__(\n159:class MissingParameter(BadParameter):\n173:    def __init__(\n232:class NoSuchOption(UsageError):\n241:    def __init__(\n268:class NoSuchCommand(UsageError):\n277:    def __init__(\n304:class BadOptionUsage(UsageError):\n316:    def __init__(\n323:class BadArgumentUsage(UsageError):\n332:class NoArgsIsHelpError(UsageError):\n335:    def __init__(self, ctx: Context) -> None:\n342:class FileError(ClickException):\n348:    def __init__(self, filename: str, hint: str | None = None) -> None:\n362:class Abort(RuntimeError):\n366:class Exit(RuntimeError):\n373:    __slots__ = (\"exit_code\",)\n375:    exit_code: t.Final[int]\n377:    def __init__(self, code: int = 0) -> None:\n378:        self.exit_code = code\nfrom __future__ import annotations\n\nimport collections.abc as cabc\nimport typing as t\nfrom gettext import gettext as _\nfrom gettext import ngettext\n\nfrom ._compat import get_text_stderr\nfrom .globals import resolve_color_default\nfrom .utils import echo\nfrom .utils import format_filename\n\nif t.TYPE_CHECKING:\n    from .core import Command\n    from .core import Context\n    from .core import Parameter\n\n\ndef _join_param_hints(param_hint: cabc.Sequence[str] | str | None) -> str | None:\n    if param_hint is not None and not isinstance(param_hint, str):",
+                  "is_error": false
+                }
+              },
+              "tool_result_is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 18037,
+        "completion_tokens": 100,
+        "cached_tokens": 13434,
+        "cost_usd": 0.013849900000000002,
+        "extra": {
+          "cache_creation_input_tokens": 4601,
+          "cache_read_input_tokens": 13434,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 4601,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/app"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-18T17:32:40.810Z",
+      "source": "agent",
+      "model_name": "claude-sonnet-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_0135wGBaJQkH7mY6e6FGjdUV",
+          "function_name": "Bash",
+          "arguments": {
+            "command": "sed -n 35,50p exceptions.py; sed -n 80,90p exceptions.py; grep -n \"exit_code\\|ClickException\\|UsageError\" core.py | head -30"
+          },
+          "extra": {
+            "raw_arguments": {
+              "command": "sed -n 35,50p exceptions.py; sed -n 80,90p exceptions.py; grep -n \"exit_code\\|ClickException\\|UsageError\" core.py | head -30"
+            },
+            "tool_use_name": "Bash"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_0135wGBaJQkH7mY6e6FGjdUV",
+            "content": "class ClickException(Exception):\n    \"\"\"An exception that Click can handle and show to the user.\"\"\"\n\n    #: The exit code for this exception.\n    exit_code: t.ClassVar[int] = 1\n\n    show_color: t.Final[bool | None]\n    message: t.Final[str]\n\n    def __init__(self, message: str) -> None:\n        super().__init__(message)\n        # The context will be removed by the time we print the message, so cache\n        # the color settings here to be used later on (in `show`)\n        self.show_color = resolve_color_default()\n        self.message = message\n\n    cmd: t.Final[Command | None]\n\n    def __init__(self, message: str, ctx: Context | None = None) -> None:\n        super().__init__(message)\n        self.ctx = ctx\n        self.cmd = self.ctx.command if self.ctx else None\n\n    def show(self, file: t.IO[t.Any] | None = None) -> None:\n        if file is None:\n            file = get_text_stderr()\n        color = None\n28:from .exceptions import ClickException\n33:from .exceptions import UsageError\n141:    except UsageError as e:\n817:        raise UsageError(message, self)\n1555:        exit_code = 1\n1581:                    return e.exit_code\n1583:                exit_code = e.exit_code\n1597:            except ClickException as e:\n1601:                report, exit_code = e.show, e.exit_code\n1612:            sys.exit(exit_code)\n1617:            sys.exit(exit_code)\n\n[stdout]\nclass ClickException(Exception):\n    \"\"\"An exception that Click can handle and show to the user.\"\"\"\n\n    #: The exit code for this exception.\n    exit_code: t.ClassVar[int] = 1\n\n    show_color: t.Final[bool | None]\n    message: t.Final[str]\n\n    def __init__(self, message: str) -> None:\n        super().__init__(message)\n        # The context will be removed by the time we print the message, so cache\n        # the color settings here to be used later on (in `show`)\n        self.show_color = resolve_color_default()\n        self.message = message\n\n    cmd: t.Final[Command | None]\n\n    def __init__(self, message: str, ctx: Context | None = None) -> None:\n        super().__init__(message)\n        self.ctx = ctx\n        self.cmd = self.ctx.command if self.ctx else None\n\n    def show(self, file: t.IO[t.Any] | None = None) -> None:\n        if file is None:\n            file = get_text_stderr()\n        color = None\n28:from .exceptions import ClickException\n33:from .exceptions import UsageError\n141:    except UsageError as e:\n817:        raise UsageError(message, self)\n1555:        exit_code = 1\n1581:                    return e.exit_code\n1583:                exit_code = e.exit_code\n1597:            except ClickException as e:\n1601:                report, exit_code = e.show, e.exit_code\n1612:            sys.exit(exit_code)\n1617:            sys.exit(exit_code)\n[metadata] {\"noOutputExpected\": false}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "stdout": "class ClickException(Exception):\n    \"\"\"An exception that Click can handle and show to the user.\"\"\"\n\n    #: The exit code for this exception.\n    exit_code: t.ClassVar[int] = 1\n\n    show_color: t.Final[bool | None]\n    message: t.Final[str]\n\n    def __init__(self, message: str) -> None:\n        super().__init__(message)\n        # The context will be removed by the time we print the message, so cache\n        # the color settings here to be used later on (in `show`)\n        self.show_color = resolve_color_default()\n        self.message = message\n\n    cmd: t.Final[Command | None]\n\n    def __init__(self, message: str, ctx: Context | None = None) -> None:\n        super().__init__(message)\n        self.ctx = ctx\n        self.cmd = self.ctx.command if self.ctx else None\n\n    def show(self, file: t.IO[t.Any] | None = None) -> None:\n        if file is None:\n            file = get_text_stderr()\n        color = None\n28:from .exceptions import ClickException\n33:from .exceptions import UsageError\n141:    except UsageError as e:\n817:        raise UsageError(message, self)\n1555:        exit_code = 1\n1581:                    return e.exit_code\n1583:                exit_code = e.exit_code\n1597:            except ClickException as e:\n1601:                report, exit_code = e.show, e.exit_code\n1612:            sys.exit(exit_code)\n1617:            sys.exit(exit_code)",
+                  "stderr": "",
+                  "interrupted": false,
+                  "isImage": false,
+                  "noOutputExpected": false
+                },
+                "raw_tool_result": {
+                  "tool_use_id": "toolu_0135wGBaJQkH7mY6e6FGjdUV",
+                  "type": "tool_result",
+                  "content": "class ClickException(Exception):\n    \"\"\"An exception that Click can handle and show to the user.\"\"\"\n\n    #: The exit code for this exception.\n    exit_code: t.ClassVar[int] = 1\n\n    show_color: t.Final[bool | None]\n    message: t.Final[str]\n\n    def __init__(self, message: str) -> None:\n        super().__init__(message)\n        # The context will be removed by the time we print the message, so cache\n        # the color settings here to be used later on (in `show`)\n        self.show_color = resolve_color_default()\n        self.message = message\n\n    cmd: t.Final[Command | None]\n\n    def __init__(self, message: str, ctx: Context | None = None) -> None:\n        super().__init__(message)\n        self.ctx = ctx\n        self.cmd = self.ctx.command if self.ctx else None\n\n    def show(self, file: t.IO[t.Any] | None = None) -> None:\n        if file is None:\n            file = get_text_stderr()\n        color = None\n28:from .exceptions import ClickException\n33:from .exceptions import UsageError\n141:    except UsageError as e:\n817:        raise UsageError(message, self)\n1555:        exit_code = 1\n1581:                    return e.exit_code\n1583:                exit_code = e.exit_code\n1597:            except ClickException as e:\n1601:                report, exit_code = e.show, e.exit_code\n1612:            sys.exit(exit_code)\n1617:            sys.exit(exit_code)",
+                  "is_error": false
+                }
+              },
+              "tool_result_is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 18816,
+        "completion_tokens": 116,
+        "cached_tokens": 18035,
+        "cost_usd": 0.004915000000000001,
+        "extra": {
+          "cache_creation_input_tokens": 779,
+          "cache_read_input_tokens": 18035,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 779,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/app/src/click"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-18T17:32:41.959Z",
+      "source": "agent",
+      "model_name": "claude-sonnet-5-5",
+      "message": "The `exit_code` ClassVar annotation needs to become a plain annotation so instances can set it.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01QqSc5Tdg1epscLsbi6m45P",
+          "function_name": "Bash",
+          "arguments": {
+            "command": "python - <<'E'\ns=open('exceptions.py').read()\ns=s.replace(\"\"\"    exit_code: t.ClassVar[int] = 1\n\n    show_color: t.Final[bool | None]\n    message: t.Final[str]\n\n    def __init__(self, message: str) -> None:\n        super().__init__(message)\n\"\"\",\"\"\"    exit_code: int = 1\n\n    show_color: t.Final[bool | None]\n    message: t.Final[str]\n\n    def __init__(self, message: str, *, exit_code: int | None = None) -> None:\n        super().__init__(message)\n        if exit_code is not None:\n            if not isinstance(exit_code, int) or isinstance(exit_code, bool):\n                raise TypeError(\n                    f\"exit_code must be an int, not {type(exit_code).__name__}.\"\n                )\n            self.exit_code = exit_code\n\"\"\")\ns=s.replace(\"    exit_code: t.ClassVar[int] = 2\",\"    exit_code: int = 2\")\ns=s.replace(\"\"\"    def __init__(self, message: str, ctx: Context | None = None) -> None:\n        super().__init__(message)\n        self.ctx\"\"\",\"\"\"    def __init__(\n        self,\n        message: str,\n        ctx: Context | None = None,\n        *,\n        exit_code: int | None = None,\n    ) -> None:\n        super().__init__(message, exit_code=exit_code)\n        self.ctx\"\"\")\nopen('exceptions.py','w').write(s)\nE\ncd /app && python -m pytest -q 2>&1 | tail -3\npython -c \"\nimport click\nfrom click.testing import CliRunner\n@click.command()\ndef c(): raise click.UsageError('x',exit_code=0)\nprint(CliRunner().invoke(c).exit_code)\ntry: click.UsageError('x',exit_code=True)\nexcept TypeError as e: print(e)\""
+          },
+          "extra": {
+            "raw_arguments": {
+              "command": "python - <<'E'\ns=open('exceptions.py').read()\ns=s.replace(\"\"\"    exit_code: t.ClassVar[int] = 1\n\n    show_color: t.Final[bool | None]\n    message: t.Final[str]\n\n    def __init__(self, message: str) -> None:\n        super().__init__(message)\n\"\"\",\"\"\"    exit_code: int = 1\n\n    show_color: t.Final[bool | None]\n    message: t.Final[str]\n\n    def __init__(self, message: str, *, exit_code: int | None = None) -> None:\n        super().__init__(message)\n        if exit_code is not None:\n            if not isinstance(exit_code, int) or isinstance(exit_code, bool):\n                raise TypeError(\n                    f\"exit_code must be an int, not {type(exit_code).__name__}.\"\n                )\n            self.exit_code = exit_code\n\"\"\")\ns=s.replace(\"    exit_code: t.ClassVar[int] = 2\",\"    exit_code: int = 2\")\ns=s.replace(\"\"\"    def __init__(self, message: str, ctx: Context | None = None) -> None:\n        super().__init__(message)\n        self.ctx\"\"\",\"\"\"    def __init__(\n        self,\n        message: str,\n        ctx: Context | None = None,\n        *,\n        exit_code: int | None = None,\n    ) -> None:\n        super().__init__(message, exit_code=exit_code)\n        self.ctx\"\"\")\nopen('exceptions.py','w').write(s)\nE\ncd /app && python -m pytest -q 2>&1 | tail -3\npython -c \"\nimport click\nfrom click.testing import CliRunner\n@click.command()\ndef c(): raise click.UsageError('x',exit_code=0)\nprint(CliRunner().invoke(c).exit_code)\ntry: click.UsageError('x',exit_code=True)\nexcept TypeError as e: print(e)\""
+            },
+            "tool_use_name": "Bash"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01QqSc5Tdg1epscLsbi6m45P",
+            "content": "........................................................................ [ 99%]\n...........                                                              [100%]\n2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 7.15s\n0\nexit_code must be an int, not bool.\n\n[stdout]\n........................................................................ [ 99%]\n...........                                                              [100%]\n2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 7.15s\n0\nexit_code must be an int, not bool.\n[metadata] {\"noOutputExpected\": false}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "stdout": "........................................................................ [ 99%]\n...........                                                              [100%]\n2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 7.15s\n0\nexit_code must be an int, not bool.",
+                  "stderr": "",
+                  "interrupted": false,
+                  "isImage": false,
+                  "noOutputExpected": false
+                },
+                "raw_tool_result": {
+                  "tool_use_id": "toolu_01QqSc5Tdg1epscLsbi6m45P",
+                  "type": "tool_result",
+                  "content": "........................................................................ [ 99%]\n...........                                                              [100%]\n2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 7.15s\n0\nexit_code must be an int, not bool.",
+                  "is_error": false
+                }
+              },
+              "tool_result_is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 19409,
+        "completion_tokens": 692,
+        "cached_tokens": 18814,
+        "cost_usd": 0.0102879,
+        "extra": {
+          "cache_creation_input_tokens": 593,
+          "cache_read_input_tokens": 18814,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 593,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/app/src/click"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-18T17:32:57.480Z",
+      "source": "agent",
+      "model_name": "claude-sonnet-5-5",
+      "message": "`ClickException` and `UsageError` now take a keyword-only `exit_code`. The existing tests pass (2434 passed, 24 skipped, 1 xfailed).\n\nTwo spot checks matched the spec. A `UsageError` raised with `exit_code=0` gave `result.exit_code` 0 under `CliRunner`. `UsageError('x', exit_code=True)` raised `TypeError`. I didn't write new tests, and I didn't separately run a custom non-zero code, the `str`/`float` cases, `ClickException` directly, or the check that the message text still appears in the output.\n\nAll changes are in `src/click/exceptions.py`:\n- **Validation:** `exit_code=None` (the default) keeps the class default (1 or 2). Any other value must be a real `int`, so `str`, `float` and `bool` all raise `TypeError`. `0` is accepted and used.\n- **Annotation:** I changed the class-level `exit_code` annotation from `t.ClassVar[int]` to `int` on both classes. The `ClassVar` annotation marks the attribute as class-only, which doesn't fit a per-instance override.\n- **Subclasses:** Subclasses such as `BadParameter` and `MissingParameter` don't pass `exit_code` through their own constructors. They still get the class default, and I didn't extend them.",
+      "metrics": {
+        "prompt_tokens": 20199,
+        "completion_tokens": 443,
+        "cached_tokens": 19407,
+        "cost_usd": 0.008349700000000002,
+        "extra": {
+          "cache_creation_input_tokens": 790,
+          "cache_read_input_tokens": 19407,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 790,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "end_turn",
+        "is_sidechain": false,
+        "cwd": "/app"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 76461,
+    "total_completion_tokens": 1351,
+    "total_cached_tokens": 69690,
+    "total_cost_usd": 0.047547,
+    "total_steps": 5,
+    "extra": {
+      "service_tiers": [
+        "standard"
+      ],
+      "total_cache_creation_input_tokens": 6763,
+      "total_cache_read_input_tokens": 69690
+    }
+  }
+}

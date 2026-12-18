@@ -1,0 +1,11 @@
+{
+    "task": {
+        "path": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261218-170620/harden-click-password-min-length/task"
+    },
+    "trial_name": "task__XwiRrkC",
+    "trials_dir": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261218-170620/harden-click-password-min-length/jobs/task-nop",
+    "agent": {
+        "name": "nop"
+    },
+    "job_id": "d0a3426b-4a46-4e54-b17d-a1315fc478fc"
+}

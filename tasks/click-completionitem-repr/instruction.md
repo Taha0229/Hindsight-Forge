@@ -17,4 +17,4 @@ Add a `__repr__` method to `click.shell_completion.CompletionItem` so that its i
   - `CompletionItem('a', help='')` → `CompletionItem('a', help='')`
   - `MyItem('b', z=1, y=2)` → `MyItem('b', z=1, y=2)`
 
-Make your changes under `src/`; changes elsewhere are not graded.
+Make your changes under `src/`; changes elsewhere are not graded. The repository's existing tests must still pass.

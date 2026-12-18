@@ -1,0 +1,92 @@
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..a3abd28 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -1054,6 +1054,7 @@ class PathInfoDict(ParamTypeInfoDict):
+     writable: bool
+     readable: bool
+     allow_dash: bool
++    suffixes: t.NotRequired[list[str]]
+ 
+ 
+ class Path(ParamType[_PathT_co, str | os.PathLike[str]], t.Generic[_PathT_co]):
+@@ -1078,6 +1079,10 @@ class Path(ParamType[_PathT_co, str | os.PathLike[str]], t.Generic[_PathT_co]):
+     :param path_type: Convert the incoming path value to this type. If
+         ``None``, keep Python's default, which is ``str``. Useful to
+         convert to :class:`pathlib.Path`.
++    :param suffixes: A suffix or sequence of suffixes (e.g. ``".txt"``,
++        ``".tar.gz"``) the file name must end with. Case-insensitive.
++        The name must be longer than the suffix. Checked before any
++        other validation.
+ 
+     .. versionchanged:: 8.5.1
+         Reveal the actual type of the value as converted from raw input.
+@@ -1115,6 +1120,7 @@ class Path(ParamType[_PathT_co, str | os.PathLike[str]], t.Generic[_PathT_co]):
+         allow_dash: bool = False,
+         path_type: type[_PathT_co] | None = None,
+         executable: bool = False,
++        suffixes: str | cabc.Sequence[str] | None = None,
+     ) -> None:
+         self.exists = exists
+         self.file_okay = file_okay
+@@ -1125,6 +1131,19 @@ class Path(ParamType[_PathT_co, str | os.PathLike[str]], t.Generic[_PathT_co]):
+         self.resolve_path = resolve_path
+         self.allow_dash = allow_dash
+         self.type: type[_PathT_co] | None = path_type
++        self.suffixes: tuple[str, ...] | None = None
++
++        if suffixes is not None:
++            items = [suffixes] if isinstance(suffixes, str) else list(suffixes)
++            if not items:
++                raise ValueError("'suffixes' must not be empty.")
++            for item in items:
++                if not isinstance(item, str) or not item.startswith(".") or item == ".":
++                    raise ValueError(
++                        f"Invalid suffix {item!r}: must start with '.' and"
++                        " have at least one more character."
++                    )
++            self.suffixes = tuple(i.lower() for i in items)
+ 
+         if self.file_okay and not self.dir_okay:
+             self.name = _("file")
+@@ -1134,7 +1153,7 @@ class Path(ParamType[_PathT_co, str | os.PathLike[str]], t.Generic[_PathT_co]):
+             self.name = _("path")
+ 
+     def to_info_dict(self) -> PathInfoDict:
+-        return {
++        info: PathInfoDict = {
+             "exists": self.exists,
+             "file_okay": self.file_okay,
+             "dir_okay": self.dir_okay,
+@@ -1143,6 +1162,9 @@ class Path(ParamType[_PathT_co, str | os.PathLike[str]], t.Generic[_PathT_co]):
+             "allow_dash": self.allow_dash,
+             **super().to_info_dict(),
+         }
++        if self.suffixes is not None:
++            info["suffixes"] = list(self.suffixes)
++        return info
+ 
+     def coerce_path_result(self, value: str | os.PathLike[str]) -> _PathT_co:
+         path_type: type[t.Any] | None = self.type
+@@ -1170,6 +1192,21 @@ class Path(ParamType[_PathT_co, str | os.PathLike[str]], t.Generic[_PathT_co]):
+         is_dash = self.file_okay and self.allow_dash and rv == dash
+ 
+         if not is_dash:
++            if self.suffixes is not None:
++                name = os.fsdecode(os.path.basename(value)).lower()
++                if not any(
++                    name.endswith(s) and len(name) > len(s) for s in self.suffixes
++                ):
++                    self.fail(
++                        _("{name} {filename!r} must end with {suffixes}.").format(
++                            name=self.name.title(),
++                            filename=format_filename(value),
++                            suffixes=", ".join(self.suffixes),
++                        ),
++                        param,
++                        ctx,
++                    )
++
+             if self.resolve_path:
+                 rv = os.path.realpath(rv)
+ 

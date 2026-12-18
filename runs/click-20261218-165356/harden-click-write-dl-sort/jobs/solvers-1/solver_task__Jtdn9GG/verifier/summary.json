@@ -1,0 +1,30 @@
+{
+ "p2p_total": 2434,
+ "p2p_broken": [],
+ "f2p_total": 23,
+ "f2p_passed": [
+  "tests/test_feature_write_dl_sort.py::test_write_dl_sort_case_insensitive[mixed]",
+  "tests/test_feature_write_dl_sort.py::test_write_dl_sort_case_insensitive[words]",
+  "tests/test_feature_write_dl_sort.py::test_write_dl_sort_case_insensitive[upper-first]",
+  "tests/test_feature_write_dl_sort.py::test_write_dl_sort_case_insensitive[options]",
+  "tests/test_feature_write_dl_sort.py::test_write_dl_sort_ignores_ansi[one-styled]",
+  "tests/test_feature_write_dl_sort.py::test_write_dl_sort_ignores_ansi[two-styled]",
+  "tests/test_feature_write_dl_sort.py::test_write_dl_sort_ignores_ansi[many-styled]",
+  "tests/test_feature_write_dl_sort.py::test_write_dl_sort_is_stable[two-groups]",
+  "tests/test_feature_write_dl_sort.py::test_write_dl_sort_is_stable[three-b]",
+  "tests/test_feature_write_dl_sort.py::test_write_dl_sort_is_stable[x-group]",
+  "tests/test_feature_write_dl_sort.py::test_write_dl_sort_is_stable[all-equal]",
+  "tests/test_feature_write_dl_sort.py::test_write_dl_sort_is_stable[ansi-equal]",
+  "tests/test_feature_write_dl_sort.py::test_write_dl_sort_equal_terms_keep_input_order_not_description_order[two-equal]",
+  "tests/test_feature_write_dl_sort.py::test_write_dl_sort_equal_terms_keep_input_order_not_description_order[mixed-groups]",
+  "tests/test_feature_write_dl_sort.py::test_write_dl_sort_equal_terms_keep_input_order_not_description_order[ansi-equal]",
+  "tests/test_feature_write_dl_sort.py::test_write_dl_sort_equal_terms_keep_input_order_not_description_order[three-equal]",
+  "tests/test_feature_write_dl_sort.py::test_write_dl_sort_generator_equal_terms_keep_input_order",
+  "tests/test_feature_write_dl_sort.py::test_write_dl_sort_accepts_generator[lowercase]",
+  "tests/test_feature_write_dl_sort.py::test_write_dl_sort_accepts_generator[mixed-case]",
+  "tests/test_feature_write_dl_sort.py::test_write_dl_sort_accepts_generator[ansi-and-ties]",
+  "tests/test_feature_write_dl_sort.py::test_write_dl_sort_only_changes_order[short]",
+  "tests/test_feature_write_dl_sort.py::test_write_dl_sort_only_changes_order[words]",
+  "tests/test_feature_write_dl_sort.py::test_write_dl_sort_only_changes_order[options]"
+ ]
+}

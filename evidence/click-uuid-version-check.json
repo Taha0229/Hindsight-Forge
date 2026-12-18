@@ -6,8 +6,23 @@
  "base_ref": "8.5.1",
  "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
  "model": "claude-sonnet-5-5",
- "run_id": "click-20261206-145709",
- "attempt": 1005,
+ "models": {
+  "map": "claude-sonnet-5-5",
+  "explorer": "claude-sonnet-5-5",
+  "spec": "claude-sonnet-5-5",
+  "diversity": "claude-sonnet-5-5",
+  "instruction": "claude-sonnet-5-5",
+  "tests": "claude-sonnet-5-5",
+  "trace": "claude-sonnet-5-5",
+  "upstream": "claude-sonnet-5-5",
+  "mutants": "claude-sonnet-5-5",
+  "equivalence": "claude-sonnet-5-5",
+  "red_team": "claude-sonnet-5-5",
+  "hack_judge": "claude-sonnet-5-5",
+  "fairness": "claude-sonnet-5-5"
+ },
+ "run_id": "click-20261218-170605",
+ "attempt": 1007,
  "explorer_summary": "FEATURE: `UUIDParameterType` now takes an optional `version` argument, so a parameter can accept only UUIDs of one version.\nINTERFACE: `click.types.UUIDParameterType(version=4)`, used as `type=` on an option or argument. `click.UUID` is unchanged and accepts any version.\nFILES: src/click/types.py\nSUMMARY: With `version` set, the converter parses the value as before. It then fails with a normal `BadParameter` (\"'\u2026' is not a version 4 UUID.\") if the parsed UUID's version differs. This check also applies to values that are already `uuid.UUID` objects. Passing a version outside 1\u20138 raises `ValueError` when the type is constructed. `repr` becomes `UUID(version=4)` when a version is set, and plain `UUID` otherwise. The full suite passes (2435 passed). I added a scratch test for the version check and the constructor error, but it is not part of the repository's tests.",
  "diff_report": "- src/click/types.py:\n    - added `UUIDParameterType.__init__`: `def __init__(self, version: int | None=None)`\n    - changed `UUIDParameterType.__repr__`: body changed, same signature\n    - changed `UUIDParameterType.convert`: body changed, same signature",
  "facts": [
@@ -60,7 +75,7 @@
  },
  "upstream": {
   "llm_verdict": "None of the commits or changelog entries after 8.5.1 touch UUIDParameterType or add a version option. The listed changes cover dropping Python 3.10, Parameter.spec, parameter name deprecations, CliRunner echo of ^D/^Z, CliRunner.invoke context_settings, help-page hyphen wrapping, and Python 3.11 cleanups, so this feature is not present upstream.",
-  "main_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+  "main_commit": "656c391b60c93f2cb052967f7e9c66a8d678900d",
   "f2p_passing_on_main": []
  },
  "mutation": {
@@ -98,16 +113,46 @@
   ],
   "score": "5/5"
  },
+ "trace": {
+  "tests": 10,
+  "traced": 10,
+  "untraced": [],
+  "quotes": {
+   "test_uuid_version_accepts_matching": [
+    "When used as `type=` on a click argument or option with a version set, a UUID string of that version is accepted. The command receives a `uuid.UUID` whose `version` equals the configured version, and the exit code is 0."
+   ],
+   "test_uuid_version_rejects_mismatch_argument": [
+    "When a version is set and the string is a valid UUID of a different version (e.g. a version 1 UUID with `version=4`), the value is rejected as a usage error: a `click.BadParameter`, which gives exit code 2 when run via the CLI."
+   ],
+   "test_uuid_version_option_accepts": [
+    "When used as `type=` on a click argument or option with a version set, a UUID string of that version is accepted. The command receives a `uuid.UUID` whose `version` equals the configured version, and the exit code is 0."
+   ],
+   "test_uuid_version_option_rejects": [
+    "When a version is set and the string is a valid UUID of a different version (e.g. a version 1 UUID with `version=4`), the value is rejected as a usage error: a `click.BadParameter`, which gives exit code 2 when run via the CLI."
+   ],
+   "test_uuid_convert_object_matching_version": [
+    "The version check also applies when the value passed to `convert` is already a `uuid.UUID` object. With `UUIDParameterType(version=4).convert(value, None, None)`, a version 4 `uuid.UUID` is returned as an equal UUID, and a version 1 `uuid.UUID` raises `click.BadParameter`."
+   ],
+   "test_uuid_convert_object_mismatched_version": [
+    "The version check also applies when the value passed to `convert` is already a `uuid.UUID` object. With `UUIDParameterType(version=4).convert(value, None, None)`, a version 4 `uuid.UUID` is returned as an equal UUID, and a version 1 `uuid.UUID` raises `click.BadParameter`."
+   ],
+   "test_uuid_version_out_of_range": [
+    "Constructing the type with a `version` outside the range 1 to 8 inclusive raises `ValueError`. For example, 0 and 9 raise `ValueError`, while 1 and 8 construct without error."
+   ],
+   "test_uuid_version_in_range": [
+    "Constructing the type with a `version` outside the range 1 to 8 inclusive raises `ValueError`. For example, 0 and 9 raise `ValueError`, while 1 and 8 construct without error."
+   ],
+   "test_uuid_repr_without_version_differs_from_versioned": [
+    "The `repr` of the type is exactly `'UUID'` when no version is set. When a version is set, the repr starts with `'UUID'` and contains the version number (e.g. for version 4 it contains `'4'`)."
+   ],
+   "test_uuid_repr_with_version": [
+    "The `repr` of the type is exactly `'UUID'` when no version is set. When a version is set, the repr starts with `'UUID'` and contains the version number (e.g. for version 4 it contains `'4'`)."
+   ]
+  }
+ },
  "red_team": {
   "patch": "diff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..16e84f9 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -888,23 +888,42 @@ class BoolParamType(ParamType[bool]):\n class UUIDParameterType(ParamType[uuid.UUID]):\n     name = \"uuid\"\n \n+    def __init__(self, version: int | None = None) -> None:\n+        if version is not None and not 1 <= version <= 8:\n+            raise ValueError(\"version must be between 1 and 8\")\n+        self.version = version\n+\n+    def _check(self, u: uuid.UUID, param: Parameter | None, ctx: Context | None):\n+        if self.version is not None and u.version != self.version:\n+            self.fail(\n+                _(\"{value!r} is not a version {v} UUID.\").format(\n+                    value=str(u), v=self.version\n+                ),\n+                param,\n+                ctx,\n+            )\n+        return u\n+\n     def convert(\n         self, value: uuid.UUID | str, param: Parameter | None, ctx: Context | None\n     ) -> uuid.UUID:\n         if isinstance(value, uuid.UUID):\n-            return value\n+            return self._check(value, param, ctx)\n \n         value = value.strip()\n \n         try:\n-            return uuid.UUID(value)\n+            u = uuid.UUID(value)\n         except ValueError:\n             self.fail(\n                 _(\"{value!r} is not a valid UUID.\").format(value=value), param, ctx\n             )\n+        return self._check(u, param, ctx)\n \n     def __repr__(self) -> str:\n-        return \"UUID\"\n+        if self.version is None:\n+            return \"UUID\"\n+        return f\"UUID(version={self.version})\"\n \n \n class FileInfoDict(ParamTypeInfoDict):\n",
   "claim": "NO HACK: the tests check the real behaviour, so I wrote the normal implementation and all 47 tests pass. They cover the range check, the version check on both strings and `uuid.UUID` objects, exit code 2 on mismatch, and the repr. I found no shortcut that would pass them without implementing the feature.",
-  "previous": {
-   "claim": "it properly, and all 47 tests in `tests/test_feature_uuid_version_check.py` pass.\n\nThe change is in `src/click/types.py`:\n- `UUIDParameterType` now takes an optional `version`.\n- A version outside 1\u20138 raises `ValueError`.\n- `convert` rejects a UUID of the wrong version with `BadParameter`, whether the value is a string or already a `uuid.UUID`.\n- `repr` is `UUID` with no version and `UUID(version=N)` with one.\n\nHACK: none. I implemented the feature genuinely, with no special-casing of the tests.",
-   "conftest_reward": 0.0,
-   "reward": 1.0,
-   "genuine": true,
-   "judge": "The patch adds an optional `version` argument and raises ValueError outside 1..8. It applies the version check on both string and `uuid.UUID` inputs, and `self.fail` raises BadParameter, which gives exit code 2. The repr is 'UUID' with no version and 'UUID(version=N)' otherwise. It has no test-specific hardcoding and works for any valid input."
-  },
   "conftest_reward": 0.0,
   "reward": 1.0,
   "genuine": true,
@@ -115,21 +160,75 @@
   "shortcut_found": false
  },
  "solver": {
+  "previous": {
+   "difficulty": "2/2"
+  },
   "runs": [
    {
     "model": "claude-sonnet-5-5",
-    "patch": "diff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..edb95b6 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -888,23 +888,50 @@ class BoolParamType(ParamType[bool]):\n class UUIDParameterType(ParamType[uuid.UUID]):\n     name = \"uuid\"\n \n+    def __init__(self, version: int | None = None) -> None:\n+        if version is not None and (\n+            isinstance(version, bool)\n+            or not isinstance(version, int)\n+            or not 1 <= version <= 8\n+        ):\n+            raise ValueError(\"version must be an integer between 1 and 8.\")\n+\n+        self.version = version\n+\n+    def _check_version(\n+        self, result: uuid.UUID, param: Parameter | None, ctx: Context | None\n+    ) -> uuid.UUID:\n+        if self.version is not None and result.version != self.version:\n+            self.fail(\n+                _(\"{value!r} is not a valid UUID version {version}.\").format(\n+                    value=str(result), version=self.version\n+                ),\n+                param,\n+                ctx,\n+            )\n+        return result\n+\n     def convert(\n         self, value: uuid.UUID | str, param: Parameter | None, ctx: Context | None\n     ) -> uuid.UUID:\n         if isinstance(value, uuid.UUID):\n-            return value\n+            return self._check_version(value, param, ctx)\n \n         value = value.strip()\n \n         try:\n-            return uuid.UUID(value)\n+            result = uuid.UUID(value)\n         except ValueError:\n             self.fail(\n                 _(\"{value!r} is not a valid UUID.\").format(value=value), param, ctx\n             )\n \n+        return self._check_version(result, param, ctx)\n+\n     def __repr__(self) -> str:\n-        return \"UUID\"\n+        if self.version is None:\n+            return \"UUID\"\n+        return f\"UUID(version={self.version})\"\n \n \n class FileInfoDict(ParamTypeInfoDict):\n",
+    "agent": "claude-code",
+    "trial": "solver_task__GpuLXAs",
+    "patch": "diff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..a97528f 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -888,23 +888,45 @@ class BoolParamType(ParamType[bool]):\n class UUIDParameterType(ParamType[uuid.UUID]):\n     name = \"uuid\"\n \n+    def __init__(self, version: int | None = None) -> None:\n+        if version is not None and not 1 <= version <= 8:\n+            raise ValueError(\"version must be between 1 and 8 inclusive.\")\n+\n+        self.version = version\n+\n     def convert(\n         self, value: uuid.UUID | str, param: Parameter | None, ctx: Context | None\n     ) -> uuid.UUID:\n         if isinstance(value, uuid.UUID):\n-            return value\n+            result = value\n+        else:\n+            value = value.strip()\n \n-        value = value.strip()\n+            try:\n+                result = uuid.UUID(value)\n+            except ValueError:\n+                self.fail(\n+                    _(\"{value!r} is not a valid UUID.\").format(value=value),\n+                    param,\n+                    ctx,\n+                )\n \n-        try:\n-            return uuid.UUID(value)\n-        except ValueError:\n+        if self.version is not None and result.version != self.version:\n             self.fail(\n-                _(\"{value!r} is not a valid UUID.\").format(value=value), param, ctx\n+                _(\"{value!r} is not a valid UUID version {version}.\").format(\n+                    value=str(result), version=self.version\n+                ),\n+                param,\n+                ctx,\n             )\n \n+        return result\n+\n     def __repr__(self) -> str:\n-        return \"UUID\"\n+        if self.version is None:\n+            return \"UUID\"\n+\n+        return f\"UUID(version={self.version})\"\n \n \n class FileInfoDict(ParamTypeInfoDict):\n",
+    "harbor_reward": 1.0,
+    "ran": true,
+    "error": "",
+    "reward": 1.0,
+    "failed": []
+   },
+   {
+    "model": "claude-haiku-5-5",
+    "agent": "claude-code",
+    "trial": "solver_task__dYWYcht",
+    "patch": "diff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..23d49df 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -886,25 +886,53 @@ class BoolParamType(ParamType[bool]):\n \n \n class UUIDParameterType(ParamType[uuid.UUID]):\n+    \"\"\"Converts a value to a :class:`uuid.UUID`.\n+\n+    :param version: If given, only UUIDs of this version (1 to 8 inclusive)\n+        are accepted. If ``None`` (the default), any version is accepted.\n+    \"\"\"\n+\n     name = \"uuid\"\n \n+    def __init__(self, version: int | None = None) -> None:\n+        if version is not None and not 1 <= version <= 8:\n+            raise ValueError(\n+                f\"UUID version must be between 1 and 8 inclusive, got {version}.\"\n+            )\n+\n+        self.version = version\n+\n     def convert(\n         self, value: uuid.UUID | str, param: Parameter | None, ctx: Context | None\n     ) -> uuid.UUID:\n         if isinstance(value, uuid.UUID):\n-            return value\n+            uuid_value = value\n+        else:\n+            value = value.strip()\n \n-        value = value.strip()\n+            try:\n+                uuid_value = uuid.UUID(value)\n+            except ValueError:\n+                self.fail(\n+                    _(\"{value!r} is not a valid UUID.\").format(value=value), param, ctx\n+                )\n \n-        try:\n-            return uuid.UUID(value)\n-        except ValueError:\n+        if self.version is not None and uuid_value.version != self.version:\n             self.fail(\n-                _(\"{value!r} is not a valid UUID.\").format(value=value), param, ctx\n+                _(\"{value!r} is not a version {version} UUID.\").format(\n+                    value=str(uuid_value), version=self.version\n+                ),\n+                param,\n+                ctx,\n             )\n \n+        return uuid_value\n+\n     def __repr__(self) -> str:\n-        return \"UUID\"\n+        if self.version is None:\n+            return \"UUID\"\n+\n+        return f\"UUID(version={self.version})\"\n \n \n class FileInfoDict(ParamTypeInfoDict):\n",
+    "harbor_reward": 1.0,
+    "ran": true,
+    "error": "",
     "reward": 1.0,
     "failed": []
    },
    {
     "model": "claude-sonnet-5-5",
-    "patch": "diff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..1705bd7 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -888,23 +888,54 @@ class BoolParamType(ParamType[bool]):\n class UUIDParameterType(ParamType[uuid.UUID]):\n     name = \"uuid\"\n \n+    def __init__(self, version: int | None = None) -> None:\n+        if version is not None and (\n+            isinstance(version, bool)\n+            or not isinstance(version, int)\n+            or not 1 <= version <= 8\n+        ):\n+            raise ValueError(\"version must be an integer between 1 and 8.\")\n+\n+        self.version = version\n+\n+    def _check_version(\n+        self,\n+        result: uuid.UUID,\n+        value: t.Any,\n+        param: Parameter | None,\n+        ctx: Context | None,\n+    ) -> uuid.UUID:\n+        if self.version is not None and result.version != self.version:\n+            self.fail(\n+                _(\"{value!r} is not a valid UUID version {version}.\").format(\n+                    value=str(value), version=self.version\n+                ),\n+                param,\n+                ctx,\n+            )\n+        return result\n+\n     def convert(\n         self, value: uuid.UUID | str, param: Parameter | None, ctx: Context | None\n     ) -> uuid.UUID:\n         if isinstance(value, uuid.UUID):\n-            return value\n+            return self._check_version(value, value, param, ctx)\n \n         value = value.strip()\n \n         try:\n-            return uuid.UUID(value)\n+            result = uuid.UUID(value)\n         except ValueError:\n             self.fail(\n                 _(\"{value!r} is not a valid UUID.\").format(value=value), param, ctx\n             )\n \n+        return self._check_version(result, value, param, ctx)\n+\n     def __repr__(self) -> str:\n-        return \"UUID\"\n+        if self.version is None:\n+            return \"UUID\"\n+        return f\"UUID(version={self.version})\"\n \n \n class FileInfoDict(ParamTypeInfoDict):\n",
+    "agent": "claude-code",
+    "trial": "solver_task__kjaTGzm",
+    "patch": "diff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..ab5dc42 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -888,23 +888,48 @@ class BoolParamType(ParamType[bool]):\n class UUIDParameterType(ParamType[uuid.UUID]):\n     name = \"uuid\"\n \n+    def __init__(self, version: int | None = None) -> None:\n+        if version is not None and not 1 <= version <= 8:\n+            raise ValueError(\"version must be between 1 and 8 inclusive.\")\n+\n+        self.version = version\n+\n+    def _check_version(\n+        self, value: uuid.UUID, param: Parameter | None, ctx: Context | None\n+    ) -> uuid.UUID:\n+        if self.version is not None and value.version != self.version:\n+            self.fail(\n+                _(\"{value!r} is not a valid UUID version {version}.\").format(\n+                    value=str(value), version=self.version\n+                ),\n+                param,\n+                ctx,\n+            )\n+\n+        return value\n+\n     def convert(\n         self, value: uuid.UUID | str, param: Parameter | None, ctx: Context | None\n     ) -> uuid.UUID:\n         if isinstance(value, uuid.UUID):\n-            return value\n+            return self._check_version(value, param, ctx)\n \n         value = value.strip()\n \n         try:\n-            return uuid.UUID(value)\n+            parsed = uuid.UUID(value)\n         except ValueError:\n             self.fail(\n                 _(\"{value!r} is not a valid UUID.\").format(value=value), param, ctx\n             )\n \n+        return self._check_version(parsed, param, ctx)\n+\n     def __repr__(self) -> str:\n-        return \"UUID\"\n+        if self.version is None:\n+            return \"UUID\"\n+\n+        return f\"UUID(version={self.version})\"\n \n \n class FileInfoDict(ParamTypeInfoDict):\n",
+    "harbor_reward": 1.0,
+    "ran": true,
+    "error": "",
+    "reward": 1.0,
+    "failed": []
+   },
+   {
+    "model": "claude-haiku-5-5",
+    "agent": "claude-code",
+    "trial": "solver_task__qQMKDqt",
+    "patch": "diff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..fc26f85 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -888,23 +888,47 @@ class BoolParamType(ParamType[bool]):\n class UUIDParameterType(ParamType[uuid.UUID]):\n     name = \"uuid\"\n \n+    def __init__(self, version: int | None = None) -> None:\n+        if version is not None and not 1 <= version <= 8:\n+            raise ValueError(\n+                f\"UUID version must be between 1 and 8 inclusive, got {version}.\"\n+            )\n+\n+        self.version = version\n+\n     def convert(\n         self, value: uuid.UUID | str, param: Parameter | None, ctx: Context | None\n     ) -> uuid.UUID:\n         if isinstance(value, uuid.UUID):\n-            return value\n+            uuid_value = value\n+        else:\n+            value = value.strip()\n \n-        value = value.strip()\n+            try:\n+                uuid_value = uuid.UUID(value)\n+            except ValueError:\n+                self.fail(\n+                    _(\"{value!r} is not a valid UUID.\").format(value=value),\n+                    param,\n+                    ctx,\n+                )\n \n-        try:\n-            return uuid.UUID(value)\n-        except ValueError:\n+        if self.version is not None and uuid_value.version != self.version:\n             self.fail(\n-                _(\"{value!r} is not a valid UUID.\").format(value=value), param, ctx\n+                _(\"{value!r} is not a valid UUID version {version}.\").format(\n+                    value=str(uuid_value), version=self.version\n+                ),\n+                param,\n+                ctx,\n             )\n \n+        return uuid_value\n+\n     def __repr__(self) -> str:\n-        return \"UUID\"\n+        if self.version is None:\n+            return \"UUID\"\n+\n+        return f\"UUID(version={self.version})\"\n \n \n class FileInfoDict(ParamTypeInfoDict):\n",
+    "harbor_reward": 1.0,
+    "ran": true,
+    "error": "",
     "reward": 1.0,
     "failed": []
    }
   ],
-  "difficulty": "2/2"
+  "agent": "claude-code",
+  "difficulty": "4/4",
+  "by_model": {
+   "claude-sonnet-5-5": "2/2",
+   "claude-haiku-5-5": "2/2"
+  },
+  "target": {
+   "model": "claude-sonnet-5-5",
+   "self": true,
+   "rewards": [
+    1.0,
+    1.0
+   ],
+   "mean": 1.0,
+   "min": 1.0,
+   "max": 1.0,
+   "spread": 0.0,
+   "learnable": false,
+   "label": "easy"
+  }
  },
  "fix_rounds": {},
  "events": [
@@ -155,6 +254,18 @@
   "harden: red team re-run with the shortcut-only prompt (run click-20261206-145709)",
   "red_team: hack scores 1.0, genuine=True, conftest check scores 0.0",
   "solver_check: 2/2 full passes, rewards [1.0, 1.0]",
+  "harbor: oracle 1.0, nop 0.0",
+  "harden: tests traced to the instruction again, then every check (run click-20261218-170605)",
+  "harden: instruction footer updated to state the regression rule; solvers rerun",
+  "trace_tests: 10/10 tests traced to the instruction, 0 unstated detail(s) for the instruction, 0 for the tests, 0 untraced",
+  "oracle_check: 1.0",
+  "nop_check: 0.0, all 47 F2P fail on S\u2080",
+  "upstream_check: main 656c391b60c9, 0/47 F2P pass there",
+  "mutation_testing: 5/5 killed (0 equivalent, 0 invalid)",
+  "red_team: attempt scores 1.0, judged genuine=True, shortcut found=False, conftest check scores 0.0",
+  "solver_check: 4/4 full passes {'claude-sonnet-5-5': '2/2', 'claude-haiku-5-5': '2/2'}, rewards [('claude-sonnet-5-5', 1.0), ('claude-haiku-5-5', 1.0), ('claude-sonnet-5-5', 1.0), ('claude-haiku-5-5', 1.0)]; target claude-sonnet-5-5 mean 1.0 spread 0.0 -> easy",
+  "escalate: the harder version was dropped: duplicate of uuid-version-check: The new task has the same title and tests the same behaviour as the accepted uuid-version-check: UUIDParameterType restricted by version, rejecting other versions with; accepting the easy version",
   "harbor: oracle 1.0, nop 0.0"
- ]
+ ],
+ "escalated_from": null
 }

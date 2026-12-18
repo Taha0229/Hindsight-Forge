@@ -1,0 +1,78 @@
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..faa12f2 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -9,6 +9,7 @@ import sys
+ import typing as t
+ import uuid
+ from datetime import datetime
++from datetime import tzinfo
+ from gettext import gettext as _
+ from gettext import ngettext
+ 
+@@ -538,21 +539,44 @@ class DateTime(ParamType[datetime]):
+                     which they should be tried. Defaults to
+                     ``'%Y-%m-%d'``, ``'%Y-%m-%dT%H:%M:%S'``,
+                     ``'%Y-%m-%d %H:%M:%S'``.
++    :param tz: An optional :class:`datetime.tzinfo` to attach to datetimes
++               that do not already have a time zone. Values that already
++               have a time zone are left unchanged. Defaults to ``None``.
++
++    .. versionchanged:: 8.6.0
++        Added the ``tz`` parameter.
+     """
+ 
+     name = "datetime"
+ 
+     formats: cabc.Sequence[str]
++    tz: tzinfo | None
+ 
+-    def __init__(self, formats: cabc.Sequence[str] | None = None):
++    def __init__(
++        self,
++        formats: cabc.Sequence[str] | None = None,
++        tz: tzinfo | None = None,
++    ):
+         self.formats = formats or [
+             "%Y-%m-%d",
+             "%Y-%m-%dT%H:%M:%S",
+             "%Y-%m-%d %H:%M:%S",
+         ]
+ 
++        if tz is not None and not isinstance(tz, tzinfo):
++            raise TypeError(
++                f"'tz' must be a datetime.tzinfo instance or None, not {type(tz).__name__!r}."
++            )
++
++        self.tz = tz
++
+     def to_info_dict(self) -> DateTimeInfoDict:
+-        return {"formats": self.formats, **super().to_info_dict()}
++        info: dict[str, t.Any] = {"formats": self.formats, **super().to_info_dict()}
++
++        if self.tz is not None:
++            info["tz"] = self.tz
++
++        return t.cast(DateTimeInfoDict, info)
+ 
+     def get_metavar(self, param: Parameter, ctx: Context) -> str:
+         return f"[{'|'.join(self.formats)}]"
+@@ -567,12 +591,18 @@ class DateTime(ParamType[datetime]):
+         self, value: t.Any, param: Parameter | None, ctx: Context | None
+     ) -> datetime:
+         if isinstance(value, datetime):
++            if self.tz is not None and value.tzinfo is None:
++                return value.replace(tzinfo=self.tz)
++
+             return value
+ 
+         for format in self.formats:
+             converted = self._try_to_convert_date(value, format)
+ 
+             if converted is not None:
++                if self.tz is not None and converted.tzinfo is None:
++                    converted = converted.replace(tzinfo=self.tz)
++
+                 return converted
+ 
+         formats_str = ", ".join(map(repr, self.formats))

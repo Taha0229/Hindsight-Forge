@@ -11,4 +11,4 @@ Add an optional `max_length` parameter to `click.utils.format_filename` so calle
   - a basename that fits is returned whole, even if the full path was longer than `max_length`.
 - A `max_length` below 4 raises `ValueError`. This applies even when the name is short enough that no truncation would be needed. A `max_length` of 4 is accepted, and the result is at most 4 characters long.
 
-Make your changes under `src/`; changes elsewhere are not graded.
+Make your changes under `src/`; changes elsewhere are not graded. The repository's existing tests must still pass.

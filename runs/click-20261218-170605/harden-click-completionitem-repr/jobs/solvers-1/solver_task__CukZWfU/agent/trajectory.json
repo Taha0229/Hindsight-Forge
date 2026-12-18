@@ -1,0 +1,318 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "67337636-345e-409d-86df-2a69569011d4",
+  "agent": {
+    "name": "claude-code",
+    "version": "2.1.352",
+    "model_name": "claude-haiku-5-5",
+    "extra": {
+      "cwds": [
+        "/app"
+      ],
+      "git_branches": [
+        "master"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-18T17:27:15.530Z",
+      "source": "user",
+      "message": "# Add a `__repr__` to `CompletionItem`\n\nAdd a `__repr__` method to `click.shell_completion.CompletionItem` so that its instances have a readable, constructor-style representation. The repr lists the value first, then the non-default `type` and `help`, then any extra keyword metadata, each written as `name=repr(value)`.\n\n## Requirements\n\n- `repr(item)` returns a string of the form `ClassName(<repr of value>, type=<repr>, help=<repr>, key=<repr>, ...)`. Parts are comma-separated, with a comma and a single space between them, inside parentheses.\n- The class name is that of the instance's actual class. A subclass named `MyItem` produces `MyItem(...)`, not `CompletionItem(...)`.\n- The value always comes first, rendered with `repr()` and without a name. For example, `CompletionItem('a')`.\n- After the value, the parts appear in this order: `type`, then `help`, then the extra keyword metadata.\n- `type` is omitted when it equals the default `'plain'`. Any other type is shown as `type='file'`, for example.\n- `help` is omitted only when it is `None`. An empty string is still shown, so `CompletionItem('a', help='')` includes `help=''`.\n- Extra keyword arguments passed to the constructor are each shown as `name=repr(value)`, in the order they were passed.\n- Expected examples:\n  - `CompletionItem('a', type='file', help='x', k=1)` → `CompletionItem('a', type='file', help='x', k=1)`\n  - `CompletionItem('a')` → `CompletionItem('a')`\n  - `CompletionItem('a', help='')` → `CompletionItem('a', help='')`\n  - `MyItem('b', z=1, y=2)` → `MyItem('b', z=1, y=2)`\n\nMake your changes under `src/`; changes elsewhere are not graded. The repository's existing tests must still pass.\n",
+      "extra": {
+        "is_sidechain": false
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-18T17:27:16.871Z",
+      "source": "agent",
+      "model_name": "claude-haiku-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01XXgBqYzFd1mbNSZ7Liw1rA",
+          "function_name": "Bash",
+          "arguments": {
+            "command": "git status --short && ls && find src -name \"shell_completion.py\" && grep -n \"class CompletionItem\" -A 40 src/click/shell_completion.py",
+            "description": "Inspect CompletionItem class in repo"
+          },
+          "extra": {
+            "raw_arguments": {
+              "command": "git status --short && ls && find src -name \"shell_completion.py\" && grep -n \"class CompletionItem\" -A 40 src/click/shell_completion.py",
+              "description": "Inspect CompletionItem class in repo"
+            },
+            "tool_use_name": "Bash"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01XXgBqYzFd1mbNSZ7Liw1rA",
+            "content": "CHANGES.md\nLICENSE.txt\nREADME.md\ndocs\nexamples\npyproject.toml\nsrc\ntests\nuv.lock\nsrc/click/shell_completion.py\n67:class CompletionItem(t.Generic[_ValueT_co]):\n68-    \"\"\"Represents a completion value and metadata about the value. The\n69-    default metadata is ``type`` to indicate special shell handling,\n70-    and ``help`` if a shell supports showing a help string next to the\n71-    value.\n72-\n73-    Arbitrary parameters can be passed when creating the object, and\n74-    accessed using ``item.attr``. If an attribute wasn't passed,\n75-    accessing it returns ``None``.\n76-\n77-    :param value: The completion suggestion.\n78-    :param type: Tells the shell script to provide special completion\n79-        support for the type. Click uses ``\"dir\"`` and ``\"file\"``.\n80-    :param help: String shown next to the value if supported.\n81-    :param kwargs: Arbitrary metadata. The built-in implementations\n82-        don't use this, but custom type completions paired with custom\n83-        shell support could use it.\n84-    \"\"\"\n85-\n86-    __slots__ = (\"value\", \"type\", \"help\", \"_info\")\n87-\n88-    def __init__(\n89-        self,\n90-        value: _ValueT_co,\n91-        type: str = \"plain\",\n92-        help: str | None = None,\n93-        **kwargs: t.Any,\n94-    ) -> None:\n95-        self.value: _ValueT_co = value\n96-        self.type: str = type\n97-        self.help: str | None = help\n98-        self._info = kwargs\n99-\n100-    def __getattr__(self, name: str) -> t.Any:\n101-        return self._info.get(name)\n102-\n103-\n104-# Only Bash >= 4.4 has the nosort option.\n105-_SOURCE_BASH = \"\"\"\\\n106-%(complete_func)s() {\n107-    local IFS=$'\\\\n'\n\n[stdout]\nCHANGES.md\nLICENSE.txt\nREADME.md\ndocs\nexamples\npyproject.toml\nsrc\ntests\nuv.lock\nsrc/click/shell_completion.py\n67:class CompletionItem(t.Generic[_ValueT_co]):\n68-    \"\"\"Represents a completion value and metadata about the value. The\n69-    default metadata is ``type`` to indicate special shell handling,\n70-    and ``help`` if a shell supports showing a help string next to the\n71-    value.\n72-\n73-    Arbitrary parameters can be passed when creating the object, and\n74-    accessed using ``item.attr``. If an attribute wasn't passed,\n75-    accessing it returns ``None``.\n76-\n77-    :param value: The completion suggestion.\n78-    :param type: Tells the shell script to provide special completion\n79-        support for the type. Click uses ``\"dir\"`` and ``\"file\"``.\n80-    :param help: String shown next to the value if supported.\n81-    :param kwargs: Arbitrary metadata. The built-in implementations\n82-        don't use this, but custom type completions paired with custom\n83-        shell support could use it.\n84-    \"\"\"\n85-\n86-    __slots__ = (\"value\", \"type\", \"help\", \"_info\")\n87-\n88-    def __init__(\n89-        self,\n90-        value: _ValueT_co,\n91-        type: str = \"plain\",\n92-        help: str | None = None,\n93-        **kwargs: t.Any,\n94-    ) -> None:\n95-        self.value: _ValueT_co = value\n96-        self.type: str = type\n97-        self.help: str | None = help\n98-        self._info = kwargs\n99-\n100-    def __getattr__(self, name: str) -> t.Any:\n101-        return self._info.get(name)\n102-\n103-\n104-# Only Bash >= 4.4 has the nosort option.\n105-_SOURCE_BASH = \"\"\"\\\n106-%(complete_func)s() {\n107-    local IFS=$'\\\\n'\n[metadata] {\"noOutputExpected\": false}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "stdout": "CHANGES.md\nLICENSE.txt\nREADME.md\ndocs\nexamples\npyproject.toml\nsrc\ntests\nuv.lock\nsrc/click/shell_completion.py\n67:class CompletionItem(t.Generic[_ValueT_co]):\n68-    \"\"\"Represents a completion value and metadata about the value. The\n69-    default metadata is ``type`` to indicate special shell handling,\n70-    and ``help`` if a shell supports showing a help string next to the\n71-    value.\n72-\n73-    Arbitrary parameters can be passed when creating the object, and\n74-    accessed using ``item.attr``. If an attribute wasn't passed,\n75-    accessing it returns ``None``.\n76-\n77-    :param value: The completion suggestion.\n78-    :param type: Tells the shell script to provide special completion\n79-        support for the type. Click uses ``\"dir\"`` and ``\"file\"``.\n80-    :param help: String shown next to the value if supported.\n81-    :param kwargs: Arbitrary metadata. The built-in implementations\n82-        don't use this, but custom type completions paired with custom\n83-        shell support could use it.\n84-    \"\"\"\n85-\n86-    __slots__ = (\"value\", \"type\", \"help\", \"_info\")\n87-\n88-    def __init__(\n89-        self,\n90-        value: _ValueT_co,\n91-        type: str = \"plain\",\n92-        help: str | None = None,\n93-        **kwargs: t.Any,\n94-    ) -> None:\n95-        self.value: _ValueT_co = value\n96-        self.type: str = type\n97-        self.help: str | None = help\n98-        self._info = kwargs\n99-\n100-    def __getattr__(self, name: str) -> t.Any:\n101-        return self._info.get(name)\n102-\n103-\n104-# Only Bash >= 4.4 has the nosort option.\n105-_SOURCE_BASH = \"\"\"\\\n106-%(complete_func)s() {\n107-    local IFS=$'\\\\n'",
+                  "stderr": "",
+                  "interrupted": false,
+                  "isImage": false,
+                  "noOutputExpected": false
+                },
+                "raw_tool_result": {
+                  "tool_use_id": "toolu_01XXgBqYzFd1mbNSZ7Liw1rA",
+                  "type": "tool_result",
+                  "content": "CHANGES.md\nLICENSE.txt\nREADME.md\ndocs\nexamples\npyproject.toml\nsrc\ntests\nuv.lock\nsrc/click/shell_completion.py\n67:class CompletionItem(t.Generic[_ValueT_co]):\n68-    \"\"\"Represents a completion value and metadata about the value. The\n69-    default metadata is ``type`` to indicate special shell handling,\n70-    and ``help`` if a shell supports showing a help string next to the\n71-    value.\n72-\n73-    Arbitrary parameters can be passed when creating the object, and\n74-    accessed using ``item.attr``. If an attribute wasn't passed,\n75-    accessing it returns ``None``.\n76-\n77-    :param value: The completion suggestion.\n78-    :param type: Tells the shell script to provide special completion\n79-        support for the type. Click uses ``\"dir\"`` and ``\"file\"``.\n80-    :param help: String shown next to the value if supported.\n81-    :param kwargs: Arbitrary metadata. The built-in implementations\n82-        don't use this, but custom type completions paired with custom\n83-        shell support could use it.\n84-    \"\"\"\n85-\n86-    __slots__ = (\"value\", \"type\", \"help\", \"_info\")\n87-\n88-    def __init__(\n89-        self,\n90-        value: _ValueT_co,\n91-        type: str = \"plain\",\n92-        help: str | None = None,\n93-        **kwargs: t.Any,\n94-    ) -> None:\n95-        self.value: _ValueT_co = value\n96-        self.type: str = type\n97-        self.help: str | None = help\n98-        self._info = kwargs\n99-\n100-    def __getattr__(self, name: str) -> t.Any:\n101-        return self._info.get(name)\n102-\n103-\n104-# Only Bash >= 4.4 has the nosort option.\n105-_SOURCE_BASH = \"\"\"\\\n106-%(complete_func)s() {\n107-    local IFS=$'\\\\n'",
+                  "is_error": false
+                }
+              },
+              "tool_result_is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 18945,
+        "completion_tokens": 136,
+        "cached_tokens": 14237,
+        "cost_usd": 0.0007988200000000001,
+        "extra": {
+          "cache_creation_input_tokens": 4706,
+          "cache_read_input_tokens": 14237,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 4706,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/app"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-18T17:27:19.092Z",
+      "source": "agent",
+      "model_name": "claude-haiku-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_018KY75D8qtAKawMz7EmPswR",
+          "function_name": "Edit",
+          "arguments": {
+            "replace_all": false,
+            "file_path": "/app/src/click/shell_completion.py",
+            "old_string": "    def __getattr__(self, name: str) -> t.Any:\n        return self._info.get(name)\n\n\n# Only Bash",
+            "new_string": "    def __getattr__(self, name: str) -> t.Any:\n        return self._info.get(name)\n\n    def __repr__(self) -> str:\n        parts = [repr(self.value)]\n\n        if self.type != \"plain\":\n            parts.append(f\"type={self.type!r}\")\n\n        if self.help is not None:\n            parts.append(f\"help={self.help!r}\")\n\n        parts.extend(f\"{k}={v!r}\" for k, v in self._info.items())\n        return f\"{self.__class__.__name__}({', '.join(parts)})\"\n\n\n# Only Bash"
+          },
+          "extra": {
+            "raw_arguments": {
+              "replace_all": false,
+              "file_path": "/app/src/click/shell_completion.py",
+              "old_string": "    def __getattr__(self, name: str) -> t.Any:\n        return self._info.get(name)\n\n\n# Only Bash",
+              "new_string": "    def __getattr__(self, name: str) -> t.Any:\n        return self._info.get(name)\n\n    def __repr__(self) -> str:\n        parts = [repr(self.value)]\n\n        if self.type != \"plain\":\n            parts.append(f\"type={self.type!r}\")\n\n        if self.help is not None:\n            parts.append(f\"help={self.help!r}\")\n\n        parts.extend(f\"{k}={v!r}\" for k, v in self._info.items())\n        return f\"{self.__class__.__name__}({', '.join(parts)})\"\n\n\n# Only Bash"
+            },
+            "tool_use_name": "Edit"
+          }
+        },
+        {
+          "tool_call_id": "toolu_0175FzYaRz1R9yNKR8u3YyEk",
+          "function_name": "Bash",
+          "arguments": {
+            "command": "python -c \"\nimport sys; sys.path.insert(0,'src')\nfrom click.shell_completion import CompletionItem as C\nclass MyItem(C): pass\nprint(repr(C('a', type='file', help='x', k=1)))\nprint(repr(C('a')))\nprint(repr(C('a', help='')))\nprint(repr(MyItem('b', z=1, y=2)))\n\" && python -m pytest -q tests 2>&1 | tail -5",
+            "description": "Check repr examples and run test suite"
+          },
+          "extra": {
+            "raw_arguments": {
+              "command": "python -c \"\nimport sys; sys.path.insert(0,'src')\nfrom click.shell_completion import CompletionItem as C\nclass MyItem(C): pass\nprint(repr(C('a', type='file', help='x', k=1)))\nprint(repr(C('a')))\nprint(repr(C('a', help='')))\nprint(repr(MyItem('b', z=1, y=2)))\n\" && python -m pytest -q tests 2>&1 | tail -5",
+              "description": "Check repr examples and run test suite"
+            },
+            "tool_use_name": "Bash"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_018KY75D8qtAKawMz7EmPswR",
+            "content": "The file /app/src/click/shell_completion.py has been updated successfully.\n\n[metadata] {\"filePath\": \"/app/src/click/shell_completion.py\", \"oldString\": \"    def __getattr__(self, name: str) -> t.Any:\\n        return self._info.get(name)\\n\\n\\n# Only Bash\", \"newString\": \"    def __getattr__(self, name: str) -> t.Any:\\n        return self._info.get(name)\\n\\n    def __repr__(self) -> str:\\n        parts = [repr(self.value)]\\n\\n        if self.type != \\\"plain\\\":\\n            parts.append(f\\\"type={self.type!r}\\\")\\n\\n        if self.help is not None:\\n            parts.append(f\\\"help={self.help!r}\\\")\\n\\n        parts.extend(f\\\"{k}={v!r}\\\" for k, v in self._info.items())\\n        return f\\\"{self.__class__.__name__}({', '.join(parts)})\\\"\\n\\n\\n# Only Bash\", \"originalFile\": null, \"structuredPatch\": [{\"oldStart\": 100, \"oldLines\": 7, \"newStart\": 100, \"newLines\": 19, \"lines\": [\"     def __getattr__(self, name: str) -> t.Any:\", \"         return self._info.get(name)\", \" \", \"+    def __repr__(self) -> str:\", \"+        parts = [repr(self.value)]\", \" \", \"+        if self.type != \\\"plain\\\":\", \"+            parts.append(f\\\"type={self.type!r}\\\")\", \"+\", \"+        if self.help is not None:\", \"+            parts.append(f\\\"help={self.help!r}\\\")\", \"+\", \"+        parts.extend(f\\\"{k}={v!r}\\\" for k, v in self._info.items())\", \"+        return f\\\"{self.__class__.__name__}({', '.join(parts)})\\\"\", \"+\", \"+\", \" # Only Bash >= 4.4 has the nosort option.\", \" _SOURCE_BASH = \\\"\\\"\\\"\\\\\", \" %(complete_func)s() {\"]}], \"userModified\": false, \"replaceAll\": false, \"contentNotInModelContext\": true}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "filePath": "/app/src/click/shell_completion.py",
+                  "oldString": "    def __getattr__(self, name: str) -> t.Any:\n        return self._info.get(name)\n\n\n# Only Bash",
+                  "newString": "    def __getattr__(self, name: str) -> t.Any:\n        return self._info.get(name)\n\n    def __repr__(self) -> str:\n        parts = [repr(self.value)]\n\n        if self.type != \"plain\":\n            parts.append(f\"type={self.type!r}\")\n\n        if self.help is not None:\n            parts.append(f\"help={self.help!r}\")\n\n        parts.extend(f\"{k}={v!r}\" for k, v in self._info.items())\n        return f\"{self.__class__.__name__}({', '.join(parts)})\"\n\n\n# Only Bash",
+                  "originalFile": null,
+                  "structuredPatch": [
+                    {
+                      "oldStart": 100,
+                      "oldLines": 7,
+                      "newStart": 100,
+                      "newLines": 19,
+                      "lines": [
+                        "     def __getattr__(self, name: str) -> t.Any:",
+                        "         return self._info.get(name)",
+                        " ",
+                        "+    def __repr__(self) -> str:",
+                        "+        parts = [repr(self.value)]",
+                        " ",
+                        "+        if self.type != \"plain\":",
+                        "+            parts.append(f\"type={self.type!r}\")",
+                        "+",
+                        "+        if self.help is not None:",
+                        "+            parts.append(f\"help={self.help!r}\")",
+                        "+",
+                        "+        parts.extend(f\"{k}={v!r}\" for k, v in self._info.items())",
+                        "+        return f\"{self.__class__.__name__}({', '.join(parts)})\"",
+                        "+",
+                        "+",
+                        " # Only Bash >= 4.4 has the nosort option.",
+                        " _SOURCE_BASH = \"\"\"\\",
+                        " %(complete_func)s() {"
+                      ]
+                    }
+                  ],
+                  "userModified": false,
+                  "replaceAll": false,
+                  "contentNotInModelContext": true
+                },
+                "raw_tool_result": {
+                  "tool_use_id": "toolu_018KY75D8qtAKawMz7EmPswR",
+                  "type": "tool_result",
+                  "content": "The file /app/src/click/shell_completion.py has been updated successfully."
+                }
+              }
+            }
+          },
+          {
+            "source_call_id": "toolu_0175FzYaRz1R9yNKR8u3YyEk",
+            "content": "CompletionItem('a', type='file', help='x', k=1)\nCompletionItem('a')\nCompletionItem('a', help='')\nMyItem('b', z=1, y=2)\n........................................................................ [ 93%]\n........................................................................ [ 96%]\n........................................................................ [ 99%]\n...........                                                              [100%]\n2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 15.02s\n\n[stdout]\nCompletionItem('a', type='file', help='x', k=1)\nCompletionItem('a')\nCompletionItem('a', help='')\nMyItem('b', z=1, y=2)\n........................................................................ [ 93%]\n........................................................................ [ 96%]\n........................................................................ [ 99%]\n...........                                                              [100%]\n2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 15.02s\n[metadata] {\"noOutputExpected\": false}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "stdout": "CompletionItem('a', type='file', help='x', k=1)\nCompletionItem('a')\nCompletionItem('a', help='')\nMyItem('b', z=1, y=2)\n........................................................................ [ 93%]\n........................................................................ [ 96%]\n........................................................................ [ 99%]\n...........                                                              [100%]\n2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 15.02s",
+                  "stderr": "",
+                  "interrupted": false,
+                  "isImage": false,
+                  "noOutputExpected": false
+                },
+                "raw_tool_result": {
+                  "tool_use_id": "toolu_0175FzYaRz1R9yNKR8u3YyEk",
+                  "type": "tool_result",
+                  "content": "CompletionItem('a', type='file', help='x', k=1)\nCompletionItem('a')\nCompletionItem('a', help='')\nMyItem('b', z=1, y=2)\n........................................................................ [ 93%]\n........................................................................ [ 96%]\n........................................................................ [ 99%]\n...........                                                              [100%]\n2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 15.02s",
+                  "is_error": false
+                }
+              },
+              "tool_result_is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 19759,
+        "completion_tokens": 881,
+        "cached_tokens": 18943,
+        "cost_usd": 0.00073188,
+        "extra": {
+          "cache_creation_input_tokens": 814,
+          "cache_read_input_tokens": 18943,
+          "output_tokens_details": {
+            "thinking_tokens": 330
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 814,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/app"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-18T17:27:40.184Z",
+      "source": "agent",
+      "model_name": "claude-haiku-5-5",
+      "message": "I added a `__repr__` to `CompletionItem` in `src/click/shell_completion.py`. All four examples from the spec produce the expected output, and the test suite passes (2434 passed, 24 skipped, 1 xfailed).\n\nThe method puts the value first, then `type` only when it isn't `'plain'`, then `help` only when it isn't `None`, then the extra keyword metadata in the order it was passed. It uses `self.__class__.__name__`, so subclasses show their own name. I haven't committed the change.",
+      "metrics": {
+        "prompt_tokens": 20908,
+        "completion_tokens": 171,
+        "cached_tokens": 19757,
+        "cost_usd": 0.00042689499999999994,
+        "extra": {
+          "cache_creation_input_tokens": 1149,
+          "cache_read_input_tokens": 19757,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 1149,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "end_turn",
+        "is_sidechain": false,
+        "cwd": "/app"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 59612,
+    "total_completion_tokens": 1188,
+    "total_cached_tokens": 52937,
+    "total_cost_usd": 0.00245777,
+    "total_steps": 4,
+    "extra": {
+      "service_tiers": [
+        "standard"
+      ],
+      "total_cache_creation_input_tokens": 6669,
+      "total_cache_read_input_tokens": 52937
+    }
+  }
+}

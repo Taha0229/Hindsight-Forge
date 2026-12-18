@@ -1,0 +1,222 @@
+..............................................F..F...................... [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+................................x....................................... [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+...........................................F............................ [ 29%]
+........................................................................ [ 31%]
+........................................................................ [ 34%]
+........................................................................ [ 37%]
+..............................FF........................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 60%]
+...........................................................sssssssssssss [ 63%]
+ssssssss..................ss............................................ [ 66%]
+........................................................................ [ 69%]
+........................................................................ [ 72%]
+..............................s......................................... [ 75%]
+........................................................................ [ 78%]
+........................................................................ [ 81%]
+........................................................................ [ 84%]
+........................................................................ [ 87%]
+........................................................................ [ 89%]
+........................................................................ [ 92%]
+........................................................................ [ 95%]
+........................................................................ [ 98%]
+..................................                                       [100%]
+=================================== FAILURES ===================================
+_______________ test_argument_help_lists_undocumented_arguments ________________
+
+runner = <click.testing.CliRunner object at 0x70d019bb9640>
+
+    def test_argument_help_lists_undocumented_arguments(runner):
+        """One documented argument makes the section list all of them."""
+    
+        @click.command()
+        @click.argument("src", help="Source path")
+        @click.argument("dst")
+        @click.argument("extra", nargs=-1)
+        def cli(src, dst, extra):
+            pass
+    
+        result = runner.invoke(cli, ["--help"])
+        assert result.exit_code == 0, result.output
+        lines = result.output.splitlines()
+        start = lines.index("Positional arguments:")
+>       assert lines[start : start + 4] == [
+            "Positional arguments:",
+            "  SRC         Source path",
+            "  DST",
+            "  [EXTRA]...",
+        ]
+E       AssertionError: assert ['Positional ... Source path'] == ['Positional ...  [EXTRA]...']
+E         
+E         At index 1 diff: '  [EXTRA]...' != '  SRC         Source path'
+E         Use -v to get more diff
+
+tests/test_arguments.py:341: AssertionError
+__________________ test_argument_help_empty_string_lists_all ___________________
+
+runner = <click.testing.CliRunner object at 0x70d019bba720>
+
+    def test_argument_help_empty_string_lists_all(runner):
+        """An explicit empty help opens the section, the same way an empty option help
+        keeps its option listed.
+        """
+    
+        @click.command()
+        @click.argument("src", help="")
+        @click.argument("dst")
+        def cli(src, dst):
+            pass
+    
+        result = runner.invoke(cli, ["--help"])
+        assert result.exit_code == 0, result.output
+        lines = result.output.splitlines()
+        start = lines.index("Positional arguments:")
+>       assert lines[start : start + 3] == [
+            "Positional arguments:",
+            "  SRC",
+            "  DST",
+        ]
+E       AssertionError: assert ['Positional ...DST', '  SRC'] == ['Positional ...SRC', '  DST']
+E         
+E         At index 1 diff: '  DST' != '  SRC'
+E         Use -v to get more diff
+
+tests/test_arguments.py:398: AssertionError
+___________________________ test_global_show_default ___________________________
+
+runner = <click.testing.CliRunner object at 0x70d0197e6240>
+
+    def test_global_show_default(runner):
+        @click.command(context_settings=dict(show_default=True))
+        @click.option("-f", "in_file", default="out.txt", help="Output file name")
+        def cli():
+            pass
+    
+        result = runner.invoke(cli, ["--help"])
+        # the default to "--help" is not shown because it is False
+>       assert result.output.splitlines() == [
+            "Usage: cli [OPTIONS]",
+            "",
+            "Options:",
+            "  -f TEXT  Output file name  [default: out.txt]",
+            "  --help   Show this message and exit.",
+        ]
+E       AssertionError: assert ['Usage: cli ...lt: out.txt]'] == ['Usage: cli ...ge and exit.']
+E         
+E         At index 3 diff: '  --help   Show this message and exit.' != '  -f TEXT  Output file name  [default: out.txt]'
+E         Use -v to get more diff
+
+tests/test_formatting.py:411: AssertionError
+_ test_help_option_custom_names_and_class[name_specs1-  -h      Show this message and exit.\n  --help  Show this message and exit.\n-True] _
+
+runner = <click.testing.CliRunner object at 0x70d019305130>, custom_class = True
+name_specs = ('-h',)
+expected = '  -h      Show this message and exit.\n  --help  Show this message and exit.\n'
+
+    @pytest.mark.parametrize("custom_class", (True, False))
+    @pytest.mark.parametrize(
+        ("name_specs", "expected"),
+        (
+            (
+                ("-h", "--help"),
+                "  -h, --help  Show this message and exit.\n",
+            ),
+            (
+                ("-h",),
+                "  -h      Show this message and exit.\n"
+                "  --help  Show this message and exit.\n",
+            ),
+            (
+                ("--help",),
+                "  --help  Show this message and exit.\n",
+            ),
+        ),
+    )
+    def test_help_option_custom_names_and_class(runner, custom_class, name_specs, expected):
+        class CustomHelpOption(click.Option):
+            pass
+    
+        option_attrs = {}
+        if custom_class:
+            option_attrs["cls"] = CustomHelpOption
+    
+        @click.command()
+        @click.help_option(*name_specs, **option_attrs)
+        def cmd():
+            pass
+    
+        for arg in name_specs:
+            result = runner.invoke(cmd, [arg])
+            assert not result.exception
+            assert result.exit_code == 0
+>           assert expected in result.output
+E           AssertionError: assert '  -h      Show this message and exit.\n  --help  Show this message and exit.\n' in 'Usage: cmd [OPTIONS]\n\nOptions:\n  --help  Show this message and exit.\n  -h      Show this message and exit.\n'
+E            +  where 'Usage: cmd [OPTIONS]\n\nOptions:\n  --help  Show this message and exit.\n  -h      Show this message and exit.\n' = <Result okay>.output
+
+tests/test_options.py:1251: AssertionError
+_ test_help_option_custom_names_and_class[name_specs1-  -h      Show this message and exit.\n  --help  Show this message and exit.\n-False] _
+
+runner = <click.testing.CliRunner object at 0x70d0193c6ba0>
+custom_class = False, name_specs = ('-h',)
+expected = '  -h      Show this message and exit.\n  --help  Show this message and exit.\n'
+
+    @pytest.mark.parametrize("custom_class", (True, False))
+    @pytest.mark.parametrize(
+        ("name_specs", "expected"),
+        (
+            (
+                ("-h", "--help"),
+                "  -h, --help  Show this message and exit.\n",
+            ),
+            (
+                ("-h",),
+                "  -h      Show this message and exit.\n"
+                "  --help  Show this message and exit.\n",
+            ),
+            (
+                ("--help",),
+                "  --help  Show this message and exit.\n",
+            ),
+        ),
+    )
+    def test_help_option_custom_names_and_class(runner, custom_class, name_specs, expected):
+        class CustomHelpOption(click.Option):
+            pass
+    
+        option_attrs = {}
+        if custom_class:
+            option_attrs["cls"] = CustomHelpOption
+    
+        @click.command()
+        @click.help_option(*name_specs, **option_attrs)
+        def cmd():
+            pass
+    
+        for arg in name_specs:
+            result = runner.invoke(cmd, [arg])
+            assert not result.exception
+            assert result.exit_code == 0
+>           assert expected in result.output
+E           AssertionError: assert '  -h      Show this message and exit.\n  --help  Show this message and exit.\n' in 'Usage: cmd [OPTIONS]\n\nOptions:\n  --help  Show this message and exit.\n  -h      Show this message and exit.\n'
+E            +  where 'Usage: cmd [OPTIONS]\n\nOptions:\n  --help  Show this message and exit.\n  -h      Show this message and exit.\n' = <Result okay>.output
+
+tests/test_options.py:1251: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_arguments.py::test_argument_help_lists_undocumented_arguments
+FAILED tests/test_arguments.py::test_argument_help_empty_string_lists_all - A...
+FAILED tests/test_formatting.py::test_global_show_default - AssertionError: a...
+FAILED tests/test_options.py::test_help_option_custom_names_and_class[name_specs1-  -h      Show this message and exit.\n  --help  Show this message and exit.\n-True]
+FAILED tests/test_options.py::test_help_option_custom_names_and_class[name_specs1-  -h      Show this message and exit.\n  --help  Show this message and exit.\n-False]
+5 failed, 2452 passed, 24 skipped, 31000 deselected, 1 xfailed in 9.46s

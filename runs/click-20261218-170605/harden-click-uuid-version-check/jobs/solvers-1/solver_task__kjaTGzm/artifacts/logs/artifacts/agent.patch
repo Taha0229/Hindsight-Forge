@@ -1,0 +1,56 @@
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..ab5dc42 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -888,23 +888,48 @@ class BoolParamType(ParamType[bool]):
+ class UUIDParameterType(ParamType[uuid.UUID]):
+     name = "uuid"
+ 
++    def __init__(self, version: int | None = None) -> None:
++        if version is not None and not 1 <= version <= 8:
++            raise ValueError("version must be between 1 and 8 inclusive.")
++
++        self.version = version
++
++    def _check_version(
++        self, value: uuid.UUID, param: Parameter | None, ctx: Context | None
++    ) -> uuid.UUID:
++        if self.version is not None and value.version != self.version:
++            self.fail(
++                _("{value!r} is not a valid UUID version {version}.").format(
++                    value=str(value), version=self.version
++                ),
++                param,
++                ctx,
++            )
++
++        return value
++
+     def convert(
+         self, value: uuid.UUID | str, param: Parameter | None, ctx: Context | None
+     ) -> uuid.UUID:
+         if isinstance(value, uuid.UUID):
+-            return value
++            return self._check_version(value, param, ctx)
+ 
+         value = value.strip()
+ 
+         try:
+-            return uuid.UUID(value)
++            parsed = uuid.UUID(value)
+         except ValueError:
+             self.fail(
+                 _("{value!r} is not a valid UUID.").format(value=value), param, ctx
+             )
+ 
++        return self._check_version(parsed, param, ctx)
++
+     def __repr__(self) -> str:
+-        return "UUID"
++        if self.version is None:
++            return "UUID"
++
++        return f"UUID(version={self.version})"
+ 
+ 
+ class FileInfoDict(ParamTypeInfoDict):

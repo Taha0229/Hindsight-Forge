@@ -1,0 +1,109 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..1d511fc 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -2196,6 +2196,20 @@ class CommandCollection(Group):
+         return sorted(rv)
+ 
+ 
++def _unique_keep_first(values: cabc.Iterable[t.Any]) -> tuple[t.Any, ...]:
++    """Return a tuple with duplicate values removed, keeping the first occurrence
++    of each value in its original order. Values are compared with ``==``, so
++    unhashable values are supported.
++    """
++    result: list[t.Any] = []
++
++    for item in values:
++        if item not in result:
++            result.append(item)
++
++    return tuple(result)
++
++
+ def _check_iter(value: cabc.Iterable[V]) -> cabc.Iterator[V]:
+     """Check if the value is iterable but not a string. Raises a type
+     error, or return an iterator over the value.
+@@ -2313,6 +2327,7 @@ class Parameter(ABC):
+     callback: t.Callable[[Context, Parameter, t.Any], t.Any] | None
+     nargs: int
+     multiple: bool
++    unique: bool
+     expose_value: bool
+     default: t.Any | t.Callable[[], t.Any] | None
+     _default_explicit: bool
+@@ -2342,6 +2357,7 @@ class Parameter(ABC):
+         callback: t.Callable[[Context, Parameter, t.Any], t.Any] | None = None,
+         nargs: int | None = None,
+         multiple: bool = False,
++        unique: bool = False,
+         metavar: str | None = None,
+         expose_value: bool = True,
+         is_eager: bool = False,
+@@ -2370,6 +2386,7 @@ class Parameter(ABC):
+         self.callback = callback
+         self.nargs = nargs
+         self.multiple = multiple
++        self.unique = unique
+         self.expose_value = expose_value
+         self.default = default
+         # Whether the user passed ``default`` explicitly to the constructor. Captured
+@@ -2392,6 +2409,12 @@ class Parameter(ABC):
+ 
+         self.help = help
+ 
++        if unique and not (multiple or nargs == -1):
++            raise TypeError(
++                "'unique' is only valid for parameters that accept multiple values"
++                " (multiple=True or nargs=-1)."
++            )
++
+         if __debug__:
+             if self.type.is_composite and nargs != self.type.arity:
+                 raise ValueError(
+@@ -2615,9 +2638,14 @@ class Parameter(ABC):
+                 return tuple(self.type(x, self, ctx) for x in value)
+ 
+         if self.multiple:
+-            return tuple(convert(x) for x in check_iter(value))
++            rv: t.Any = tuple(convert(x) for x in check_iter(value))
++        else:
++            rv = convert(value)
+ 
+-        return convert(value)
++        if self.unique:
++            rv = _unique_keep_first(rv)
++
++        return rv
+ 
+     def value_is_missing(self, value: t.Any) -> bool:
+         """A value is considered missing if:
+@@ -2925,6 +2953,13 @@ class Option(Parameter):
+                      multiple times and recorded.  This is similar to ``nargs``
+                      in how it works but supports arbitrary number of
+                      arguments.
++    :param unique: if this is set to `True` then duplicate values are removed
++                   from a multi-value parameter (``multiple=True`` or
++                   ``nargs=-1``). The first occurrence of each value is kept, in
++                   its original order. Values are compared after type conversion.
++                   Raises a ``TypeError`` if the parameter is not multi-valued.
++
++    .. versionadded:: 8.6.0
+     :param count: this flag makes an option increment an integer.
+     :param allow_from_autoenv: if this is enabled then the value of this
+                                parameter will be pulled from an environment
+@@ -2991,6 +3026,7 @@ class Option(Parameter):
+         is_flag: bool | None = None,
+         flag_value: t.Any = UNSET,
+         multiple: bool = False,
++        unique: bool = False,
+         count: bool = False,
+         allow_from_autoenv: bool = True,
+         type: types.ParamType[t.Any] | t.Any | None = None,
+@@ -3005,6 +3041,7 @@ class Option(Parameter):
+             param_decls,
+             type=type,
+             multiple=multiple,
++            unique=unique,
+             deprecated=deprecated,
+             help=help,
+             **attrs,

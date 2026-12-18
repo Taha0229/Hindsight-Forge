@@ -1,0 +1,35 @@
+diff --git a/src/click/testing.py b/src/click/testing.py
+index 58696e9..c74173c 100644
+--- a/src/click/testing.py
++++ b/src/click/testing.py
+@@ -309,6 +309,30 @@ class Result:
+             "\r\n", "\n"
+         )
+ 
++    def assert_exit_code(self, expected: int | cabc.Collection[int] = 0) -> Result:
++        """Assert the exit code is ``expected`` (an int or collection of
++        ints) and return this result, or raise ``AssertionError``.
++        """
++        if isinstance(expected, int):
++            codes: cabc.Collection[int] = (expected,)
++        else:
++            codes = tuple(expected)
++            if not codes:
++                raise ValueError("'expected' must not be empty.")
++
++        if self.exit_code in codes:
++            return self
++
++        msg = f"Unexpected exit code: {self.exit_code} (expected {expected!r})."
++        cause = None
++        if self.exception is not None and not isinstance(self.exception, SystemExit):
++            cause = self.exception
++            msg += f"\nException: {type(cause).__name__}: {cause}"
++        msg += f"\nOutput:\n{self.output}"
++        if self.stderr and self.stderr not in self.output:
++            msg += f"\nStderr:\n{self.stderr}"
++        raise AssertionError(msg) from cause
++
+     def __repr__(self) -> str:
+         exc_str = repr(self.exception) if self.exception else "okay"
+         return f"<{type(self).__name__} {exc_str}>"

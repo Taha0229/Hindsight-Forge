@@ -9,4 +9,4 @@ Extend `click.types.UUIDParameterType` so it can optionally require a specific U
 - The version check also applies when the value passed to `convert` is already a `uuid.UUID` object. With `UUIDParameterType(version=4).convert(value, None, None)`, a version 4 `uuid.UUID` is returned as an equal UUID, and a version 1 `uuid.UUID` raises `click.BadParameter`.
 - The `repr` of the type is exactly `'UUID'` when no version is set. When a version is set, the repr starts with `'UUID'` and contains the version number (e.g. for version 4 it contains `'4'`).
 
-Make your changes under `src/`; changes elsewhere are not graded.
+Make your changes under `src/`; changes elsewhere are not graded. The repository's existing tests must still pass.
