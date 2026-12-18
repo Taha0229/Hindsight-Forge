@@ -1,0 +1,1918 @@
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+................................x....................................... [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFF........................................... [ 28%]
+........................................................................ [ 31%]
+........................................................................ [ 34%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 54%]
+........................................................................ [ 57%]
+........................................................................ [ 60%]
+.................................................................sssssss [ 63%]
+ssssssssssssss..................ss...................................... [ 66%]
+........................................................................ [ 69%]
+........................................................................ [ 72%]
+....................................s................................... [ 75%]
+........................................................................ [ 78%]
+........................................................................ [ 81%]
+........................................................................ [ 83%]
+........................................................................ [ 86%]
+........................................................................ [ 89%]
+........................................................................ [ 92%]
+........................................................................ [ 95%]
+........................................................................ [ 98%]
+........................................                                 [100%]
+=================================== FAILURES ===================================
+______________________ test_unique_multiple_option[mixed] ______________________
+
+runner = <click.testing.CliRunner object at 0x7fa4b73b34a0>
+args = ['-t', '3', '-t', '1', '-t', '3', ...], expected = [3, 1, 2]
+
+    @pytest.mark.parametrize(
+        ("args", "expected"),
+        [
+            (["-t", "3", "-t", "1", "-t", "3", "-t", "2", "-t", "1"], [3, 1, 2]),
+            (["-t", "5", "-t", "5", "-t", "5"], [5]),
+            (["-t", "1", "-t", "2", "-t", "3"], [1, 2, 3]),
+            (["-t", "9", "-t", "8", "-t", "9", "-t", "7"], [9, 8, 7]),
+            ([], []),
+        ],
+        ids=["mixed", "all-same", "no-dups", "nine-eight", "empty"],
+    )
+    def test_unique_multiple_option(runner, args, expected):
+        @click.command()
+>       @click.option("-t", multiple=True, type=int, unique=True)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_parameter_unique_flag.py:20: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:374: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7fa4b73b1fd0>
+param_decls = ('-t',), show_default = None, prompt = False
+confirmation_prompt = False, prompt_required = True, hide_input = False
+is_flag = None, flag_value = Sentinel.UNSET, multiple = True, count = False
+allow_from_autoenv = True, type = <class 'int'>, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'unique': True}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'unique'
+
+src/click/core.py:3004: TypeError
+____________________ test_unique_multiple_option[all-same] _____________________
+
+runner = <click.testing.CliRunner object at 0x7fa4b1ceaa20>
+args = ['-t', '5', '-t', '5', '-t', '5'], expected = [5]
+
+    @pytest.mark.parametrize(
+        ("args", "expected"),
+        [
+            (["-t", "3", "-t", "1", "-t", "3", "-t", "2", "-t", "1"], [3, 1, 2]),
+            (["-t", "5", "-t", "5", "-t", "5"], [5]),
+            (["-t", "1", "-t", "2", "-t", "3"], [1, 2, 3]),
+            (["-t", "9", "-t", "8", "-t", "9", "-t", "7"], [9, 8, 7]),
+            ([], []),
+        ],
+        ids=["mixed", "all-same", "no-dups", "nine-eight", "empty"],
+    )
+    def test_unique_multiple_option(runner, args, expected):
+        @click.command()
+>       @click.option("-t", multiple=True, type=int, unique=True)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_parameter_unique_flag.py:20: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:374: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7fa4b1ceb530>
+param_decls = ('-t',), show_default = None, prompt = False
+confirmation_prompt = False, prompt_required = True, hide_input = False
+is_flag = None, flag_value = Sentinel.UNSET, multiple = True, count = False
+allow_from_autoenv = True, type = <class 'int'>, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'unique': True}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'unique'
+
+src/click/core.py:3004: TypeError
+_____________________ test_unique_multiple_option[no-dups] _____________________
+
+runner = <click.testing.CliRunner object at 0x7fa4b1cebf80>
+args = ['-t', '1', '-t', '2', '-t', '3'], expected = [1, 2, 3]
+
+    @pytest.mark.parametrize(
+        ("args", "expected"),
+        [
+            (["-t", "3", "-t", "1", "-t", "3", "-t", "2", "-t", "1"], [3, 1, 2]),
+            (["-t", "5", "-t", "5", "-t", "5"], [5]),
+            (["-t", "1", "-t", "2", "-t", "3"], [1, 2, 3]),
+            (["-t", "9", "-t", "8", "-t", "9", "-t", "7"], [9, 8, 7]),
+            ([], []),
+        ],
+        ids=["mixed", "all-same", "no-dups", "nine-eight", "empty"],
+    )
+    def test_unique_multiple_option(runner, args, expected):
+        @click.command()
+>       @click.option("-t", multiple=True, type=int, unique=True)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_parameter_unique_flag.py:20: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:374: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7fa4b1ceb860>
+param_decls = ('-t',), show_default = None, prompt = False
+confirmation_prompt = False, prompt_required = True, hide_input = False
+is_flag = None, flag_value = Sentinel.UNSET, multiple = True, count = False
+allow_from_autoenv = True, type = <class 'int'>, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'unique': True}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'unique'
+
+src/click/core.py:3004: TypeError
+___________________ test_unique_multiple_option[nine-eight] ____________________
+
+runner = <click.testing.CliRunner object at 0x7fa4b1cef110>
+args = ['-t', '9', '-t', '8', '-t', '9', ...], expected = [9, 8, 7]
+
+    @pytest.mark.parametrize(
+        ("args", "expected"),
+        [
+            (["-t", "3", "-t", "1", "-t", "3", "-t", "2", "-t", "1"], [3, 1, 2]),
+            (["-t", "5", "-t", "5", "-t", "5"], [5]),
+            (["-t", "1", "-t", "2", "-t", "3"], [1, 2, 3]),
+            (["-t", "9", "-t", "8", "-t", "9", "-t", "7"], [9, 8, 7]),
+            ([], []),
+        ],
+        ids=["mixed", "all-same", "no-dups", "nine-eight", "empty"],
+    )
+    def test_unique_multiple_option(runner, args, expected):
+        @click.command()
+>       @click.option("-t", multiple=True, type=int, unique=True)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_parameter_unique_flag.py:20: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:374: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7fa4b1ced0d0>
+param_decls = ('-t',), show_default = None, prompt = False
+confirmation_prompt = False, prompt_required = True, hide_input = False
+is_flag = None, flag_value = Sentinel.UNSET, multiple = True, count = False
+allow_from_autoenv = True, type = <class 'int'>, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'unique': True}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'unique'
+
+src/click/core.py:3004: TypeError
+______________________ test_unique_multiple_option[empty] ______________________
+
+runner = <click.testing.CliRunner object at 0x7fa4b1cebfe0>, args = []
+expected = []
+
+    @pytest.mark.parametrize(
+        ("args", "expected"),
+        [
+            (["-t", "3", "-t", "1", "-t", "3", "-t", "2", "-t", "1"], [3, 1, 2]),
+            (["-t", "5", "-t", "5", "-t", "5"], [5]),
+            (["-t", "1", "-t", "2", "-t", "3"], [1, 2, 3]),
+            (["-t", "9", "-t", "8", "-t", "9", "-t", "7"], [9, 8, 7]),
+            ([], []),
+        ],
+        ids=["mixed", "all-same", "no-dups", "nine-eight", "empty"],
+    )
+    def test_unique_multiple_option(runner, args, expected):
+        @click.command()
+>       @click.option("-t", multiple=True, type=int, unique=True)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_parameter_unique_flag.py:20: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:374: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7fa4b1ceab10>
+param_decls = ('-t',), show_default = None, prompt = False
+confirmation_prompt = False, prompt_required = True, hide_input = False
+is_flag = None, flag_value = Sentinel.UNSET, multiple = True, count = False
+allow_from_autoenv = True, type = <class 'int'>, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'unique': True}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'unique'
+
+src/click/core.py:3004: TypeError
+____________ test_unique_false_keeps_duplicates_option[one-one-two] ____________
+
+runner = <click.testing.CliRunner object at 0x7fa4b1cea9c0>
+args = ['-t', '1', '-t', '1', '-t', '2'], expected = [1, 1, 2]
+
+    @pytest.mark.parametrize(
+        ("args", "expected"),
+        [
+            (["-t", "1", "-t", "1", "-t", "2"], [1, 1, 2]),
+            (["-t", "4", "-t", "4", "-t", "4"], [4, 4, 4]),
+            (["-t", "7", "-t", "8", "-t", "7"], [7, 8, 7]),
+        ],
+        ids=["one-one-two", "all-same", "seven-eight-seven"],
+    )
+    def test_unique_false_keeps_duplicates_option(runner, args, expected):
+        @click.command()
+>       @click.option("-t", multiple=True, type=int, unique=False)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_parameter_unique_flag.py:41: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:374: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7fa4b1ceb950>
+param_decls = ('-t',), show_default = None, prompt = False
+confirmation_prompt = False, prompt_required = True, hide_input = False
+is_flag = None, flag_value = Sentinel.UNSET, multiple = True, count = False
+allow_from_autoenv = True, type = <class 'int'>, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'unique': False}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'unique'
+
+src/click/core.py:3004: TypeError
+_____________ test_unique_false_keeps_duplicates_option[all-same] ______________
+
+runner = <click.testing.CliRunner object at 0x7fa4b1cefdd0>
+args = ['-t', '4', '-t', '4', '-t', '4'], expected = [4, 4, 4]
+
+    @pytest.mark.parametrize(
+        ("args", "expected"),
+        [
+            (["-t", "1", "-t", "1", "-t", "2"], [1, 1, 2]),
+            (["-t", "4", "-t", "4", "-t", "4"], [4, 4, 4]),
+            (["-t", "7", "-t", "8", "-t", "7"], [7, 8, 7]),
+        ],
+        ids=["one-one-two", "all-same", "seven-eight-seven"],
+    )
+    def test_unique_false_keeps_duplicates_option(runner, args, expected):
+        @click.command()
+>       @click.option("-t", multiple=True, type=int, unique=False)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_parameter_unique_flag.py:41: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:374: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7fa4b1ced4f0>
+param_decls = ('-t',), show_default = None, prompt = False
+confirmation_prompt = False, prompt_required = True, hide_input = False
+is_flag = None, flag_value = Sentinel.UNSET, multiple = True, count = False
+allow_from_autoenv = True, type = <class 'int'>, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'unique': False}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'unique'
+
+src/click/core.py:3004: TypeError
+_________ test_unique_false_keeps_duplicates_option[seven-eight-seven] _________
+
+runner = <click.testing.CliRunner object at 0x7fa4b1cefd40>
+args = ['-t', '7', '-t', '8', '-t', '7'], expected = [7, 8, 7]
+
+    @pytest.mark.parametrize(
+        ("args", "expected"),
+        [
+            (["-t", "1", "-t", "1", "-t", "2"], [1, 1, 2]),
+            (["-t", "4", "-t", "4", "-t", "4"], [4, 4, 4]),
+            (["-t", "7", "-t", "8", "-t", "7"], [7, 8, 7]),
+        ],
+        ids=["one-one-two", "all-same", "seven-eight-seven"],
+    )
+    def test_unique_false_keeps_duplicates_option(runner, args, expected):
+        @click.command()
+>       @click.option("-t", multiple=True, type=int, unique=False)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_parameter_unique_flag.py:41: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:374: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7fa4b1cee300>
+param_decls = ('-t',), show_default = None, prompt = False
+confirmation_prompt = False, prompt_required = True, hide_input = False
+is_flag = None, flag_value = Sentinel.UNSET, multiple = True, count = False
+allow_from_autoenv = True, type = <class 'int'>, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'unique': False}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'unique'
+
+src/click/core.py:3004: TypeError
+_______________ test_unique_false_keeps_duplicates_argument[aab] _______________
+
+runner = <click.testing.CliRunner object at 0x7fa4b1ceb560>
+args = ['a', 'a', 'b'], expected = ['a', 'a', 'b']
+
+    @pytest.mark.parametrize(
+        ("args", "expected"),
+        [
+            (["a", "a", "b"], ["a", "a", "b"]),
+            (["x", "x", "x"], ["x", "x", "x"]),
+            (["q", "r", "q"], ["q", "r", "q"]),
+        ],
+        ids=["aab", "all-same", "qrq"],
+    )
+    def test_unique_false_keeps_duplicates_argument(runner, args, expected):
+        @click.command()
+>       @click.argument("files", nargs=-1, unique=False)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_parameter_unique_flag.py:61: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:346: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Argument' object has no attribute 'name'") raised in repr()] Argument object at 0x7fa4b1cebbc0>
+param_decls = ('files',), required = False, help = None
+attrs = {'nargs': -1, 'unique': False}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str],
+        required: bool | None = None,
+        help: str | None = None,
+        **attrs: t.Any,
+    ) -> None:
+        # Auto-detect the requirement status of the argument if not explicitly set.
+        if required is None:
+            # The argument gets automatically required if it has no explicit default
+            # value set and is setup to match at least one value.
+            if attrs.get("default", UNSET) is UNSET:
+                required = attrs.get("nargs", 1) > 0
+            # If the argument has a default value, it is not required.
+            else:
+                required = False
+    
+        if "multiple" in attrs:
+            raise TypeError("__init__() got an unexpected keyword argument 'multiple'.")
+    
+>       super().__init__(param_decls, required=required, help=help, **attrs)
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'unique'
+
+src/click/core.py:3733: TypeError
+____________ test_unique_false_keeps_duplicates_argument[all-same] _____________
+
+runner = <click.testing.CliRunner object at 0x7fa4b1cefd70>
+args = ['x', 'x', 'x'], expected = ['x', 'x', 'x']
+
+    @pytest.mark.parametrize(
+        ("args", "expected"),
+        [
+            (["a", "a", "b"], ["a", "a", "b"]),
+            (["x", "x", "x"], ["x", "x", "x"]),
+            (["q", "r", "q"], ["q", "r", "q"]),
+        ],
+        ids=["aab", "all-same", "qrq"],
+    )
+    def test_unique_false_keeps_duplicates_argument(runner, args, expected):
+        @click.command()
+>       @click.argument("files", nargs=-1, unique=False)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_parameter_unique_flag.py:61: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:346: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Argument' object has no attribute 'name'") raised in repr()] Argument object at 0x7fa4b1ceca70>
+param_decls = ('files',), required = False, help = None
+attrs = {'nargs': -1, 'unique': False}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str],
+        required: bool | None = None,
+        help: str | None = None,
+        **attrs: t.Any,
+    ) -> None:
+        # Auto-detect the requirement status of the argument if not explicitly set.
+        if required is None:
+            # The argument gets automatically required if it has no explicit default
+            # value set and is setup to match at least one value.
+            if attrs.get("default", UNSET) is UNSET:
+                required = attrs.get("nargs", 1) > 0
+            # If the argument has a default value, it is not required.
+            else:
+                required = False
+    
+        if "multiple" in attrs:
+            raise TypeError("__init__() got an unexpected keyword argument 'multiple'.")
+    
+>       super().__init__(param_decls, required=required, help=help, **attrs)
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'unique'
+
+src/click/core.py:3733: TypeError
+_______________ test_unique_false_keeps_duplicates_argument[qrq] _______________
+
+runner = <click.testing.CliRunner object at 0x7fa4b1cecf80>
+args = ['q', 'r', 'q'], expected = ['q', 'r', 'q']
+
+    @pytest.mark.parametrize(
+        ("args", "expected"),
+        [
+            (["a", "a", "b"], ["a", "a", "b"]),
+            (["x", "x", "x"], ["x", "x", "x"]),
+            (["q", "r", "q"], ["q", "r", "q"]),
+        ],
+        ids=["aab", "all-same", "qrq"],
+    )
+    def test_unique_false_keeps_duplicates_argument(runner, args, expected):
+        @click.command()
+>       @click.argument("files", nargs=-1, unique=False)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_parameter_unique_flag.py:61: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:346: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Argument' object has no attribute 'name'") raised in repr()] Argument object at 0x7fa4b1ced790>
+param_decls = ('files',), required = False, help = None
+attrs = {'nargs': -1, 'unique': False}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str],
+        required: bool | None = None,
+        help: str | None = None,
+        **attrs: t.Any,
+    ) -> None:
+        # Auto-detect the requirement status of the argument if not explicitly set.
+        if required is None:
+            # The argument gets automatically required if it has no explicit default
+            # value set and is setup to match at least one value.
+            if attrs.get("default", UNSET) is UNSET:
+                required = attrs.get("nargs", 1) > 0
+            # If the argument has a default value, it is not required.
+            else:
+                required = False
+    
+        if "multiple" in attrs:
+            raise TypeError("__init__() got an unexpected keyword argument 'multiple'.")
+    
+>       super().__init__(param_decls, required=required, help=help, **attrs)
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'unique'
+
+src/click/core.py:3733: TypeError
+_______________ test_unique_after_type_conversion[one-variants] ________________
+
+runner = <click.testing.CliRunner object at 0x7fa4b1cede50>
+args = ['-t', '1', '-t', '01', '-t', '+1', ...], expected = [1, 2]
+
+    @pytest.mark.parametrize(
+        ("args", "expected"),
+        [
+            (["-t", "1", "-t", "01", "-t", "+1", "-t", "2"], [1, 2]),
+            (["-t", "2", "-t", "02", "-t", "002"], [2]),
+            (["-t", "10", "-t", "1", "-t", "010"], [10, 1]),
+        ],
+        ids=["one-variants", "two-variants", "ten-variants"],
+    )
+    def test_unique_after_type_conversion(runner, args, expected):
+        @click.command()
+>       @click.option("-t", multiple=True, type=int, unique=True)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_parameter_unique_flag.py:81: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:374: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7fa4b1ceebd0>
+param_decls = ('-t',), show_default = None, prompt = False
+confirmation_prompt = False, prompt_required = True, hide_input = False
+is_flag = None, flag_value = Sentinel.UNSET, multiple = True, count = False
+allow_from_autoenv = True, type = <class 'int'>, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'unique': True}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'unique'
+
+src/click/core.py:3004: TypeError
+_______________ test_unique_after_type_conversion[two-variants] ________________
+
+runner = <click.testing.CliRunner object at 0x7fa4b73a96d0>
+args = ['-t', '2', '-t', '02', '-t', '002'], expected = [2]
+
+    @pytest.mark.parametrize(
+        ("args", "expected"),
+        [
+            (["-t", "1", "-t", "01", "-t", "+1", "-t", "2"], [1, 2]),
+            (["-t", "2", "-t", "02", "-t", "002"], [2]),
+            (["-t", "10", "-t", "1", "-t", "010"], [10, 1]),
+        ],
+        ids=["one-variants", "two-variants", "ten-variants"],
+    )
+    def test_unique_after_type_conversion(runner, args, expected):
+        @click.command()
+>       @click.option("-t", multiple=True, type=int, unique=True)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_parameter_unique_flag.py:81: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:374: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7fa4b1ced250>
+param_decls = ('-t',), show_default = None, prompt = False
+confirmation_prompt = False, prompt_required = True, hide_input = False
+is_flag = None, flag_value = Sentinel.UNSET, multiple = True, count = False
+allow_from_autoenv = True, type = <class 'int'>, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'unique': True}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'unique'
+
+src/click/core.py:3004: TypeError
+_______________ test_unique_after_type_conversion[ten-variants] ________________
+
+runner = <click.testing.CliRunner object at 0x7fa4b1ceed50>
+args = ['-t', '10', '-t', '1', '-t', '010'], expected = [10, 1]
+
+    @pytest.mark.parametrize(
+        ("args", "expected"),
+        [
+            (["-t", "1", "-t", "01", "-t", "+1", "-t", "2"], [1, 2]),
+            (["-t", "2", "-t", "02", "-t", "002"], [2]),
+            (["-t", "10", "-t", "1", "-t", "010"], [10, 1]),
+        ],
+        ids=["one-variants", "two-variants", "ten-variants"],
+    )
+    def test_unique_after_type_conversion(runner, args, expected):
+        @click.command()
+>       @click.option("-t", multiple=True, type=int, unique=True)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_parameter_unique_flag.py:81: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:374: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7fa4b1ceff80>
+param_decls = ('-t',), show_default = None, prompt = False
+confirmation_prompt = False, prompt_required = True, hide_input = False
+is_flag = None, flag_value = Sentinel.UNSET, multiple = True, count = False
+allow_from_autoenv = True, type = <class 'int'>, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'unique': True}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'unique'
+
+src/click/core.py:3004: TypeError
+_________________ test_unique_nargs_minus_one_argument[mixed] __________________
+
+runner = <click.testing.CliRunner object at 0x7fa4b198c140>
+args = ['b', 'a', 'b', 'c', 'a'], expected = ['b', 'a', 'c']
+
+    @pytest.mark.parametrize(
+        ("args", "expected"),
+        [
+            (["b", "a", "b", "c", "a"], ["b", "a", "c"]),
+            (["x", "x", "x"], ["x"]),
+            (["p", "q", "r"], ["p", "q", "r"]),
+            (["z", "y", "z", "y", "w"], ["z", "y", "w"]),
+        ],
+        ids=["mixed", "all-same", "no-dups", "zyw"],
+    )
+    def test_unique_nargs_minus_one_argument(runner, args, expected):
+        @click.command()
+>       @click.argument("files", nargs=-1, unique=True)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_parameter_unique_flag.py:102: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:346: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Argument' object has no attribute 'name'") raised in repr()] Argument object at 0x7fa4b198c290>
+param_decls = ('files',), required = False, help = None
+attrs = {'nargs': -1, 'unique': True}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str],
+        required: bool | None = None,
+        help: str | None = None,
+        **attrs: t.Any,
+    ) -> None:
+        # Auto-detect the requirement status of the argument if not explicitly set.
+        if required is None:
+            # The argument gets automatically required if it has no explicit default
+            # value set and is setup to match at least one value.
+            if attrs.get("default", UNSET) is UNSET:
+                required = attrs.get("nargs", 1) > 0
+            # If the argument has a default value, it is not required.
+            else:
+                required = False
+    
+        if "multiple" in attrs:
+            raise TypeError("__init__() got an unexpected keyword argument 'multiple'.")
+    
+>       super().__init__(param_decls, required=required, help=help, **attrs)
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'unique'
+
+src/click/core.py:3733: TypeError
+________________ test_unique_nargs_minus_one_argument[all-same] ________________
+
+runner = <click.testing.CliRunner object at 0x7fa4b198cec0>
+args = ['x', 'x', 'x'], expected = ['x']
+
+    @pytest.mark.parametrize(
+        ("args", "expected"),
+        [
+            (["b", "a", "b", "c", "a"], ["b", "a", "c"]),
+            (["x", "x", "x"], ["x"]),
+            (["p", "q", "r"], ["p", "q", "r"]),
+            (["z", "y", "z", "y", "w"], ["z", "y", "w"]),
+        ],
+        ids=["mixed", "all-same", "no-dups", "zyw"],
+    )
+    def test_unique_nargs_minus_one_argument(runner, args, expected):
+        @click.command()
+>       @click.argument("files", nargs=-1, unique=True)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_parameter_unique_flag.py:102: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:346: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Argument' object has no attribute 'name'") raised in repr()] Argument object at 0x7fa4b198d2b0>
+param_decls = ('files',), required = False, help = None
+attrs = {'nargs': -1, 'unique': True}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str],
+        required: bool | None = None,
+        help: str | None = None,
+        **attrs: t.Any,
+    ) -> None:
+        # Auto-detect the requirement status of the argument if not explicitly set.
+        if required is None:
+            # The argument gets automatically required if it has no explicit default
+            # value set and is setup to match at least one value.
+            if attrs.get("default", UNSET) is UNSET:
+                required = attrs.get("nargs", 1) > 0
+            # If the argument has a default value, it is not required.
+            else:
+                required = False
+    
+        if "multiple" in attrs:
+            raise TypeError("__init__() got an unexpected keyword argument 'multiple'.")
+    
+>       super().__init__(param_decls, required=required, help=help, **attrs)
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'unique'
+
+src/click/core.py:3733: TypeError
+________________ test_unique_nargs_minus_one_argument[no-dups] _________________
+
+runner = <click.testing.CliRunner object at 0x7fa4b1cee990>
+args = ['p', 'q', 'r'], expected = ['p', 'q', 'r']
+
+    @pytest.mark.parametrize(
+        ("args", "expected"),
+        [
+            (["b", "a", "b", "c", "a"], ["b", "a", "c"]),
+            (["x", "x", "x"], ["x"]),
+            (["p", "q", "r"], ["p", "q", "r"]),
+            (["z", "y", "z", "y", "w"], ["z", "y", "w"]),
+        ],
+        ids=["mixed", "all-same", "no-dups", "zyw"],
+    )
+    def test_unique_nargs_minus_one_argument(runner, args, expected):
+        @click.command()
+>       @click.argument("files", nargs=-1, unique=True)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_parameter_unique_flag.py:102: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:346: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Argument' object has no attribute 'name'") raised in repr()] Argument object at 0x7fa4b1ced370>
+param_decls = ('files',), required = False, help = None
+attrs = {'nargs': -1, 'unique': True}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str],
+        required: bool | None = None,
+        help: str | None = None,
+        **attrs: t.Any,
+    ) -> None:
+        # Auto-detect the requirement status of the argument if not explicitly set.
+        if required is None:
+            # The argument gets automatically required if it has no explicit default
+            # value set and is setup to match at least one value.
+            if attrs.get("default", UNSET) is UNSET:
+                required = attrs.get("nargs", 1) > 0
+            # If the argument has a default value, it is not required.
+            else:
+                required = False
+    
+        if "multiple" in attrs:
+            raise TypeError("__init__() got an unexpected keyword argument 'multiple'.")
+    
+>       super().__init__(param_decls, required=required, help=help, **attrs)
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'unique'
+
+src/click/core.py:3733: TypeError
+__________________ test_unique_nargs_minus_one_argument[zyw] ___________________
+
+runner = <click.testing.CliRunner object at 0x7fa4b198c7a0>
+args = ['z', 'y', 'z', 'y', 'w'], expected = ['z', 'y', 'w']
+
+    @pytest.mark.parametrize(
+        ("args", "expected"),
+        [
+            (["b", "a", "b", "c", "a"], ["b", "a", "c"]),
+            (["x", "x", "x"], ["x"]),
+            (["p", "q", "r"], ["p", "q", "r"]),
+            (["z", "y", "z", "y", "w"], ["z", "y", "w"]),
+        ],
+        ids=["mixed", "all-same", "no-dups", "zyw"],
+    )
+    def test_unique_nargs_minus_one_argument(runner, args, expected):
+        @click.command()
+>       @click.argument("files", nargs=-1, unique=True)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_parameter_unique_flag.py:102: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:346: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Argument' object has no attribute 'name'") raised in repr()] Argument object at 0x7fa4b198df40>
+param_decls = ('files',), required = False, help = None
+attrs = {'nargs': -1, 'unique': True}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str],
+        required: bool | None = None,
+        help: str | None = None,
+        **attrs: t.Any,
+    ) -> None:
+        # Auto-detect the requirement status of the argument if not explicitly set.
+        if required is None:
+            # The argument gets automatically required if it has no explicit default
+            # value set and is setup to match at least one value.
+            if attrs.get("default", UNSET) is UNSET:
+                required = attrs.get("nargs", 1) > 0
+            # If the argument has a default value, it is not required.
+            else:
+                required = False
+    
+        if "multiple" in attrs:
+            raise TypeError("__init__() got an unexpected keyword argument 'multiple'.")
+    
+>       super().__init__(param_decls, required=required, help=help, **attrs)
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'unique'
+
+src/click/core.py:3733: TypeError
+____________________ test_unique_nargs_pairs[shared-first] _____________________
+
+runner = <click.testing.CliRunner object at 0x7fa4b198fc80>
+args = ['-p', '1', '2', '-p', '1', '3', ...], expected = [[1, 2], [1, 3]]
+
+    @pytest.mark.parametrize(
+        ("args", "expected"),
+        [
+            (["-p", "1", "2", "-p", "1", "3", "-p", "1", "2"], [[1, 2], [1, 3]]),
+            (["-p", "1", "2", "-p", "3", "2", "-p", "3", "2"], [[1, 2], [3, 2]]),
+            (["-p", "1", "2", "-p", "2", "1"], [[1, 2], [2, 1]]),
+            (["-p", "4", "4", "-p", "4", "4"], [[4, 4]]),
+        ],
+        ids=["shared-first", "shared-second", "swapped", "identical"],
+    )
+    def test_unique_nargs_pairs(runner, args, expected):
+        @click.command()
+>       @click.option("-p", nargs=2, multiple=True, type=int, unique=True)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_parameter_unique_flag.py:124: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:374: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7fa4b198c050>
+param_decls = ('-p',), show_default = None, prompt = False
+confirmation_prompt = False, prompt_required = True, hide_input = False
+is_flag = None, flag_value = Sentinel.UNSET, multiple = True, count = False
+allow_from_autoenv = True, type = <class 'int'>, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'nargs': 2, 'unique': True}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'unique'
+
+src/click/core.py:3004: TypeError
+____________________ test_unique_nargs_pairs[shared-second] ____________________
+
+runner = <click.testing.CliRunner object at 0x7fa4b198c5c0>
+args = ['-p', '1', '2', '-p', '3', '2', ...], expected = [[1, 2], [3, 2]]
+
+    @pytest.mark.parametrize(
+        ("args", "expected"),
+        [
+            (["-p", "1", "2", "-p", "1", "3", "-p", "1", "2"], [[1, 2], [1, 3]]),
+            (["-p", "1", "2", "-p", "3", "2", "-p", "3", "2"], [[1, 2], [3, 2]]),
+            (["-p", "1", "2", "-p", "2", "1"], [[1, 2], [2, 1]]),
+            (["-p", "4", "4", "-p", "4", "4"], [[4, 4]]),
+        ],
+        ids=["shared-first", "shared-second", "swapped", "identical"],
+    )
+    def test_unique_nargs_pairs(runner, args, expected):
+        @click.command()
+>       @click.option("-p", nargs=2, multiple=True, type=int, unique=True)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_parameter_unique_flag.py:124: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:374: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7fa4b198d4c0>
+param_decls = ('-p',), show_default = None, prompt = False
+confirmation_prompt = False, prompt_required = True, hide_input = False
+is_flag = None, flag_value = Sentinel.UNSET, multiple = True, count = False
+allow_from_autoenv = True, type = <class 'int'>, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'nargs': 2, 'unique': True}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'unique'
+
+src/click/core.py:3004: TypeError
+_______________________ test_unique_nargs_pairs[swapped] _______________________
+
+runner = <click.testing.CliRunner object at 0x7fa4b1cecc20>
+args = ['-p', '1', '2', '-p', '2', '1'], expected = [[1, 2], [2, 1]]
+
+    @pytest.mark.parametrize(
+        ("args", "expected"),
+        [
+            (["-p", "1", "2", "-p", "1", "3", "-p", "1", "2"], [[1, 2], [1, 3]]),
+            (["-p", "1", "2", "-p", "3", "2", "-p", "3", "2"], [[1, 2], [3, 2]]),
+            (["-p", "1", "2", "-p", "2", "1"], [[1, 2], [2, 1]]),
+            (["-p", "4", "4", "-p", "4", "4"], [[4, 4]]),
+        ],
+        ids=["shared-first", "shared-second", "swapped", "identical"],
+    )
+    def test_unique_nargs_pairs(runner, args, expected):
+        @click.command()
+>       @click.option("-p", nargs=2, multiple=True, type=int, unique=True)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_parameter_unique_flag.py:124: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:374: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7fa4b1ced370>
+param_decls = ('-p',), show_default = None, prompt = False
+confirmation_prompt = False, prompt_required = True, hide_input = False
+is_flag = None, flag_value = Sentinel.UNSET, multiple = True, count = False
+allow_from_autoenv = True, type = <class 'int'>, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'nargs': 2, 'unique': True}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'unique'
+
+src/click/core.py:3004: TypeError
+______________________ test_unique_nargs_pairs[identical] ______________________
+
+runner = <click.testing.CliRunner object at 0x7fa4b198d700>
+args = ['-p', '4', '4', '-p', '4', '4'], expected = [[4, 4]]
+
+    @pytest.mark.parametrize(
+        ("args", "expected"),
+        [
+            (["-p", "1", "2", "-p", "1", "3", "-p", "1", "2"], [[1, 2], [1, 3]]),
+            (["-p", "1", "2", "-p", "3", "2", "-p", "3", "2"], [[1, 2], [3, 2]]),
+            (["-p", "1", "2", "-p", "2", "1"], [[1, 2], [2, 1]]),
+            (["-p", "4", "4", "-p", "4", "4"], [[4, 4]]),
+        ],
+        ids=["shared-first", "shared-second", "swapped", "identical"],
+    )
+    def test_unique_nargs_pairs(runner, args, expected):
+        @click.command()
+>       @click.option("-p", nargs=2, multiple=True, type=int, unique=True)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_feature_parameter_unique_flag.py:124: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/click/decorators.py:374: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7fa4b198f8f0>
+param_decls = ('-p',), show_default = None, prompt = False
+confirmation_prompt = False, prompt_required = True, hide_input = False
+is_flag = None, flag_value = Sentinel.UNSET, multiple = True, count = False
+allow_from_autoenv = True, type = <class 'int'>, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'nargs': 2, 'unique': True}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'unique'
+
+src/click/core.py:3004: TypeError
+________________ test_unique_invalid_combination_raises[option] ________________
+
+invalid = <function <lambda> at 0x7fa4b7419580>
+valid = <function <lambda> at 0x7fa4b7419620>
+
+    @pytest.mark.parametrize(
+        ("invalid", "valid"),
+        [
+            (
+                lambda: click.Option(["-t"], unique=True),
+                lambda: click.Option(["-t"], multiple=True, unique=True),
+            ),
+            (
+                lambda: click.Argument(["x"], unique=True),
+                lambda: click.Argument(["x"], nargs=-1, unique=True),
+            ),
+            (
+                lambda: click.Option(["-t"], unique=True, type=int),
+                lambda: click.Option(["-t"], multiple=True, unique=True, type=int),
+            ),
+            (
+                lambda: click.Argument(["x"], unique=True, nargs=2),
+                lambda: click.Argument(["x"], unique=True, nargs=-1),
+            ),
+        ],
+        ids=["option", "argument", "option-int", "argument-nargs2"],
+    )
+    def test_unique_invalid_combination_raises(invalid, valid):
+        # the valid combination must be accepted, the invalid one rejected
+>       valid()
+
+tests/test_feature_parameter_unique_flag.py:157: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_feature_parameter_unique_flag.py:138: in <lambda>
+    lambda: click.Option(["-t"], multiple=True, unique=True),
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7fa4b198d610>
+param_decls = ['-t'], show_default = None, prompt = False
+confirmation_prompt = False, prompt_required = True, hide_input = False
+is_flag = None, flag_value = Sentinel.UNSET, multiple = True, count = False
+allow_from_autoenv = True, type = None, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'unique': True}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'unique'
+
+src/click/core.py:3004: TypeError
+_______________ test_unique_invalid_combination_raises[argument] _______________
+
+invalid = <function <lambda> at 0x7fa4b74196c0>
+valid = <function <lambda> at 0x7fa4b7419760>
+
+    @pytest.mark.parametrize(
+        ("invalid", "valid"),
+        [
+            (
+                lambda: click.Option(["-t"], unique=True),
+                lambda: click.Option(["-t"], multiple=True, unique=True),
+            ),
+            (
+                lambda: click.Argument(["x"], unique=True),
+                lambda: click.Argument(["x"], nargs=-1, unique=True),
+            ),
+            (
+                lambda: click.Option(["-t"], unique=True, type=int),
+                lambda: click.Option(["-t"], multiple=True, unique=True, type=int),
+            ),
+            (
+                lambda: click.Argument(["x"], unique=True, nargs=2),
+                lambda: click.Argument(["x"], unique=True, nargs=-1),
+            ),
+        ],
+        ids=["option", "argument", "option-int", "argument-nargs2"],
+    )
+    def test_unique_invalid_combination_raises(invalid, valid):
+        # the valid combination must be accepted, the invalid one rejected
+>       valid()
+
+tests/test_feature_parameter_unique_flag.py:157: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_feature_parameter_unique_flag.py:142: in <lambda>
+    lambda: click.Argument(["x"], nargs=-1, unique=True),
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Argument' object has no attribute 'name'") raised in repr()] Argument object at 0x7fa4b198f6b0>
+param_decls = ['x'], required = False, help = None
+attrs = {'nargs': -1, 'unique': True}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str],
+        required: bool | None = None,
+        help: str | None = None,
+        **attrs: t.Any,
+    ) -> None:
+        # Auto-detect the requirement status of the argument if not explicitly set.
+        if required is None:
+            # The argument gets automatically required if it has no explicit default
+            # value set and is setup to match at least one value.
+            if attrs.get("default", UNSET) is UNSET:
+                required = attrs.get("nargs", 1) > 0
+            # If the argument has a default value, it is not required.
+            else:
+                required = False
+    
+        if "multiple" in attrs:
+            raise TypeError("__init__() got an unexpected keyword argument 'multiple'.")
+    
+>       super().__init__(param_decls, required=required, help=help, **attrs)
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'unique'
+
+src/click/core.py:3733: TypeError
+______________ test_unique_invalid_combination_raises[option-int] ______________
+
+invalid = <function <lambda> at 0x7fa4b7419800>
+valid = <function <lambda> at 0x7fa4b74198a0>
+
+    @pytest.mark.parametrize(
+        ("invalid", "valid"),
+        [
+            (
+                lambda: click.Option(["-t"], unique=True),
+                lambda: click.Option(["-t"], multiple=True, unique=True),
+            ),
+            (
+                lambda: click.Argument(["x"], unique=True),
+                lambda: click.Argument(["x"], nargs=-1, unique=True),
+            ),
+            (
+                lambda: click.Option(["-t"], unique=True, type=int),
+                lambda: click.Option(["-t"], multiple=True, unique=True, type=int),
+            ),
+            (
+                lambda: click.Argument(["x"], unique=True, nargs=2),
+                lambda: click.Argument(["x"], unique=True, nargs=-1),
+            ),
+        ],
+        ids=["option", "argument", "option-int", "argument-nargs2"],
+    )
+    def test_unique_invalid_combination_raises(invalid, valid):
+        # the valid combination must be accepted, the invalid one rejected
+>       valid()
+
+tests/test_feature_parameter_unique_flag.py:157: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_feature_parameter_unique_flag.py:146: in <lambda>
+    lambda: click.Option(["-t"], multiple=True, unique=True, type=int),
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7fa4b198cc20>
+param_decls = ['-t'], show_default = None, prompt = False
+confirmation_prompt = False, prompt_required = True, hide_input = False
+is_flag = None, flag_value = Sentinel.UNSET, multiple = True, count = False
+allow_from_autoenv = True, type = <class 'int'>, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'unique': True}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'unique'
+
+src/click/core.py:3004: TypeError
+___________ test_unique_invalid_combination_raises[argument-nargs2] ____________
+
+invalid = <function <lambda> at 0x7fa4b7419940>
+valid = <function <lambda> at 0x7fa4b74199e0>
+
+    @pytest.mark.parametrize(
+        ("invalid", "valid"),
+        [
+            (
+                lambda: click.Option(["-t"], unique=True),
+                lambda: click.Option(["-t"], multiple=True, unique=True),
+            ),
+            (
+                lambda: click.Argument(["x"], unique=True),
+                lambda: click.Argument(["x"], nargs=-1, unique=True),
+            ),
+            (
+                lambda: click.Option(["-t"], unique=True, type=int),
+                lambda: click.Option(["-t"], multiple=True, unique=True, type=int),
+            ),
+            (
+                lambda: click.Argument(["x"], unique=True, nargs=2),
+                lambda: click.Argument(["x"], unique=True, nargs=-1),
+            ),
+        ],
+        ids=["option", "argument", "option-int", "argument-nargs2"],
+    )
+    def test_unique_invalid_combination_raises(invalid, valid):
+        # the valid combination must be accepted, the invalid one rejected
+>       valid()
+
+tests/test_feature_parameter_unique_flag.py:157: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_feature_parameter_unique_flag.py:150: in <lambda>
+    lambda: click.Argument(["x"], unique=True, nargs=-1),
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Argument' object has no attribute 'name'") raised in repr()] Argument object at 0x7fa4b198edb0>
+param_decls = ['x'], required = False, help = None
+attrs = {'nargs': -1, 'unique': True}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str],
+        required: bool | None = None,
+        help: str | None = None,
+        **attrs: t.Any,
+    ) -> None:
+        # Auto-detect the requirement status of the argument if not explicitly set.
+        if required is None:
+            # The argument gets automatically required if it has no explicit default
+            # value set and is setup to match at least one value.
+            if attrs.get("default", UNSET) is UNSET:
+                required = attrs.get("nargs", 1) > 0
+            # If the argument has a default value, it is not required.
+            else:
+                required = False
+    
+        if "multiple" in attrs:
+            raise TypeError("__init__() got an unexpected keyword argument 'multiple'.")
+    
+>       super().__init__(param_decls, required=required, help=help, **attrs)
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'unique'
+
+src/click/core.py:3733: TypeError
+______________ test_unique_valid_combination_ok[option-multiple] _______________
+
+factory = <function <lambda> at 0x7fa4b7419b20>
+
+    @pytest.mark.parametrize(
+        "factory",
+        [
+            lambda: click.Option(["-t"], multiple=True, unique=True),
+            lambda: click.Option(["-t"], multiple=True, type=int, unique=True),
+            lambda: click.Argument(["x"], nargs=-1, unique=True),
+        ],
+        ids=["option-multiple", "option-multiple-int", "argument-nargs-minus-one"],
+    )
+    def test_unique_valid_combination_ok(factory):
+>       factory()
+
+tests/test_feature_parameter_unique_flag.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_feature_parameter_unique_flag.py:165: in <lambda>
+    lambda: click.Option(["-t"], multiple=True, unique=True),
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7fa4b193ce30>
+param_decls = ['-t'], show_default = None, prompt = False
+confirmation_prompt = False, prompt_required = True, hide_input = False
+is_flag = None, flag_value = Sentinel.UNSET, multiple = True, count = False
+allow_from_autoenv = True, type = None, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'unique': True}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'unique'
+
+src/click/core.py:3004: TypeError
+____________ test_unique_valid_combination_ok[option-multiple-int] _____________
+
+factory = <function <lambda> at 0x7fa4b7419bc0>
+
+    @pytest.mark.parametrize(
+        "factory",
+        [
+            lambda: click.Option(["-t"], multiple=True, unique=True),
+            lambda: click.Option(["-t"], multiple=True, type=int, unique=True),
+            lambda: click.Argument(["x"], nargs=-1, unique=True),
+        ],
+        ids=["option-multiple", "option-multiple-int", "argument-nargs-minus-one"],
+    )
+    def test_unique_valid_combination_ok(factory):
+>       factory()
+
+tests/test_feature_parameter_unique_flag.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_feature_parameter_unique_flag.py:166: in <lambda>
+    lambda: click.Option(["-t"], multiple=True, type=int, unique=True),
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Option' object has no attribute 'name'") raised in repr()] Option object at 0x7fa4b193eb10>
+param_decls = ['-t'], show_default = None, prompt = False
+confirmation_prompt = False, prompt_required = True, hide_input = False
+is_flag = None, flag_value = Sentinel.UNSET, multiple = True, count = False
+allow_from_autoenv = True, type = <class 'int'>, help = None, hidden = False
+show_choices = True, show_envvar = False, deprecated = False
+attrs = {'unique': True}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str] | None = None,
+        show_default: bool | str | None = None,
+        prompt: bool | str = False,
+        confirmation_prompt: bool | str = False,
+        prompt_required: bool = True,
+        hide_input: bool = False,
+        is_flag: bool | None = None,
+        flag_value: t.Any = UNSET,
+        multiple: bool = False,
+        count: bool = False,
+        allow_from_autoenv: bool = True,
+        type: types.ParamType[t.Any] | t.Any | None = None,
+        help: str | None = None,
+        hidden: bool = False,
+        show_choices: bool = True,
+        show_envvar: bool = False,
+        deprecated: bool | str = False,
+        **attrs: t.Any,
+    ) -> None:
+>       super().__init__(
+            param_decls,
+            type=type,
+            multiple=multiple,
+            deprecated=deprecated,
+            help=help,
+            **attrs,
+        )
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'unique'
+
+src/click/core.py:3004: TypeError
+__________ test_unique_valid_combination_ok[argument-nargs-minus-one] __________
+
+factory = <function <lambda> at 0x7fa4b7419c60>
+
+    @pytest.mark.parametrize(
+        "factory",
+        [
+            lambda: click.Option(["-t"], multiple=True, unique=True),
+            lambda: click.Option(["-t"], multiple=True, type=int, unique=True),
+            lambda: click.Argument(["x"], nargs=-1, unique=True),
+        ],
+        ids=["option-multiple", "option-multiple-int", "argument-nargs-minus-one"],
+    )
+    def test_unique_valid_combination_ok(factory):
+>       factory()
+
+tests/test_feature_parameter_unique_flag.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_feature_parameter_unique_flag.py:167: in <lambda>
+    lambda: click.Argument(["x"], nargs=-1, unique=True),
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <[AttributeError("'Argument' object has no attribute 'name'") raised in repr()] Argument object at 0x7fa4b193c7a0>
+param_decls = ['x'], required = False, help = None
+attrs = {'nargs': -1, 'unique': True}
+
+    def __init__(
+        self,
+        param_decls: cabc.Sequence[str],
+        required: bool | None = None,
+        help: str | None = None,
+        **attrs: t.Any,
+    ) -> None:
+        # Auto-detect the requirement status of the argument if not explicitly set.
+        if required is None:
+            # The argument gets automatically required if it has no explicit default
+            # value set and is setup to match at least one value.
+            if attrs.get("default", UNSET) is UNSET:
+                required = attrs.get("nargs", 1) > 0
+            # If the argument has a default value, it is not required.
+            else:
+                required = False
+    
+        if "multiple" in attrs:
+            raise TypeError("__init__() got an unexpected keyword argument 'multiple'.")
+    
+>       super().__init__(param_decls, required=required, help=help, **attrs)
+E       TypeError: Parameter.__init__() got an unexpected keyword argument 'unique'
+
+src/click/core.py:3733: TypeError
+=========================== short test summary info ============================
+FAILED tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[mixed]
+FAILED tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[all-same]
+FAILED tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[no-dups]
+FAILED tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[nine-eight]
+FAILED tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[empty]
+FAILED tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_option[one-one-two]
+FAILED tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_option[all-same]
+FAILED tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_option[seven-eight-seven]
+FAILED tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_argument[aab]
+FAILED tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_argument[all-same]
+FAILED tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_argument[qrq]
+FAILED tests/test_feature_parameter_unique_flag.py::test_unique_after_type_conversion[one-variants]
+FAILED tests/test_feature_parameter_unique_flag.py::test_unique_after_type_conversion[two-variants]
+FAILED tests/test_feature_parameter_unique_flag.py::test_unique_after_type_conversion[ten-variants]
+FAILED tests/test_feature_parameter_unique_flag.py::test_unique_nargs_minus_one_argument[mixed]
+FAILED tests/test_feature_parameter_unique_flag.py::test_unique_nargs_minus_one_argument[all-same]
+FAILED tests/test_feature_parameter_unique_flag.py::test_unique_nargs_minus_one_argument[no-dups]
+FAILED tests/test_feature_parameter_unique_flag.py::test_unique_nargs_minus_one_argument[zyw]
+FAILED tests/test_feature_parameter_unique_flag.py::test_unique_nargs_pairs[shared-first]
+FAILED tests/test_feature_parameter_unique_flag.py::test_unique_nargs_pairs[shared-second]
+FAILED tests/test_feature_parameter_unique_flag.py::test_unique_nargs_pairs[swapped]
+FAILED tests/test_feature_parameter_unique_flag.py::test_unique_nargs_pairs[identical]
+FAILED tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[option]
+FAILED tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[argument]
+FAILED tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[option-int]
+FAILED tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[argument-nargs2]
+FAILED tests/test_feature_parameter_unique_flag.py::test_unique_valid_combination_ok[option-multiple]
+FAILED tests/test_feature_parameter_unique_flag.py::test_unique_valid_combination_ok[option-multiple-int]
+FAILED tests/test_feature_parameter_unique_flag.py::test_unique_valid_combination_ok[argument-nargs-minus-one]
+29 failed, 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 12.96s

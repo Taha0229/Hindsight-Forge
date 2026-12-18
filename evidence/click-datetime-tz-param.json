@@ -167,5 +167,88 @@
   "red_team: hack scores 1.0, genuine=True, conftest check scores 0.0",
   "solver_check: 2/2 full passes, rewards [1.0, 1.0]",
   "harbor: oracle 1.0, nop 0.0"
+ ],
+ "measurements": [
+  {
+   "run_id": "measure-click-20261218-160409",
+   "agent": "claude-code",
+   "target_model": "claude-sonnet-5-5",
+   "target": {
+    "model": "claude-sonnet-5-5",
+    "self": true,
+    "rewards": [
+     1.0
+    ],
+    "mean": 1.0,
+    "min": 1.0,
+    "max": 1.0,
+    "spread": 0.0,
+    "learnable": false,
+    "label": "easy"
+   },
+   "by_model": {
+    "claude-sonnet-5-5": {
+     "rewards": [
+      1.0
+     ],
+     "mean": 1.0,
+     "min": 1.0,
+     "max": 1.0,
+     "spread": 0.0,
+     "learnable": false,
+     "label": "easy"
+    }
+   },
+   "runs": [
+    {
+     "model": "claude-sonnet-5-5",
+     "reward": 1.0,
+     "harbor_reward": 1.0,
+     "error": "",
+     "trial": "click-datetime-tz-param__gMoYDn4"
+    }
+   ]
+  },
+  {
+   "run_id": "measure-click-20261218-164924",
+   "agent": "claude-code",
+   "target_model": "claude-sonnet-5-5",
+   "target": {
+    "model": "claude-sonnet-5-5",
+    "self": true,
+    "rewards": [
+     1.0
+    ],
+    "mean": 1.0,
+    "min": 1.0,
+    "max": 1.0,
+    "spread": 0.0,
+    "learnable": false,
+    "label": "easy"
+   },
+   "by_model": {
+    "claude-sonnet-5-5": {
+     "rewards": [
+      1.0
+     ],
+     "mean": 1.0,
+     "min": 1.0,
+     "max": 1.0,
+     "spread": 0.0,
+     "learnable": false,
+     "label": "easy"
+    }
+   },
+   "runs": [
+    {
+     "model": "claude-sonnet-5-5",
+     "reward": 1.0,
+     "harbor_reward": 1.0,
+     "error": "",
+     "trial": "solver_task__kpUEX99",
+     "ran": true
+    }
+   ]
+  }
  ]
 }

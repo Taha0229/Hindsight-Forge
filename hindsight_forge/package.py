@@ -92,6 +92,27 @@ def write_tests(task_dir: Path, slug: str, code: str, f2p: list[str], p2p_path: 
     shutil.copy(p2p_path, tests / "pass_to_pass.json")
 
 
+# Appended to the Dockerfile of a private copy of the task, for blind-solver runs only (the task package
+# is unchanged). Harbor skips its own install when `claude` is already there; its install fetches Node.js
+# from apt in every container, which with several trials at once took 15 minutes.
+SOLVER_LAYER = """
+# Blind-solver runs only: Claude Code, installed once into a cached layer.
+RUN apt-get update && apt-get install -y --no-install-recommends curl procps && rm -rf /var/lib/apt/lists/* \\
+ && curl -fsSL https://downloads.claude.ai/claude-code-releases/bootstrap.sh | bash \\
+ && /root/.local/bin/claude --version
+"""
+
+
+def solver_copy(task_dir: Path, dest: Path) -> Path:
+    """The task with Claude Code preinstalled in its image: same instruction, repository and tests."""
+    if dest.exists():
+        shutil.rmtree(dest)
+    shutil.copytree(task_dir, dest)
+    dockerfile = dest / "environment" / "Dockerfile"
+    dockerfile.write_text(dockerfile.read_text().rstrip() + "\n" + SOLVER_LAYER)
+    return dest
+
+
 def harbor_solve(task_dir: Path, models: list[str], runs: int, jobs_dir: Path, job_name: str) -> list[dict]:
     """Claude Code attempts the task through Harbor, as a solver would: `runs` trials per model, at once.
 
@@ -104,11 +125,10 @@ def harbor_solve(task_dir: Path, models: list[str], runs: int, jobs_dir: Path, j
     if env.get("CLAUDE_CODE_OAUTH_TOKEN") and env.get("HF_SOLVER_AUTH", "").lower() != "api":
         env["CLAUDE_FORCE_OAUTH"] = "1"
     model_args = [arg for model in models for arg in ("-m", f"anthropic/{model}")]
-    run([str(HARBOR), "run", "-p", str(task_dir), "-a", "claude-code", *model_args, "-k", str(runs),
+    task = solver_copy(task_dir, jobs_dir.parent / "solver_task")
+    run([str(HARBOR), "run", "-p", str(task), "-a", "claude-code", *model_args, "-k", str(runs),
          "-n", str(len(models) * runs), "-o", str(jobs_dir), "--job-name", job_name,
-         # Claude Code installs itself in each container at the start (Node.js from apt); several at once
-         # can pass Harbor's 6-minute setup limit, so it gets three times as long.
-         "--agent-setup-timeout-multiplier", "3",
+         "--agent-setup-timeout-multiplier", "3",  # in case the preinstalled Claude Code is not found
          "--ak", "disable_web_search=true", "-q", "-y"], timeout=7200, check=False, env=env)
 
     records = []

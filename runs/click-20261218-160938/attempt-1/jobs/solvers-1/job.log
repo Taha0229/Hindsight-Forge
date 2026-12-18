@@ -1,0 +1,28 @@
+Skipping image OS validation for hb__f683726e6f2f543c582ce9cc301c192a: docker inspect returned 1
+Skipping image OS validation for hb__f683726e6f2f543c582ce9cc301c192a: docker inspect returned 1
+Skipping image OS validation for hb__f683726e6f2f543c582ce9cc301c192a: docker inspect returned 1
+Skipping image OS validation for hb__f683726e6f2f543c582ce9cc301c192a: docker inspect returned 1
+Running command: apt-get update && apt-get install -y curl nodejs npm procps
+Running command: apt-get update && apt-get install -y curl nodejs npm procps
+Running command: apt-get update && apt-get install -y curl nodejs npm procps
+Running command: apt-get update && apt-get install -y curl nodejs npm procps
+Trial task__ENB9oiF failed: Agent setup timed out after 360.0 seconds
+Collecting main service artifacts
+Running collect hook in service 'main': 'mkdir -p /logs/artifacts && cd /app && git add -A && git diff --cached --binary HEAD -- src > /logs/artifacts/agent.patch'
+Trial task__RgwRzT2 failed: Agent setup timed out after 360.0 seconds
+Collecting main service artifacts
+Running collect hook in service 'main': 'mkdir -p /logs/artifacts && cd /app && git add -A && git diff --cached --binary HEAD -- src > /logs/artifacts/agent.patch'
+Collect hook in service 'main' completed
+Trial task__NbjD8sN failed: Agent setup timed out after 360.0 seconds
+Collecting main service artifacts
+Running collect hook in service 'main': 'mkdir -p /logs/artifacts && cd /app && git add -A && git diff --cached --binary HEAD -- src > /logs/artifacts/agent.patch'
+Collect hook in service 'main' completed
+Trial task__DA3fsZ4 failed: Agent setup timed out after 360.0 seconds
+Collecting main service artifacts
+Running collect hook in service 'main': 'mkdir -p /logs/artifacts && cd /app && git add -A && git diff --cached --binary HEAD -- src > /logs/artifacts/agent.patch'
+Collect hook in service 'main' completed
+Collect hook in service 'main' completed
+Not retrying trial because the maximum number of retries has been reached
+Not retrying trial because the maximum number of retries has been reached
+Not retrying trial because the maximum number of retries has been reached
+Not retrying trial because the maximum number of retries has been reached

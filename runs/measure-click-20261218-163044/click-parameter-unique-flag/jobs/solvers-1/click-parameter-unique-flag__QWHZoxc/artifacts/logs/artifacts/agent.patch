@@ -1,0 +1,78 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..72b7d5e 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -2206,6 +2206,20 @@ def _check_iter(value: cabc.Iterable[V]) -> cabc.Iterator[V]:
+     return iter(value)
+ 
+ 
++def _unique_values(values: cabc.Iterable[t.Any]) -> tuple[t.Any, ...]:
++    """Return a tuple keeping only the first occurrence of each value, in order.
++
++    Uses equality rather than hashing so unhashable converted values are supported.
++    """
++    result: list[t.Any] = []
++
++    for value in values:
++        if value not in result:
++            result.append(value)
++
++    return tuple(result)
++
++
+ class Parameter(ABC):
+     r"""A parameter to a command comes in two versions: they are either
+     :class:`Option`\s or :class:`Argument`\s.  Other subclasses are currently
+@@ -2313,6 +2327,7 @@ class Parameter(ABC):
+     callback: t.Callable[[Context, Parameter, t.Any], t.Any] | None
+     nargs: int
+     multiple: bool
++    unique: bool
+     expose_value: bool
+     default: t.Any | t.Callable[[], t.Any] | None
+     _default_explicit: bool
+@@ -2342,6 +2357,7 @@ class Parameter(ABC):
+         callback: t.Callable[[Context, Parameter, t.Any], t.Any] | None = None,
+         nargs: int | None = None,
+         multiple: bool = False,
++        unique: bool = False,
+         metavar: str | None = None,
+         expose_value: bool = True,
+         is_eager: bool = False,
+@@ -2370,6 +2386,7 @@ class Parameter(ABC):
+         self.callback = callback
+         self.nargs = nargs
+         self.multiple = multiple
++        self.unique = unique
+         self.expose_value = expose_value
+         self.default = default
+         # Whether the user passed ``default`` explicitly to the constructor. Captured
+@@ -2392,6 +2409,11 @@ class Parameter(ABC):
+ 
+         self.help = help
+ 
++        if unique and not (multiple or nargs == -1):
++            raise TypeError(
++                "'unique' is only valid with 'multiple=True' or 'nargs=-1'."
++            )
++
+         if __debug__:
+             if self.type.is_composite and nargs != self.type.arity:
+                 raise ValueError(
+@@ -2615,9 +2637,14 @@ class Parameter(ABC):
+                 return tuple(self.type(x, self, ctx) for x in value)
+ 
+         if self.multiple:
+-            return tuple(convert(x) for x in check_iter(value))
++            rv = tuple(convert(x) for x in check_iter(value))
++        else:
++            rv = convert(value)
++
++        if self.unique:
++            rv = _unique_values(rv)
+ 
+-        return convert(value)
++        return rv
+ 
+     def value_is_missing(self, value: t.Any) -> bool:
+         """A value is considered missing if:

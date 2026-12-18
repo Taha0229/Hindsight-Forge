@@ -1,0 +1,101 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..3cc1148 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -2255,6 +2255,13 @@ class Parameter(ABC):
+                         cannot be required, a ValueError will be raised otherwise.
+     :param help: the help string. It is dedented and get a deprecated label if
+         appropriate.
++    :param unique: if ``True``, repeated values are removed after type
++        conversion, keeping the first occurrence of each and the original
++        order. Only valid with ``multiple=True`` or ``nargs=-1``, a
++        ``TypeError`` is raised otherwise.
++
++    .. versionchanged:: 8.5.1
++        New ``unique`` parameter.
+ 
+     .. versionchanged:: 8.5.1
+         New ``help`` parameter to replace the one from :class:`Option` and
+@@ -2324,6 +2331,7 @@ class Parameter(ABC):
+     )
+     deprecated: bool | str
+     help: str | None
++    unique: bool = False
+ 
+     def __init__(
+         self,
+@@ -2352,6 +2360,7 @@ class Parameter(ABC):
+         | None = None,
+         deprecated: bool | str = False,
+         help: str | None = None,
++        unique: bool = False,
+     ) -> None:
+         self.name, self.opts, self.secondary_opts = self._parse_decls(
+             param_decls or (), expose_value
+@@ -2383,6 +2392,14 @@ class Parameter(ABC):
+         self._custom_shell_complete = shell_complete
+         self.deprecated = deprecated
+ 
++        if unique and not (multiple or nargs == -1):
++            raise TypeError(
++                "'unique' is only supported together with 'multiple=True'"
++                " or 'nargs=-1'."
++            )
++
++        self.unique = unique
++
+         if help:
+             help = inspect.cleandoc(help)
+ 
+@@ -2426,7 +2443,7 @@ class Parameter(ABC):
+ 
+         .. versionadded:: 8.0
+         """
+-        return {
++        info_dict: dict[str, t.Any] = {
+             "name": self.name,
+             "param_type_name": self.param_type_name,
+             "opts": self.opts,
+@@ -2440,6 +2457,12 @@ class Parameter(ABC):
+             "help": self.help,
+         }
+ 
++        # Only reported when enabled, so existing consumers see no new key.
++        if self.unique:
++            info_dict["unique"] = True
++
++        return info_dict
++
+     def __repr__(self) -> str:
+         return f"<{self.__class__.__name__} {self.name}>"
+ 
+@@ -2615,9 +2638,27 @@ class Parameter(ABC):
+                 return tuple(self.type(x, self, ctx) for x in value)
+ 
+         if self.multiple:
+-            return tuple(convert(x) for x in check_iter(value))
++            result = tuple(convert(x) for x in check_iter(value))
++        else:
++            result = convert(value)
++
++        if self.unique:
++            result = self._drop_duplicates(result)
++
++        return result
++
++    @staticmethod
++    def _drop_duplicates(values: cabc.Iterable[t.Any]) -> tuple[t.Any, ...]:
++        """Remove repeated items, keeping the first occurrence of each. Items are
++        compared by equality after conversion, so unhashable values work too.
++        """
++        unique_values: list[t.Any] = []
++
++        for item in values:
++            if item not in unique_values:
++                unique_values.append(item)
+ 
+-        return convert(value)
++        return tuple(unique_values)
+ 
+     def value_is_missing(self, value: t.Any) -> bool:
+         """A value is considered missing if:

@@ -1,0 +1,15 @@
+{
+    "task": {
+        "path": "/personal-projects/innodata-hackathon/Hindsight-Forge/tasks/click-datetime-tz-param"
+    },
+    "trial_name": "click-datetime-tz-param__gMoYDn4",
+    "trials_dir": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/measure-click-20261218-160409/click-datetime-tz-param/jobs/solvers-1",
+    "agent": {
+        "name": "claude-code",
+        "model_name": "anthropic/claude-sonnet-5-5",
+        "kwargs": {
+            "disable_web_search": true
+        }
+    },
+    "job_id": "2a130a23-15dd-491d-9bea-fad698f1ca6d"
+}

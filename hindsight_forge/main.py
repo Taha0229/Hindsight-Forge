@@ -102,7 +102,7 @@ def run(target: str, tasks: int, max_explorations: int, skip: list[str], harden:
         repo: str | None = None, ref: str | None = None, live: bool = False, events: bool = False,
         models: dict[str, str] | None = None, solver_models: list[str] | None = None,
         solver_runs: int | None = None, solver_agent: str | None = None, target_model: str | None = None,
-        ambition: str | None = None, escalate: int | None = None) -> int:
+        ambition: str | None = None, escalate: int | None = None, harden_from: str = "red_team") -> int:
     """Run the pipeline on a target from targets/."""
     models, solver_models, solver_runs = _resolve_models(models, solver_models, solver_runs)
     run_id = f"{target}-{datetime.now():%Y%m%d-%H%M%S}"
@@ -120,7 +120,7 @@ def run(target: str, tasks: int, max_explorations: int, skip: list[str], harden:
         "recursion_limit": 2000,
     }
     inputs = {"target_name": target, "run_id": run_id, "task_count": tasks, "max_explorations": max_explorations,
-              "skip": skip, "harden": harden or [], "repo": repo, "ref": ref,
+              "skip": skip, "harden": harden or [], "harden_from": harden_from, "repo": repo, "ref": ref,
               "models": models, "solver_models": solver_models, "solver_runs": solver_runs,
               "solver_agent": solver_agent or "", "target_model": resolve_model(target_model) if target_model else "",
               "ambition": ambition or "", "escalate": -1 if escalate is None else escalate}
@@ -199,11 +199,14 @@ def main() -> None:
                             help="times a task the target model always solves goes back to the explorer to build "
                                  f"on (default: {ESCALATIONS}; 0: never)")
 
-    harden_parser = commands.add_parser("harden", help="send accepted tasks through the red team again",
+    harden_parser = commands.add_parser("harden", help="send accepted tasks through the checks again",
                                         parents=[model_options])
     harden_parser.add_argument("--target", default="click")
     harden_parser.add_argument("tasks", nargs="*", help="task names under tasks/ (default: all of the target's)")
     harden_parser.add_argument("--live", action="store_true", help="show the run as a live dashboard")
+    harden_parser.add_argument("--from", dest="harden_from", choices=["red_team", "trace"], default="red_team",
+                               help="red_team: a new red-team attempt (default); trace: trace the tests to the "
+                                    "instruction again, then every check")
 
     measure_parser = commands.add_parser("measure", parents=[model_options],
                                          help="blind solvers attempt accepted tasks again; results join their evidence")
@@ -226,7 +229,8 @@ def main() -> None:
                      **model_args))
     if args.command == "harden":
         names = args.tasks or sorted(p.stem for p in (BASE_DIR / "evidence").glob(f"{args.target}-*.json"))
-        sys.exit(run(args.target, 0, 0, [], harden=names, live=args.live, **model_args))
+        sys.exit(run(args.target, 0, 0, [], harden=names, live=args.live, harden_from=args.harden_from,
+                     **model_args))
     if args.command == "measure":
         from hindsight_forge.measure import measure
 

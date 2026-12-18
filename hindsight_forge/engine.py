@@ -989,9 +989,10 @@ class ForgeEngine:
         return Command(goto=N.ACCEPT.value, update={"attempt": attempt})
 
     @guarded
-    def load_task(self, state: ForgeState) -> Command[Literal[N.RED_TEAM.value]]:  # type: ignore
-        """Harden mode: an accepted task re-enters at the red team (step 16). Its stored mutants
-        and solver patches are re-graded, so a test fix goes through every check again."""
+    def load_task(self, state: ForgeState) -> Command[Literal[N.RED_TEAM.value, N.TRACE_TESTS.value]]:  # type: ignore
+        """Harden mode: an accepted task re-enters at the red team (step 16), whose agent runs again,
+        or at the trace (step 11), where its stored red-team patch is kept. Stored mutants and solver
+        patches are re-graded, so a test fix goes through every check again."""
         name, rest = state.harden[0], state.harden[1:]
         evidence = json.loads((EVIDENCE_DIR / f"{name}.json").read_text())
         attempt_dir = Path(state.run_dir) / f"harden-{name}"
@@ -1013,6 +1014,10 @@ class ForgeEngine:
             events=[*evidence["events"], f"harden: red team re-run with the shortcut-only prompt (run {state.run_id})"],
             red_team={"previous": evidence["red_team"]},
         )
+        if state.harden_from == "trace":
+            attempt.events[-1] = f"harden: tests traced to the instruction again, then every check (run {state.run_id})"
+            attempt.red_team = {k: v for k, v in evidence["red_team"].items() if k != "previous"}
+            return Command(goto=N.TRACE_TESTS.value, update={"attempt": attempt, "harden": rest})
         attempt.red_team["previous"].pop("patch", None)
         return Command(goto=N.RED_TEAM.value, update={"attempt": attempt, "harden": rest})
 

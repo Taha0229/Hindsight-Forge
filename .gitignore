@@ -28,6 +28,9 @@ runs/*/*/red_team/
 runs/*/*/conftest_check/
 runs/*/*/solver-*/
 runs/*/*/task/
+runs/*/*/solver_task/
+# Claude Code's own state in a trial (settings, an anonymous user id); the transcript is kept
+runs/**/agent/sessions/
 
 # Harbor jobs from manual checks
 /jobs/

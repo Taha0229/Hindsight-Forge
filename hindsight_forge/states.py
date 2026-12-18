@@ -76,7 +76,8 @@ class ForgeInput(BaseModel):
     task_count: int = 5  # accepted tasks to produce
     max_explorations: int = 12
     skip: list[str] = Field(default_factory=list)  # optional checks to skip: red_team, solver
-    harden: list[str] = Field(default_factory=list)  # accepted tasks to send through the red team again
+    harden: list[str] = Field(default_factory=list)  # accepted tasks to send through the checks again
+    harden_from: str = "red_team"  # where they re-enter: red_team, or trace (every check from the trace on)
     repo: str | None = None  # local clone or URL to read the target from; default: the target's repo_url
     ref: str | None = None  # release tag or 40-character commit; default: the target's ref
     models: dict[str, str] = Field(default_factory=dict)  # model per step (config.MODEL_STEPS); missing: the defaults

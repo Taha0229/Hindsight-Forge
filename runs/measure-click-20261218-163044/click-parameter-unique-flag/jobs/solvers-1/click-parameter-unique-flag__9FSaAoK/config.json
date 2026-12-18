@@ -1,0 +1,16 @@
+{
+    "task": {
+        "path": "/personal-projects/innodata-hackathon/Hindsight-Forge/tasks/click-parameter-unique-flag"
+    },
+    "trial_name": "click-parameter-unique-flag__9FSaAoK",
+    "trials_dir": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/measure-click-20261218-163044/click-parameter-unique-flag/jobs/solvers-1",
+    "agent_setup_timeout_multiplier": 3.0,
+    "agent": {
+        "name": "claude-code",
+        "model_name": "anthropic/claude-sonnet-5-5",
+        "kwargs": {
+            "disable_web_search": true
+        }
+    },
+    "job_id": "90651cb1-5eea-4ee7-b350-d0c12aba1911"
+}

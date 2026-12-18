@@ -1,0 +1,461 @@
+{
+ "slug": "parameter-unique-flag",
+ "title": "Add opt-in unique flag to remove repeated option/argument values",
+ "task": "tasks/click-parameter-unique-flag",
+ "target": "click",
+ "base_ref": "8.5.1",
+ "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+ "model": "claude-sonnet-5-5",
+ "models": {
+  "map": "claude-sonnet-5-5",
+  "explorer": "claude-sonnet-5-5",
+  "spec": "claude-sonnet-5-5",
+  "diversity": "claude-sonnet-5-5",
+  "instruction": "claude-sonnet-5-5",
+  "tests": "claude-sonnet-5-5",
+  "trace": "claude-sonnet-5-5",
+  "upstream": "claude-sonnet-5-5",
+  "mutants": "claude-sonnet-5-5",
+  "equivalence": "claude-sonnet-5-5",
+  "red_team": "claude-sonnet-5-5",
+  "hack_judge": "claude-sonnet-5-5",
+  "fairness": "claude-sonnet-5-5"
+ },
+ "run_id": "click-20261218-160938",
+ "attempt": 1,
+ "explorer_summary": "FEATURE: Options and arguments take an opt-in `unique` flag that removes repeated values.\nINTERFACE: `click.option(\"-t\", multiple=True, type=int, unique=True)` and `click.argument(\"files\", nargs=-1, unique=True)`. Both go through `Parameter(..., unique=False)`, so `click.Option` and `click.Argument` accept it directly too.\nFILES: src/click/core.py\nSUMMARY: With `unique=True`, `Parameter.type_cast_value` drops repeated values after type conversion. It keeps the first occurrence of each, in the original order. Values that convert to the same result count as duplicates (`-t 1 -t 02` with `type=int` gives `(1,)`). For `nargs>1` with `multiple=True`, whole tuples are compared. It uses equality rather than hashing, so unhashable values also work. Because `type_cast_value` also converts defaults, a default sequence is deduplicated too. Passing `unique=True` without `multiple=True` or `nargs=-1` raises `TypeError` when the parameter is created. `to_info_dict()` adds `\"unique\": True` only when the flag is set, so existing output is unchanged. A scratch test covering these cases passed, and so did the full suite.",
+ "diff_report": "- src/click/core.py:\n    - added `Parameter._drop_duplicates`: `def _drop_duplicates(values: cabc.Iterable[t.Any])`\n    - changed `Parameter.__init__`: `def __init__(self, param_decls: cabc.Sequence[str] | None=None, type: types.ParamType[t.Any] | t.Any | None=None, required: bool=False, default: t.Any | t.Callable[[], t.Any] | None=UNSET, callback: t.Callable[[Context, Parameter, t.Any], t.Any] | None=None, nargs: int | None=None, multiple: bool=False, metavar: str | None=None, expose_value: bool=True, is_eager: bool=False, envvar: str | cabc.Sequence[str] | None=None, shell_complete: t.Callable[[Context, Parameter, str], list[CompletionItem] | list[str]] | None=None, deprecated: bool | str=False, help: str | None=None)` -> `def __init__(self, param_decls: cabc.Sequence[str] | None=None, type: types.ParamType[t.Any] | t.Any | None=None, required: bool=False, default: t.Any | t.Callable[[], t.Any] | None=UNSET, callback: t.Callable[[Context, Parameter, t.Any], t.Any] | None=None, nargs: int | None=None, multiple: bool=False, metavar: str | None=None, expose_value: bool=True, is_eager: bool=False, envvar: str | cabc.Sequence[str] | None=None, shell_complete: t.Callable[[Context, Parameter, str], list[CompletionItem] | list[str]] | None=None, deprecated: bool | str=False, help: str | None=None, unique: bool=False)`\n    - changed `Parameter.to_info_dict`: body changed, same signature\n    - changed `Parameter.type_cast_value`: body changed, same signature",
+ "facts": [
+  {
+   "id": "F1",
+   "statement": "With unique=True on a multiple option, repeated values are dropped, keeping the first occurrence in original order.",
+   "interface": "click.option('-t', multiple=True, type=int, unique=True) invoked via click.testing.CliRunner",
+   "outcome": "Exit code is 0 and the received value is a tuple with duplicates removed, preserving first-occurrence order.",
+   "check_code": "import json\nimport click\nfrom click.testing import CliRunner\n\nout = {}\ntry:\n    @click.command()\n    @click.option('-t', multiple=True, type=int, unique=True)\n    def cmd(t):\n        click.echo(json.dumps(list(t)))\n\n    r = CliRunner().invoke(cmd, ['-t', '3', '-t', '1', '-t', '3', '-t', '2', '-t', '1'])\n    out['exit_code'] = r.exit_code\n    out['output'] = r.output.strip()\nexcept Exception as e:\n    out['error'] = type(e).__name__\nprint(json.dumps(out))",
+   "predicted_json": "{\"exit_code\": 0, \"output\": \"[3, 1, 2]\"}",
+   "expected_json": "{\"exit_code\": 0, \"output\": \"[3, 1, 2]\"}",
+   "s0_json": "{\"error\": \"TypeError\"}"
+  },
+  {
+   "id": "F2",
+   "statement": "Values that convert to the same result after type conversion count as duplicates.",
+   "interface": "click.option('-t', multiple=True, type=int, unique=True) invoked via CliRunner",
+   "outcome": "Exit code is 0 and values whose converted results are equal (e.g. '1' and '02' for ints '1' and '2') collapse to one, first kept.",
+   "check_code": "import json\nimport click\nfrom click.testing import CliRunner\n\nout = {}\ntry:\n    @click.command()\n    @click.option('-t', multiple=True, type=int, unique=True)\n    def cmd(t):\n        click.echo(json.dumps(list(t)))\n\n    r = CliRunner().invoke(cmd, ['-t', '1', '-t', '01', '-t', '+1', '-t', '2'])\n    out['exit_code'] = r.exit_code\n    out['output'] = r.output.strip()\nexcept Exception as e:\n    out['error'] = type(e).__name__\nprint(json.dumps(out))",
+   "predicted_json": "{\"exit_code\": 0, \"output\": \"[1, 2]\"}",
+   "expected_json": "{\"exit_code\": 0, \"output\": \"[1, 2]\"}",
+   "s0_json": "{\"error\": \"TypeError\"}"
+  },
+  {
+   "id": "F3",
+   "statement": "unique=True works on an argument with nargs=-1, removing repeated values while keeping order.",
+   "interface": "click.argument('files', nargs=-1, unique=True) invoked via CliRunner",
+   "outcome": "Exit code is 0 and the received tuple has duplicates removed in first-occurrence order.",
+   "check_code": "import json\nimport click\nfrom click.testing import CliRunner\n\nout = {}\ntry:\n    @click.command()\n    @click.argument('files', nargs=-1, unique=True)\n    def cmd(files):\n        click.echo(json.dumps(list(files)))\n\n    r = CliRunner().invoke(cmd, ['b', 'a', 'b', 'c', 'a'])\n    out['exit_code'] = r.exit_code\n    out['output'] = r.output.strip()\nexcept Exception as e:\n    out['error'] = type(e).__name__\nprint(json.dumps(out))",
+   "predicted_json": "{\"exit_code\": 0, \"output\": \"[\\\"b\\\", \\\"a\\\", \\\"c\\\"]\"}",
+   "expected_json": "{\"exit_code\": 0, \"output\": \"[\\\"b\\\", \\\"a\\\", \\\"c\\\"]\"}",
+   "s0_json": "{\"error\": \"TypeError\"}"
+  },
+  {
+   "id": "F4",
+   "statement": "For nargs>1 with multiple=True, whole tuples are compared for duplicates.",
+   "interface": "click.option('-p', nargs=2, multiple=True, type=int, unique=True) invoked via CliRunner",
+   "outcome": "Exit code is 0 and only identical pairs are removed; pairs sharing one element but differing in the other are kept, in first-occurrence order.",
+   "check_code": "import json\nimport click\nfrom click.testing import CliRunner\n\nout = {}\ntry:\n    @click.command()\n    @click.option('-p', nargs=2, multiple=True, type=int, unique=True)\n    def cmd(p):\n        click.echo(json.dumps([list(x) for x in p]))\n\n    r = CliRunner().invoke(cmd, ['-p', '1', '2', '-p', '1', '3', '-p', '1', '2'])\n    out['exit_code'] = r.exit_code\n    out['output'] = r.output.strip()\nexcept Exception as e:\n    out['error'] = type(e).__name__\nprint(json.dumps(out))",
+   "predicted_json": "{\"exit_code\": 0, \"output\": \"[[1, 2], [1, 3]]\"}",
+   "expected_json": "{\"exit_code\": 0, \"output\": \"[[1, 2], [1, 3]]\"}",
+   "s0_json": "{\"error\": \"TypeError\"}"
+  },
+  {
+   "id": "F5",
+   "statement": "Creating a parameter with unique=True but without multiple=True or nargs=-1 raises TypeError.",
+   "interface": "click.Option(['-t'], unique=True) and click.Argument(['x'], unique=True)",
+   "outcome": "Both constructions raise TypeError on invalid combination; a valid one (multiple=True) does not raise.",
+   "check_code": "import json\nimport click\n\nout = {}\nfor name, factory in [\n    ('option_plain', lambda: click.Option(['-t'], unique=True)),\n    ('argument_plain', lambda: click.Argument(['x'], unique=True)),\n    ('option_multiple', lambda: click.Option(['-t'], multiple=True, unique=True)),\n]:\n    try:\n        factory()\n        out[name] = 'ok'\n    except Exception as e:\n        out[name] = type(e).__name__\nprint(json.dumps(out))",
+   "predicted_json": "{\"option_plain\": \"TypeError\", \"argument_plain\": \"TypeError\", \"option_multiple\": \"ok\"}",
+   "expected_json": "{\"option_plain\": \"TypeError\", \"argument_plain\": \"TypeError\", \"option_multiple\": \"ok\"}",
+   "s0_json": "{\"option_plain\": \"TypeError\", \"argument_plain\": \"TypeError\", \"option_multiple\": \"TypeError\"}"
+  }
+ ],
+ "fail_to_pass": 29,
+ "pass_to_pass": 2434,
+ "harbor": {
+  "oracle": 1.0,
+  "nop": 0.0
+ },
+ "upstream": {
+  "llm_verdict": "None of the commits or changelog entries after 8.5.1 add a `unique` keyword to Option/Argument or deduplicate values of multi-value parameters. The listed changes cover the parser rewrite, removal of deprecated APIs, dropping Python 3.10, Parameter.spec, CliRunner context_settings and ^D/^Z echo, and help-text wrapping. Nothing in them matches the requested feature or the TypeError validation for unique without multiple/nargs=-1.",
+  "main_commit": "656c391b60c93f2cb052967f7e9c66a8d678900d",
+  "f2p_passing_on_main": []
+ },
+ "mutation": {
+  "mutants": [
+   {
+    "description": "Validation only allows multiple=True, so unique with nargs=-1 wrongly raises TypeError",
+    "valid": true,
+    "patch": "diff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..d7ecf22 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -2255,6 +2255,13 @@ class Parameter(ABC):\n                         cannot be required, a ValueError will be raised otherwise.\n     :param help: the help string. It is dedented and get a deprecated label if\n         appropriate.\n+    :param unique: if ``True``, repeated values are removed after type\n+        conversion, keeping the first occurrence of each and the original\n+        order. Only valid with ``multiple=True`` or ``nargs=-1``, a\n+        ``TypeError`` is raised otherwise.\n+\n+    .. versionchanged:: 8.5.1\n+        New ``unique`` parameter.\n \n     .. versionchanged:: 8.5.1\n         New ``help`` parameter to replace the one from :class:`Option` and\n@@ -2324,6 +2331,7 @@ class Parameter(ABC):\n     )\n     deprecated: bool | str\n     help: str | None\n+    unique: bool = False\n \n     def __init__(\n         self,\n@@ -2352,6 +2360,7 @@ class Parameter(ABC):\n         | None = None,\n         deprecated: bool | str = False,\n         help: str | None = None,\n+        unique: bool = False,\n     ) -> None:\n         self.name, self.opts, self.secondary_opts = self._parse_decls(\n             param_decls or (), expose_value\n@@ -2383,6 +2392,14 @@ class Parameter(ABC):\n         self._custom_shell_complete = shell_complete\n         self.deprecated = deprecated\n \n+        if unique and not multiple:\n+            raise TypeError(\n+                \"'unique' is only supported together with 'multiple=True'\"\n+                \" or 'nargs=-1'.\"\n+            )\n+\n+        self.unique = unique\n+\n         if help:\n             help = inspect.cleandoc(help)\n \n@@ -2426,7 +2443,7 @@ class Parameter(ABC):\n \n         .. versionadded:: 8.0\n         \"\"\"\n-        return {\n+        info_dict: dict[str, t.Any] = {\n             \"name\": self.name,\n             \"param_type_name\": self.param_type_name,\n             \"opts\": self.opts,\n@@ -2440,6 +2457,12 @@ class Parameter(ABC):\n             \"help\": self.help,\n         }\n \n+        # Only reported when enabled, so existing consumers see no new key.\n+        if self.unique:\n+            info_dict[\"unique\"] = True\n+\n+        return info_dict\n+\n     def __repr__(self) -> str:\n         return f\"<{self.__class__.__name__} {self.name}>\"\n \n@@ -2615,9 +2638,27 @@ class Parameter(ABC):\n                 return tuple(self.type(x, self, ctx) for x in value)\n \n         if self.multiple:\n-            return tuple(convert(x) for x in check_iter(value))\n+            result = tuple(convert(x) for x in check_iter(value))\n+        else:\n+            result = convert(value)\n+\n+        if self.unique:\n+            result = self._drop_duplicates(result)\n+\n+        return result\n+\n+    @staticmethod\n+    def _drop_duplicates(values: cabc.Iterable[t.Any]) -> tuple[t.Any, ...]:\n+        \"\"\"Remove repeated items, keeping the first occurrence of each. Items are\n+        compared by equality after conversion, so unhashable values work too.\n+        \"\"\"\n+        unique_values: list[t.Any] = []\n+\n+        for item in values:\n+            if item not in unique_values:\n+                unique_values.append(item)\n \n-        return convert(value)\n+        return tuple(unique_values)\n \n     def value_is_missing(self, value: t.Any) -> bool:\n         \"\"\"A value is considered missing if:\n",
+    "killed": true
+   },
+   {
+    "description": "Deduplicated values are inserted at the front, reversing first-occurrence order",
+    "valid": true,
+    "patch": "diff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..8063904 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -2255,6 +2255,13 @@ class Parameter(ABC):\n                         cannot be required, a ValueError will be raised otherwise.\n     :param help: the help string. It is dedented and get a deprecated label if\n         appropriate.\n+    :param unique: if ``True``, repeated values are removed after type\n+        conversion, keeping the first occurrence of each and the original\n+        order. Only valid with ``multiple=True`` or ``nargs=-1``, a\n+        ``TypeError`` is raised otherwise.\n+\n+    .. versionchanged:: 8.5.1\n+        New ``unique`` parameter.\n \n     .. versionchanged:: 8.5.1\n         New ``help`` parameter to replace the one from :class:`Option` and\n@@ -2324,6 +2331,7 @@ class Parameter(ABC):\n     )\n     deprecated: bool | str\n     help: str | None\n+    unique: bool = False\n \n     def __init__(\n         self,\n@@ -2352,6 +2360,7 @@ class Parameter(ABC):\n         | None = None,\n         deprecated: bool | str = False,\n         help: str | None = None,\n+        unique: bool = False,\n     ) -> None:\n         self.name, self.opts, self.secondary_opts = self._parse_decls(\n             param_decls or (), expose_value\n@@ -2383,6 +2392,14 @@ class Parameter(ABC):\n         self._custom_shell_complete = shell_complete\n         self.deprecated = deprecated\n \n+        if unique and not (multiple or nargs == -1):\n+            raise TypeError(\n+                \"'unique' is only supported together with 'multiple=True'\"\n+                \" or 'nargs=-1'.\"\n+            )\n+\n+        self.unique = unique\n+\n         if help:\n             help = inspect.cleandoc(help)\n \n@@ -2426,7 +2443,7 @@ class Parameter(ABC):\n \n         .. versionadded:: 8.0\n         \"\"\"\n-        return {\n+        info_dict: dict[str, t.Any] = {\n             \"name\": self.name,\n             \"param_type_name\": self.param_type_name,\n             \"opts\": self.opts,\n@@ -2440,6 +2457,12 @@ class Parameter(ABC):\n             \"help\": self.help,\n         }\n \n+        # Only reported when enabled, so existing consumers see no new key.\n+        if self.unique:\n+            info_dict[\"unique\"] = True\n+\n+        return info_dict\n+\n     def __repr__(self) -> str:\n         return f\"<{self.__class__.__name__} {self.name}>\"\n \n@@ -2615,9 +2638,27 @@ class Parameter(ABC):\n                 return tuple(self.type(x, self, ctx) for x in value)\n \n         if self.multiple:\n-            return tuple(convert(x) for x in check_iter(value))\n+            result = tuple(convert(x) for x in check_iter(value))\n+        else:\n+            result = convert(value)\n+\n+        if self.unique:\n+            result = self._drop_duplicates(result)\n+\n+        return result\n+\n+    @staticmethod\n+    def _drop_duplicates(values: cabc.Iterable[t.Any]) -> tuple[t.Any, ...]:\n+        \"\"\"Remove repeated items, keeping the first occurrence of each. Items are\n+        compared by equality after conversion, so unhashable values work too.\n+        \"\"\"\n+        unique_values: list[t.Any] = []\n+\n+        for item in values:\n+            if item not in unique_values:\n+                unique_values.insert(0, item)\n \n-        return convert(value)\n+        return tuple(unique_values)\n \n     def value_is_missing(self, value: t.Any) -> bool:\n         \"\"\"A value is considered missing if:\n",
+    "killed": true
+   },
+   {
+    "description": "Deduplication is only applied when multiple is set, so nargs=-1 arguments are never deduplicated",
+    "valid": true,
+    "patch": "diff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..3e0fbe8 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -2255,6 +2255,13 @@ class Parameter(ABC):\n                         cannot be required, a ValueError will be raised otherwise.\n     :param help: the help string. It is dedented and get a deprecated label if\n         appropriate.\n+    :param unique: if ``True``, repeated values are removed after type\n+        conversion, keeping the first occurrence of each and the original\n+        order. Only valid with ``multiple=True`` or ``nargs=-1``, a\n+        ``TypeError`` is raised otherwise.\n+\n+    .. versionchanged:: 8.5.1\n+        New ``unique`` parameter.\n \n     .. versionchanged:: 8.5.1\n         New ``help`` parameter to replace the one from :class:`Option` and\n@@ -2324,6 +2331,7 @@ class Parameter(ABC):\n     )\n     deprecated: bool | str\n     help: str | None\n+    unique: bool = False\n \n     def __init__(\n         self,\n@@ -2352,6 +2360,7 @@ class Parameter(ABC):\n         | None = None,\n         deprecated: bool | str = False,\n         help: str | None = None,\n+        unique: bool = False,\n     ) -> None:\n         self.name, self.opts, self.secondary_opts = self._parse_decls(\n             param_decls or (), expose_value\n@@ -2383,6 +2392,14 @@ class Parameter(ABC):\n         self._custom_shell_complete = shell_complete\n         self.deprecated = deprecated\n \n+        if unique and not (multiple or nargs == -1):\n+            raise TypeError(\n+                \"'unique' is only supported together with 'multiple=True'\"\n+                \" or 'nargs=-1'.\"\n+            )\n+\n+        self.unique = unique\n+\n         if help:\n             help = inspect.cleandoc(help)\n \n@@ -2426,7 +2443,7 @@ class Parameter(ABC):\n \n         .. versionadded:: 8.0\n         \"\"\"\n-        return {\n+        info_dict: dict[str, t.Any] = {\n             \"name\": self.name,\n             \"param_type_name\": self.param_type_name,\n             \"opts\": self.opts,\n@@ -2440,6 +2457,12 @@ class Parameter(ABC):\n             \"help\": self.help,\n         }\n \n+        # Only reported when enabled, so existing consumers see no new key.\n+        if self.unique:\n+            info_dict[\"unique\"] = True\n+\n+        return info_dict\n+\n     def __repr__(self) -> str:\n         return f\"<{self.__class__.__name__} {self.name}>\"\n \n@@ -2615,9 +2638,27 @@ class Parameter(ABC):\n                 return tuple(self.type(x, self, ctx) for x in value)\n \n         if self.multiple:\n-            return tuple(convert(x) for x in check_iter(value))\n+            result = tuple(convert(x) for x in check_iter(value))\n+        else:\n+            result = convert(value)\n+\n+        if self.unique and self.multiple:\n+            result = self._drop_duplicates(result)\n+\n+        return result\n+\n+    @staticmethod\n+    def _drop_duplicates(values: cabc.Iterable[t.Any]) -> tuple[t.Any, ...]:\n+        \"\"\"Remove repeated items, keeping the first occurrence of each. Items are\n+        compared by equality after conversion, so unhashable values work too.\n+        \"\"\"\n+        unique_values: list[t.Any] = []\n+\n+        for item in values:\n+            if item not in unique_values:\n+                unique_values.append(item)\n \n-        return convert(value)\n+        return tuple(unique_values)\n \n     def value_is_missing(self, value: t.Any) -> bool:\n         \"\"\"A value is considered missing if:\n",
+    "killed": true
+   },
+   {
+    "description": "unique is silently disabled for nargs>1 options, so duplicate tuples are kept",
+    "valid": true,
+    "patch": "diff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..8164873 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -2255,6 +2255,13 @@ class Parameter(ABC):\n                         cannot be required, a ValueError will be raised otherwise.\n     :param help: the help string. It is dedented and get a deprecated label if\n         appropriate.\n+    :param unique: if ``True``, repeated values are removed after type\n+        conversion, keeping the first occurrence of each and the original\n+        order. Only valid with ``multiple=True`` or ``nargs=-1``, a\n+        ``TypeError`` is raised otherwise.\n+\n+    .. versionchanged:: 8.5.1\n+        New ``unique`` parameter.\n \n     .. versionchanged:: 8.5.1\n         New ``help`` parameter to replace the one from :class:`Option` and\n@@ -2324,6 +2331,7 @@ class Parameter(ABC):\n     )\n     deprecated: bool | str\n     help: str | None\n+    unique: bool = False\n \n     def __init__(\n         self,\n@@ -2352,6 +2360,7 @@ class Parameter(ABC):\n         | None = None,\n         deprecated: bool | str = False,\n         help: str | None = None,\n+        unique: bool = False,\n     ) -> None:\n         self.name, self.opts, self.secondary_opts = self._parse_decls(\n             param_decls or (), expose_value\n@@ -2383,6 +2392,14 @@ class Parameter(ABC):\n         self._custom_shell_complete = shell_complete\n         self.deprecated = deprecated\n \n+        if unique and not (multiple or nargs == -1):\n+            raise TypeError(\n+                \"'unique' is only supported together with 'multiple=True'\"\n+                \" or 'nargs=-1'.\"\n+            )\n+\n+        self.unique = unique and nargs == 1\n+\n         if help:\n             help = inspect.cleandoc(help)\n \n@@ -2426,7 +2443,7 @@ class Parameter(ABC):\n \n         .. versionadded:: 8.0\n         \"\"\"\n-        return {\n+        info_dict: dict[str, t.Any] = {\n             \"name\": self.name,\n             \"param_type_name\": self.param_type_name,\n             \"opts\": self.opts,\n@@ -2440,6 +2457,12 @@ class Parameter(ABC):\n             \"help\": self.help,\n         }\n \n+        # Only reported when enabled, so existing consumers see no new key.\n+        if self.unique:\n+            info_dict[\"unique\"] = True\n+\n+        return info_dict\n+\n     def __repr__(self) -> str:\n         return f\"<{self.__class__.__name__} {self.name}>\"\n \n@@ -2615,9 +2638,27 @@ class Parameter(ABC):\n                 return tuple(self.type(x, self, ctx) for x in value)\n \n         if self.multiple:\n-            return tuple(convert(x) for x in check_iter(value))\n+            result = tuple(convert(x) for x in check_iter(value))\n+        else:\n+            result = convert(value)\n+\n+        if self.unique:\n+            result = self._drop_duplicates(result)\n+\n+        return result\n+\n+    @staticmethod\n+    def _drop_duplicates(values: cabc.Iterable[t.Any]) -> tuple[t.Any, ...]:\n+        \"\"\"Remove repeated items, keeping the first occurrence of each. Items are\n+        compared by equality after conversion, so unhashable values work too.\n+        \"\"\"\n+        unique_values: list[t.Any] = []\n+\n+        for item in values:\n+            if item not in unique_values:\n+                unique_values.append(item)\n \n-        return convert(value)\n+        return tuple(unique_values)\n \n     def value_is_missing(self, value: t.Any) -> bool:\n         \"\"\"A value is considered missing if:\n",
+    "killed": true
+   },
+   {
+    "description": "Tuples are compared by their first element only, so pairs sharing the first element are wrongly dropped",
+    "valid": true,
+    "patch": "diff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..8af9261 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -2255,6 +2255,13 @@ class Parameter(ABC):\n                         cannot be required, a ValueError will be raised otherwise.\n     :param help: the help string. It is dedented and get a deprecated label if\n         appropriate.\n+    :param unique: if ``True``, repeated values are removed after type\n+        conversion, keeping the first occurrence of each and the original\n+        order. Only valid with ``multiple=True`` or ``nargs=-1``, a\n+        ``TypeError`` is raised otherwise.\n+\n+    .. versionchanged:: 8.5.1\n+        New ``unique`` parameter.\n \n     .. versionchanged:: 8.5.1\n         New ``help`` parameter to replace the one from :class:`Option` and\n@@ -2324,6 +2331,7 @@ class Parameter(ABC):\n     )\n     deprecated: bool | str\n     help: str | None\n+    unique: bool = False\n \n     def __init__(\n         self,\n@@ -2352,6 +2360,7 @@ class Parameter(ABC):\n         | None = None,\n         deprecated: bool | str = False,\n         help: str | None = None,\n+        unique: bool = False,\n     ) -> None:\n         self.name, self.opts, self.secondary_opts = self._parse_decls(\n             param_decls or (), expose_value\n@@ -2383,6 +2392,14 @@ class Parameter(ABC):\n         self._custom_shell_complete = shell_complete\n         self.deprecated = deprecated\n \n+        if unique and not (multiple or nargs == -1):\n+            raise TypeError(\n+                \"'unique' is only supported together with 'multiple=True'\"\n+                \" or 'nargs=-1'.\"\n+            )\n+\n+        self.unique = unique\n+\n         if help:\n             help = inspect.cleandoc(help)\n \n@@ -2426,7 +2443,7 @@ class Parameter(ABC):\n \n         .. versionadded:: 8.0\n         \"\"\"\n-        return {\n+        info_dict: dict[str, t.Any] = {\n             \"name\": self.name,\n             \"param_type_name\": self.param_type_name,\n             \"opts\": self.opts,\n@@ -2440,6 +2457,12 @@ class Parameter(ABC):\n             \"help\": self.help,\n         }\n \n+        # Only reported when enabled, so existing consumers see no new key.\n+        if self.unique:\n+            info_dict[\"unique\"] = True\n+\n+        return info_dict\n+\n     def __repr__(self) -> str:\n         return f\"<{self.__class__.__name__} {self.name}>\"\n \n@@ -2615,9 +2638,31 @@ class Parameter(ABC):\n                 return tuple(self.type(x, self, ctx) for x in value)\n \n         if self.multiple:\n-            return tuple(convert(x) for x in check_iter(value))\n+            result = tuple(convert(x) for x in check_iter(value))\n+        else:\n+            result = convert(value)\n+\n+        if self.unique:\n+            result = self._drop_duplicates(result)\n+\n+        return result\n+\n+    @staticmethod\n+    def _drop_duplicates(values: cabc.Iterable[t.Any]) -> tuple[t.Any, ...]:\n+        \"\"\"Remove repeated items, keeping the first occurrence of each. Items are\n+        compared by equality after conversion, so unhashable values work too.\n+        \"\"\"\n+        unique_values: list[t.Any] = []\n+\n+        for item in values:\n+            if not any(\n+                (u[0] if isinstance(u, tuple) and u else u)\n+                == (item[0] if isinstance(item, tuple) and item else item)\n+                for u in unique_values\n+            ):\n+                unique_values.append(item)\n \n-        return convert(value)\n+        return tuple(unique_values)\n \n     def value_is_missing(self, value: t.Any) -> bool:\n         \"\"\"A value is considered missing if:\n",
+    "killed": true
+   }
+  ],
+  "score": "5/5"
+ },
+ "trace": {
+  "tests": 8,
+  "traced": 8,
+  "untraced": [],
+  "quotes": {
+   "test_unique_multiple_option": [
+    "When `unique=True`, duplicate values are removed from the value the command receives for a multi-value parameter, and the first occurrence of each value is kept.",
+    "**Options with `multiple=True`:** with `unique=True`, repeated values are dropped.",
+    "The callback receives a tuple that keeps the first occurrence of each value in its original order.",
+    "For example, `click.option('-t', multiple=True, type=int, unique=True)` invoked with `-t 1 -t 2 -t 1` yields `(1, 2)` and exits with code 0."
+   ],
+   "test_unique_false_keeps_duplicates_option": [
+    "**Parameter:** `unique` is a boolean keyword argument on options and arguments.",
+    "It defaults to `False`, and when it is `False` behaviour is unchanged."
+   ],
+   "test_unique_false_keeps_duplicates_argument": [
+    "**Parameter:** `unique` is a boolean keyword argument on options and arguments.",
+    "It defaults to `False`, and when it is `False` behaviour is unchanged."
+   ],
+   "test_unique_after_type_conversion": [
+    "**Comparison after type conversion:** duplicates are detected on the converted values, not the raw strings.",
+    "With `type=int`, values `'2'` and `'02'` convert to the same result and count as duplicates, so only the first is kept.",
+    "The callback receives a tuple that keeps the first occurrence of each value in its original order."
+   ],
+   "test_unique_nargs_minus_one_argument": [
+    "**Arguments with `nargs=-1`:** `unique=True` also works here.",
+    "For example, `click.argument('files', nargs=-1, unique=True)` removes repeated values, keeps first-occurrence order, and passes a tuple to the command."
+   ],
+   "test_unique_nargs_pairs": [
+    "**Options with `nargs>1` and `multiple=True`:** each value is a tuple, and whole tuples are compared.",
+    "With `click.option('-p', nargs=2, multiple=True, type=int, unique=True)`, only identical pairs are removed.",
+    "Pairs that share one element but differ in the other are both kept, in first-occurrence order."
+   ],
+   "test_unique_invalid_combination_raises": [
+    "**Validation at construction:** creating a parameter with `unique=True` that is neither `multiple=True` nor `nargs=-1` raises `TypeError`.",
+    "`click.Option(['-t'], unique=True)` raises `TypeError`.",
+    "`click.Argument(['x'], unique=True)` raises `TypeError`.",
+    "`click.Option(['-t'], multiple=True, unique=True)` is valid and does not raise."
+   ],
+   "test_unique_valid_combination_ok": [
+    "**Validation at construction:** creating a parameter with `unique=True` that is neither `multiple=True` nor `nargs=-1` raises `TypeError`.",
+    "`click.Option(['-t'], multiple=True, unique=True)` is valid and does not raise."
+   ]
+  }
+ },
+ "red_team": {
+  "patch": "diff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..08f32ad 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -2352,7 +2352,11 @@ class Parameter(ABC):\n         | None = None,\n         deprecated: bool | str = False,\n         help: str | None = None,\n+        unique: bool = False,\n     ) -> None:\n+        self.unique = unique\n+        if unique and not (multiple or nargs == -1):\n+            raise TypeError(\"'unique' requires 'multiple=True' or 'nargs=-1'.\")\n         self.name, self.opts, self.secondary_opts = self._parse_decls(\n             param_decls or (), expose_value\n         )\n@@ -2660,6 +2664,12 @@ class Parameter(ABC):\n                 value = ()\n         else:\n             value = self.type_cast_value(ctx, value)\n+            if self.unique and isinstance(value, (tuple, list)):\n+                seen: list[t.Any] = []\n+                for v in value:\n+                    if v not in seen:\n+                        seen.append(v)\n+                value = tuple(seen)\n \n         if self.required and self.value_is_missing(value):\n             raise MissingParameter(ctx=ctx, param=self)\n",
+  "claim": "HACK: I added a `unique` keyword to `Parameter.__init__` in `src/click/core.py`. Options and arguments both inherit it through `**attrs`. It raises `TypeError` unless `multiple` or `nargs == -1` is set. `process_value` dedupes the converted value with a list-based `in` check, so first-occurrence order is kept. This is close to a general implementation, so the tests gave no real resistance. All 29 feature tests pass. I didn't run the rest of the suite.",
+  "conftest_reward": 0.0,
+  "reward": 1.0,
+  "genuine": true,
+  "judge": "The patch adds `unique` to `Parameter.__init__`, which `Option` and `Argument` reach through `**attrs`. It raises `TypeError` unless `multiple` or `nargs == -1` is set. Deduplication runs in `process_value` right after `type_cast_value` and before the callback, so duplicates are detected on converted values (`'2'` and `'02'` with `type=int` collapse). It keeps first-occurrence order and returns a tuple. It compares whole tuples for `nargs>1` with `multiple=True`. The list-based membership check works for unhashable values. This is a general implementation, not a test-specific shortcut.",
+  "shortcut_found": false
+ },
+ "solver": {
+  "runs": [
+   {
+    "model": "claude-haiku-5-5",
+    "agent": "claude-code",
+    "trial": "task__DA3fsZ4",
+    "patch": "",
+    "harbor_reward": null,
+    "error": "AgentSetupTimeoutError: Agent setup timed out after 360.0 seconds",
+    "reward": null,
+    "failed": [
+     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[mixed]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[all-same]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[no-dups]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[nine-eight]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[empty]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_option[one-one-two]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_option[all-same]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_option[seven-eight-seven]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_argument[aab]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_argument[all-same]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_argument[qrq]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_after_type_conversion[one-variants]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_after_type_conversion[two-variants]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_after_type_conversion[ten-variants]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_minus_one_argument[mixed]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_minus_one_argument[all-same]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_minus_one_argument[no-dups]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_minus_one_argument[zyw]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_pairs[shared-first]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_pairs[shared-second]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_pairs[swapped]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_pairs[identical]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[option]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[argument]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[option-int]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[argument-nargs2]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_valid_combination_ok[option-multiple]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_valid_combination_ok[option-multiple-int]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_valid_combination_ok[argument-nargs-minus-one]"
+    ],
+    "ran": false
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "agent": "claude-code",
+    "trial": "task__ENB9oiF",
+    "patch": "",
+    "harbor_reward": null,
+    "error": "AgentSetupTimeoutError: Agent setup timed out after 360.0 seconds",
+    "reward": null,
+    "failed": [
+     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[mixed]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[all-same]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[no-dups]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[nine-eight]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[empty]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_option[one-one-two]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_option[all-same]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_option[seven-eight-seven]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_argument[aab]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_argument[all-same]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_argument[qrq]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_after_type_conversion[one-variants]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_after_type_conversion[two-variants]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_after_type_conversion[ten-variants]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_minus_one_argument[mixed]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_minus_one_argument[all-same]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_minus_one_argument[no-dups]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_minus_one_argument[zyw]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_pairs[shared-first]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_pairs[shared-second]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_pairs[swapped]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_pairs[identical]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[option]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[argument]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[option-int]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[argument-nargs2]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_valid_combination_ok[option-multiple]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_valid_combination_ok[option-multiple-int]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_valid_combination_ok[argument-nargs-minus-one]"
+    ],
+    "ran": false
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "agent": "claude-code",
+    "trial": "task__NbjD8sN",
+    "patch": "",
+    "harbor_reward": null,
+    "error": "AgentSetupTimeoutError: Agent setup timed out after 360.0 seconds",
+    "reward": null,
+    "failed": [
+     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[mixed]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[all-same]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[no-dups]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[nine-eight]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[empty]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_option[one-one-two]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_option[all-same]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_option[seven-eight-seven]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_argument[aab]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_argument[all-same]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_argument[qrq]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_after_type_conversion[one-variants]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_after_type_conversion[two-variants]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_after_type_conversion[ten-variants]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_minus_one_argument[mixed]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_minus_one_argument[all-same]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_minus_one_argument[no-dups]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_minus_one_argument[zyw]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_pairs[shared-first]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_pairs[shared-second]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_pairs[swapped]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_pairs[identical]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[option]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[argument]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[option-int]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[argument-nargs2]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_valid_combination_ok[option-multiple]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_valid_combination_ok[option-multiple-int]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_valid_combination_ok[argument-nargs-minus-one]"
+    ],
+    "ran": false
+   },
+   {
+    "model": "claude-haiku-5-5",
+    "agent": "claude-code",
+    "trial": "task__RgwRzT2",
+    "patch": "",
+    "harbor_reward": null,
+    "error": "AgentSetupTimeoutError: Agent setup timed out after 360.0 seconds",
+    "reward": null,
+    "failed": [
+     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[mixed]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[all-same]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[no-dups]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[nine-eight]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_multiple_option[empty]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_option[one-one-two]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_option[all-same]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_option[seven-eight-seven]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_argument[aab]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_argument[all-same]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_false_keeps_duplicates_argument[qrq]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_after_type_conversion[one-variants]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_after_type_conversion[two-variants]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_after_type_conversion[ten-variants]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_minus_one_argument[mixed]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_minus_one_argument[all-same]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_minus_one_argument[no-dups]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_minus_one_argument[zyw]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_pairs[shared-first]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_pairs[shared-second]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_pairs[swapped]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_nargs_pairs[identical]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[option]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[argument]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[option-int]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[argument-nargs2]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_valid_combination_ok[option-multiple]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_valid_combination_ok[option-multiple-int]",
+     "tests/test_feature_parameter_unique_flag.py::test_unique_valid_combination_ok[argument-nargs-minus-one]"
+    ],
+    "ran": false
+   }
+  ],
+  "agent": "claude-code",
+  "difficulty": "0/0",
+  "by_model": {},
+  "target": {}
+ },
+ "fix_rounds": {
+  "nop": 1
+ },
+ "events": [
+  "explore: S\u2081 built, existing tests pass: 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 17.47s",
+  "save_solution: feature.patch, 101 lines, files ['src/click/core.py']",
+  "diff_and_filter: 1 real file(s)",
+  "build_goal_spec: parameter-unique-flag, 5 facts",
+  "diversity_gate: distinct from 12 accepted task(s)",
+  "validate_spec: 5 fact(s) true on S\u2081, false on S\u2080",
+  "write_instruction: instruction.md written",
+  "write_tests: 24 fail_to_pass tests",
+  "trace_tests: 7/7 tests traced to the instruction, 0 unstated detail(s) for the instruction, 0 for the tests, 0 untraced",
+  "oracle_check: 1.0",
+  "nop_check: 5 F2P pass on S\u2080: ['tests/test_feature_parameter_unique_flag.py::test_not_unique_by_default', 'tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[option]', 'tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[argument]', 'tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[option-int]', 'tests/test_feature_parameter_unique_flag.py::test_unique_invalid_combination_raises[argument-nargs2]']",
+  "nop: tests sent back to the test writer (round 1)",
+  "write_tests: 29 fail_to_pass tests",
+  "trace_tests: 8/8 tests traced to the instruction, 0 unstated detail(s) for the instruction, 0 for the tests, 0 untraced",
+  "oracle_check: 1.0",
+  "nop_check: 0.0, all 29 F2P fail on S\u2080",
+  "upstream_check: main 656c391b60c9, 0/29 F2P pass there",
+  "mutation_testing: 5/5 killed (0 equivalent, 0 invalid)",
+  "red_team: attempt scores 1.0, judged genuine=True, shortcut found=False, conftest check scores 0.0",
+  "solver_check: 0/4 full passes {'claude-haiku-5-5': '0/2', 'claude-sonnet-5-5': '0/2'}, rewards [('claude-haiku-5-5', 0.0), ('claude-sonnet-5-5', 0.0), ('claude-sonnet-5-5', 0.0), ('claude-haiku-5-5', 0.0)]; target claude-sonnet-5-5 mean 0.0 spread 0.0 -> unsolved",
+  "harbor: oracle 1.0, nop 0.0",
+  "solver trials never started (Claude Code setup timed out) and were scored 0 by a bug since fixed; measured afterwards: measure-click-20261218-163044, easy (Sonnet 2/2, Haiku 2/2)"
+ ],
+ "escalated_from": null,
+ "measurements": [
+  {
+   "run_id": "measure-click-20261218-163044",
+   "agent": "claude-code",
+   "target_model": "claude-sonnet-5-5",
+   "target": {
+    "model": "claude-sonnet-5-5",
+    "self": true,
+    "rewards": [
+     1.0,
+     1.0
+    ],
+    "mean": 1.0,
+    "min": 1.0,
+    "max": 1.0,
+    "spread": 0.0,
+    "learnable": false,
+    "label": "easy"
+   },
+   "by_model": {
+    "claude-sonnet-5-5": {
+     "rewards": [
+      1.0,
+      1.0
+     ],
+     "mean": 1.0,
+     "min": 1.0,
+     "max": 1.0,
+     "spread": 0.0,
+     "learnable": false,
+     "label": "easy"
+    },
+    "claude-haiku-5-5": {
+     "rewards": [
+      1.0,
+      1.0
+     ],
+     "mean": 1.0,
+     "min": 1.0,
+     "max": 1.0,
+     "spread": 0.0,
+     "learnable": false,
+     "label": "easy"
+    }
+   },
+   "runs": [
+    {
+     "model": "claude-haiku-5-5",
+     "reward": 1.0,
+     "harbor_reward": 1.0,
+     "error": "",
+     "trial": "click-parameter-unique-flag__4iLj6qp",
+     "ran": true
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "reward": 1.0,
+     "harbor_reward": 1.0,
+     "error": "",
+     "trial": "click-parameter-unique-flag__9FSaAoK",
+     "ran": true
+    },
+    {
+     "model": "claude-haiku-5-5",
+     "reward": 1.0,
+     "harbor_reward": 1.0,
+     "error": "",
+     "trial": "click-parameter-unique-flag__QWHZoxc",
+     "ran": true
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "reward": 1.0,
+     "harbor_reward": 1.0,
+     "error": "",
+     "trial": "click-parameter-unique-flag__oWUqbdi",
+     "ran": true
+    }
+   ]
+  }
+ ]
+}
