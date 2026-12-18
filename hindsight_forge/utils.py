@@ -21,10 +21,11 @@ def run(
     cwd: str | Path | None = None,
     timeout: int = 600,
     check: bool = True,
+    env: dict[str, str] | None = None,
 ) -> subprocess.CompletedProcess:
     """Run a command, capturing text output. Raises `CommandError` on failure when `check`."""
     logger.info(f"$ {shlex.join(cmd)}")
-    result = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+    result = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout, env=env)
     if check and result.returncode != 0:
         raise CommandError(cmd, result)
     return result

@@ -25,6 +25,7 @@ class ForgeNodes(str, Enum):
     MUTATION_TESTING = "mutation_testing"  # step 15
     RED_TEAM = "red_team"  # step 16
     SOLVER_CHECK = "solver_check"  # step 17
+    ESCALATE = "escalate"  # an easy task goes back to the explorer, to build on it
 
     LOAD_TASK = "load_task"  # harden mode: an accepted task re-enters at the red team
     ACCEPT = "accept"

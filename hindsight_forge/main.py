@@ -14,8 +14,10 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langsmith import traceable
 from pydantic import BaseModel
 
-from hindsight_forge.config import (BASE_DIR, MODEL_STEPS, RUNS_DIR, SOLVER_MODELS, SOLVER_RUNS, init_langsmith,
-                                    parse_step_models, resolve_model, step_models)
+from hindsight_forge.config import (AMBITIONS, BASE_DIR, ESCALATIONS, EXPLORER_AMBITION, MODEL_STEPS, RUNS_DIR,
+                                    SOLVER_AGENT, SOLVER_AGENTS, SOLVER_MODELS,
+                                    SOLVER_RUNS, TARGET_MODEL, init_langsmith, parse_step_models, resolve_model,
+                                    step_models)
 from hindsight_forge.dashboard import EventStream, LiveRun, dashboard
 from hindsight_forge.engine import ForgeEngine
 from hindsight_forge.llm import ask, get_model
@@ -51,7 +53,7 @@ def _check_models(models: list[str]) -> bool:
 
 
 def check(models: dict[str, str] | None = None, solver_models: list[str] | None = None,
-          solver_runs: int | None = None) -> int:
+          solver_runs: int | None = None, solver_agent: str | None = None, target_model: str | None = None) -> int:
     """Check the environment: the models each step would use, LangSmith, Harbor and Docker."""
     print(f"Anthropic API: key {'set' if os.getenv('ANTHROPIC_API_KEY') else 'MISSING (set ANTHROPIC_API_KEY in .env)'}")
     tracing = init_langsmith()
@@ -59,7 +61,9 @@ def check(models: dict[str, str] | None = None, solver_models: list[str] | None 
     print("Models:")
     for step, model in models.items():
         print(f"  {step:12s} {model:18s} {MODEL_STEPS[step]}")
-    print(f"  {'solvers':12s} {' + '.join(solver_models)}, {solver_runs} run(s) each")
+    target_model = resolve_model(target_model) if target_model else TARGET_MODEL or models["explorer"]
+    print(f"  {'solvers':12s} {' + '.join(dict.fromkeys([*solver_models, target_model]))}, {solver_runs} run(s) "
+          f"each, as {solver_agent or SOLVER_AGENT}; target {target_model}")
     print("Calling each model:")
     ok = _check_models([*models.values(), *solver_models])
 
@@ -84,7 +88,8 @@ def _resolve_models(models: dict[str, str] | None, solver_models: list[str] | No
 def run(target: str, tasks: int, max_explorations: int, skip: list[str], harden: list[str] | None = None,
         repo: str | None = None, ref: str | None = None, live: bool = False, events: bool = False,
         models: dict[str, str] | None = None, solver_models: list[str] | None = None,
-        solver_runs: int | None = None) -> int:
+        solver_runs: int | None = None, solver_agent: str | None = None, target_model: str | None = None,
+        ambition: str | None = None, escalate: int | None = None) -> int:
     """Run the pipeline on a target from targets/."""
     models, solver_models, solver_runs = _resolve_models(models, solver_models, solver_runs)
     run_id = f"{target}-{datetime.now():%Y%m%d-%H%M%S}"
@@ -103,7 +108,9 @@ def run(target: str, tasks: int, max_explorations: int, skip: list[str], harden:
     }
     inputs = {"target_name": target, "run_id": run_id, "task_count": tasks, "max_explorations": max_explorations,
               "skip": skip, "harden": harden or [], "repo": repo, "ref": ref,
-              "models": models, "solver_models": solver_models, "solver_runs": solver_runs}
+              "models": models, "solver_models": solver_models, "solver_runs": solver_runs,
+              "solver_agent": solver_agent or "", "target_model": resolve_model(target_model) if target_model else "",
+              "ambition": ambition or "", "escalate": -1 if escalate is None else escalate}
     try:
         if live or events:
             state = {}
@@ -150,6 +157,11 @@ def _model_options() -> argparse.ArgumentParser:
                               f"{', '.join(MODEL_STEPS)}. MODEL: a model id or haiku, sonnet, opus")
     options.add_argument("--solvers", nargs="+", metavar="MODEL", help="blind solver models (default: sonnet haiku)")
     options.add_argument("--solver-runs", type=_positive, help="attempts per solver model (default: 2)")
+    options.add_argument("--solver-agent", choices=SOLVER_AGENTS,
+                         help="claude-code: Claude Code through Harbor; deep: the pipeline's own agent "
+                              f"(default: {SOLVER_AGENT})")
+    options.add_argument("--target-model", metavar="MODEL",
+                         help="the model whose difficulty is measured (default: the explorer's model)")
     return options
 
 
@@ -168,6 +180,11 @@ def main() -> None:
     run_parser.add_argument("--ref", help="release tag or 40-character commit; default: the target's ref")
     run_parser.add_argument("--live", action="store_true", help="show the run as a live dashboard")
     run_parser.add_argument("--events", action="store_true", help="print the run as JSON lines on stdout (web UI)")
+    run_parser.add_argument("--ambition", choices=AMBITIONS,
+                            help=f"how big a feature the explorer aims for (default: {EXPLORER_AMBITION})")
+    run_parser.add_argument("--escalate", type=int, metavar="N",
+                            help="times a task the target model always solves goes back to the explorer to build "
+                                 f"on (default: {ESCALATIONS}; 0: never)")
 
     harden_parser = commands.add_parser("harden", help="send accepted tasks through the red team again",
                                         parents=[model_options])
@@ -175,21 +192,34 @@ def main() -> None:
     harden_parser.add_argument("tasks", nargs="*", help="task names under tasks/ (default: all of the target's)")
     harden_parser.add_argument("--live", action="store_true", help="show the run as a live dashboard")
 
+    measure_parser = commands.add_parser("measure", parents=[model_options],
+                                         help="blind solvers attempt accepted tasks again; results join their evidence")
+    measure_parser.add_argument("--target", default="click")
+    measure_parser.add_argument("tasks", nargs="*", help="task names under tasks/ (default: all of the target's)")
+
     dashboard_parser = commands.add_parser("dashboard", help="accepted tasks and how each was validated")
     dashboard_parser.add_argument("task", nargs="?", help="a task name for its details (default: the overview)")
 
     args = parser.parse_args()
-    if args.command in ("check", "run", "harden"):
+    if args.command in ("check", "run", "harden", "measure"):
         model_args = {"models": {step: model for item in args.models for step, model in item.items()},
-                      "solver_models": args.solvers, "solver_runs": args.solver_runs}
+                      "solver_models": args.solvers, "solver_runs": args.solver_runs,
+                      "solver_agent": args.solver_agent, "target_model": args.target_model}
     if args.command == "check":
         sys.exit(check(**model_args))
     if args.command == "run":
         sys.exit(run(args.target, args.tasks, args.max_explorations, args.skip, repo=args.repo, ref=args.ref,
-                     live=args.live, events=args.events, **model_args))
+                     live=args.live, events=args.events, ambition=args.ambition, escalate=args.escalate,
+                     **model_args))
     if args.command == "harden":
         names = args.tasks or sorted(p.stem for p in (BASE_DIR / "evidence").glob(f"{args.target}-*.json"))
         sys.exit(run(args.target, 0, 0, [], harden=names, live=args.live, **model_args))
+    if args.command == "measure":
+        from hindsight_forge.measure import measure
+
+        names = args.tasks or sorted(p.stem for p in (BASE_DIR / "evidence").glob(f"{args.target}-*.json"))
+        model_args.pop("models")
+        sys.exit(measure(args.target, names, **model_args))
     if args.command == "dashboard":
         sys.exit(dashboard(args.task))
 

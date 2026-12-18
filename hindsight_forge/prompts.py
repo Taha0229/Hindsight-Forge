@@ -28,7 +28,7 @@ EXPLORER_SYSTEM = """You are an expert {repo} maintainer working in its reposito
 The repository root is `/`. You can read and edit files and run the existing tests with `run_tests`. \
 You cannot run other commands."""
 
-EXPLORER_TASK = """Implement one small, realistic new feature or behaviour change in {repo}, in an area \
+EXPLORER_TASK = """Implement one realistic new feature or behaviour change in {repo}, in an area \
 not listed in memory. No bug fixes. Change only files under {src_dirs}. All existing tests must still pass.
 Prefer a source file that memory does not list yet: tasks should spread across the code base.
 
@@ -37,17 +37,19 @@ What makes a good change:
 an opt-in behaviour, a more informative result or error.
 - Visible through the public interface and checkable offline with the repository's test tools \
 (no network, no terminal, no timing, no randomness).
-- Small but not trivial: about 20-100 changed lines in one or two files under {src_dirs}, with at \
-least one edge case or error condition a careless implementation would get wrong.
+- {ambition}
 - Backwards compatible: existing behaviour stays the same unless the new feature is used.
+- Clear to specify: the whole behaviour can be stated as rules in a short instruction.
 - Not a bug fix, refactor, rename, performance, typing or documentation change.
+
+A kind of feature to consider this time (only if it fits the code well; any good feature is fine): {kind}.
 
 How to work:
 - Read the repo map and the memory below first; open only the files you need.
 - You may write scratch tests as `{test_dir}/test_scratch_*.py` and run them with `run_tests`; \
 they are discarded. Do not edit existing tests.
 - Before finishing, run the whole suite with `run_tests` and make sure it passes.
-- Budget: at most about 50 tool calls. Do not use the `task` tool.
+- Budget: at most about {budget} tool calls. Do not use the `task` tool.
 
 Finish with a final message in exactly this form:
 FEATURE: <one line>
@@ -56,7 +58,53 @@ FILES: <changed files>
 SUMMARY: <2-4 sentences: what changed and how it behaves, including edge cases and errors>
 
 ## Memory (areas and files already explored; pick a different one)
+Accepted features are tagged with how a blind solver did on them. `easy` means it scored full marks \
+every time: aim above those.
 {memory}
+
+## Repo map
+{repo_map}
+
+## Test profile
+{test_profile}"""
+
+EXPLORER_AMBITION = {
+    "standard": "Small but not trivial: about 20-100 changed lines in one or two files under {src_dirs}, "
+                "with at least one edge case or error condition a careless implementation would get wrong.",
+    "hard": "Substantial: about 80-250 changed lines across two to four files under {src_dirs}. It should "
+            "interact with existing behaviour (how input is parsed or converted, how settings are inherited "
+            "or defaulted, how results and errors are reported), so an implementer must understand how the "
+            "code flows, not just add a branch. Include several edge cases and error conditions a careless "
+            "implementation would get wrong.",
+}
+EXPLORER_BUDGET = {"standard": 50, "hard": 70}
+
+# One suggestion per exploration, in turn, so the features vary in kind as well as in place.
+EXPLORER_KINDS = [
+    "an opt-in mode that changes how an existing flow processes its input",
+    "a setting whose value is inherited or combined across layers, such as parent objects or defaults",
+    "new behaviour that must also show up in a second place, such as help, messages or a summary",
+    "a new public helper or class built on the library's internals",
+    "a richer result or error that carries structured information callers can inspect",
+    "a constraint or validation feature with several interacting rules",
+]
+
+EXPLORER_ESCALATE = """Your feature passed every check, but it is too easy: a blind solver ({model}) \
+that saw only the task instruction scored {mean} on average. Build on it to make one harder feature: \
+extend it with a related capability that takes real understanding of the code to get right (more \
+interacting rules, more edge cases, another place where the behaviour must show up). The combined change \
+must still read as one coherent feature a maintainer would accept, described by one short instruction.
+
+Same rules as before: no bug fixes, only files under {src_dirs}, every existing test must pass, existing \
+behaviour unchanged unless the feature is used. Your current change is already in the working copy. You \
+may write scratch tests as `{test_dir}/test_scratch_*.py`. Budget: at most about {budget} tool calls. Do \
+not use the `task` tool.
+
+## Your feature so far
+{summary}
+
+Finish with the same final message as before (FEATURE, INTERFACE, FILES, SUMMARY), describing the whole \
+combined feature.
 
 ## Repo map
 {repo_map}

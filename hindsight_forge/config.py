@@ -84,6 +84,21 @@ def step_models(overrides: dict[str, str] | None = None) -> dict[str, str]:
 SOLVER_MODELS = tuple(resolve_model(m) for m in os.getenv("HF_SOLVER_MODELS", f"{SONNET},{HAIKU}").split(",")
                       if m.strip())
 SOLVER_RUNS = int(os.getenv("HF_SOLVER_RUNS", "2"))
+# How ambitious the explorer is: standard (20-100 lines, one or two files) or hard (80-250 lines,
+# two to four files, interacting with existing behaviour). HF_EXPLORER_AMBITION or --ambition.
+AMBITIONS = ("standard", "hard")
+EXPLORER_AMBITION = os.getenv("HF_EXPLORER_AMBITION", "hard")
+# A task the target model solves every time goes back to the explorer this many times, to build on it
+# (one task from the real commit). HF_ESCALATIONS or --escalate.
+ESCALATIONS = int(os.getenv("HF_ESCALATIONS", "1"))
+
+# How the solvers work: Claude Code through Harbor (claude-code), or the pipeline's own deep agent
+# with a 40-call budget (deep). HF_SOLVER_AGENT or --solver-agent.
+SOLVER_AGENTS = ("claude-code", "deep")
+SOLVER_AGENT = os.getenv("HF_SOLVER_AGENT", "claude-code")
+# The model whose difficulty is measured; empty: the explorer's model, so the score is the
+# self-solve score. HF_TARGET_MODEL or --target-model. It is always among the solvers.
+TARGET_MODEL = resolve_model(os.getenv("HF_TARGET_MODEL", "")) if os.getenv("HF_TARGET_MODEL") else ""
 
 LANGSMITH_DEFAULT_PROJECT = "hindsight-forge-local"
 

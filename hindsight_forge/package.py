@@ -1,6 +1,7 @@
 """The Harbor task package: files in the layout the hackathon guide specifies, and Harbor runs."""
 
 import json
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -83,6 +84,38 @@ def write_tests(task_dir: Path, slug: str, code: str, f2p: list[str], p2p_path: 
     (tests / test_file_name(slug)).write_text(code)
     (tests / "fail_to_pass.json").write_text(json.dumps(f2p, indent=0) + "\n")
     shutil.copy(p2p_path, tests / "pass_to_pass.json")
+
+
+def harbor_solve(task_dir: Path, models: list[str], runs: int, jobs_dir: Path, job_name: str) -> list[dict]:
+    """Claude Code attempts the task through Harbor, as a solver would: `runs` trials per model, at once.
+
+    It sees only the instruction and the repository; web search and fetch are off. Locally it runs on
+    the Claude subscription when CLAUDE_CODE_OAUTH_TOKEN is set (HF_SOLVER_AUTH=api to use the key),
+    otherwise on ANTHROPIC_API_KEY. One record per trial: the model, the source patch it left
+    (collected by the task's own hook) and Harbor's reward.
+    """
+    env = dict(os.environ)
+    if env.get("CLAUDE_CODE_OAUTH_TOKEN") and env.get("HF_SOLVER_AUTH", "").lower() != "api":
+        env["CLAUDE_FORCE_OAUTH"] = "1"
+    model_args = [arg for model in models for arg in ("-m", f"anthropic/{model}")]
+    run([str(HARBOR), "run", "-p", str(task_dir), "-a", "claude-code", *model_args, "-k", str(runs),
+         "-n", str(len(models) * runs), "-o", str(jobs_dir), "--job-name", job_name,
+         "--ak", "disable_web_search=true", "-q", "-y"], timeout=7200, check=False, env=env)
+
+    records = []
+    for result_file in sorted((jobs_dir / job_name).glob("*/result.json")):
+        result, trial = json.loads(result_file.read_text()), result_file.parent
+        model = ((result.get("config") or {}).get("agent") or {}).get("model_name") or ""
+        patch_file = trial / "artifacts" / "logs" / "artifacts" / "agent.patch"
+        exception = result.get("exception_info") or {}
+        records.append({
+            "model": model.split("/", 1)[-1], "agent": "claude-code", "trial": trial.name,
+            "patch": patch_file.read_text() if patch_file.exists() else "",
+            "harbor_reward": ((result.get("verifier_result") or {}).get("rewards") or {}).get("reward"),
+            "error": f"{exception.get('exception_type', '')}: {exception.get('exception_message', '')}"[:300]
+            if exception else "",
+        })
+    return records
 
 
 def harbor_run(task_dir: Path, agent: str, jobs_dir: Path) -> float | None:

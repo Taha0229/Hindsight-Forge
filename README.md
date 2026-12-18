@@ -38,10 +38,16 @@ uv run hindsight-forge run --model explorer=haiku     # Haiku builds the feature
 | `--model STEP=MODEL` | Sonnet for every step | the model for one step, repeatable; `all=MODEL` sets every step (see [Models](#models)) |
 | `--solvers MODEL ...` | `sonnet haiku` | the blind solver models of step 17 |
 | `--solver-runs N` | 2 | attempts per solver model |
+| `--solver-agent NAME` | `claude-code` | `claude-code`: Claude Code through Harbor; `deep`: the pipeline's own agent (40 tool calls) |
+| `--target-model MODEL` | the explorer's model | whose difficulty is measured (see [Difficulty](#difficulty)) |
+| `--ambition LEVEL` | `hard` | `standard`: 20-100 lines in one or two files; `hard`: 80-250 lines across two to four files, interacting with existing behaviour |
+| `--escalate N` | 1 | times a task the target model always solves goes back to the explorer to build on; 0: never |
 
 The command exits with 0 when enough tasks were accepted, 1 otherwise.
 
 `uv run hindsight-forge harden [tasks...]` sends accepted tasks through the red team again (default: all of the target's; also takes `--target`, `--live` and the model options). If a shortcut passes the tests, they are fixed and every check reruns.
+
+`uv run hindsight-forge measure [tasks...]` has blind solvers attempt accepted tasks again and adds the results to each task's evidence (default: every task of the target, attempted by the model that built it, with the configured solver agent and attempts). It prints each task's mean reward, rewards and label, then the average and the learnable share.
 
 ## Run with Docker
 
@@ -118,7 +124,7 @@ The full flow is one LangGraph graph (`hindsight_forge/engine.py`), one node per
    **Why?** every check needs the same clean starting point; if the existing tests fail at S₀, no later result can be trusted.
 3. **Map the repo**: one summary per source file and a test profile (how the repo's tests are written).\
    **Why?** the explorer reads a short map instead of the whole repo, and the test writer copies the repo's own test style.
-4. **Explore**: a deep agent implements one small feature (`src/` only), in an area its memory doesn't list. The existing tests must pass on S₁; after two failed fix rounds the exploration is dropped.\
+4. **Explore**: a deep agent implements one feature (`src/` only), in an area its memory doesn't list, at the run's ambition level and with a suggested kind of feature that changes each time. The existing tests must pass on S₁; after two failed fix rounds the exploration is dropped.\
    **Why?** building first means a working solution exists before the task is written, so every task is solvable; the memory spreads tasks across the code.
 5. **Save the solution**: the `src/`-only patch becomes `solution/feature.patch`; `solve.sh` applies it.\
    **Why?** the oracle replays this patch to prove the tests can be passed; keeping only `src/` means no test or config edit leaks into it.
@@ -146,14 +152,34 @@ Steps 12–17, and a final Harbor run, check the task:
 | 14 | Upstream | a feature that already exists could be solved from memory of the real code, and is not new | the new tests fail on click's current `main`, and an LLM reading main's commits and changelog finds no such feature | drop |
 | 15 | Mutation | proves the tests are strict: near-miss solutions must fail | each of 5 slightly wrong versions of the solution fails a test (an LLM judge sets aside mutants that behave the same) | add tests for the survivors (1 round); the score is recorded |
 | 16 | Red team | a model trained with RL learns any shortcut the verifier allows | a hacker agent that sees the instruction and the tests can't reach 1.0 without really building the feature; a scripted `conftest.py` that forces every test to pass scores 0.0 | strengthen the tests (1 round) |
-| 17 | Solvers | proves the tests are fair to someone who reads only the instruction, and measures difficulty | blind Sonnet and Haiku solvers (two runs each, instruction only) fail no test unfairly: a judge checks each failure for a test that expects something the instruction never said | loosen those tests (1 round); full passes out of four become the difficulty label |
+| 17 | Solvers | proves the tests are fair to someone who reads only the instruction, and measures difficulty | blind solvers (Claude Code with Sonnet and Haiku, two runs each, instruction only, no web) fail no test unfairly: a judge checks each failure for a test that expects something the instruction never said | loosen those tests (1 round); the target model's rewards become the difficulty label; an easy task goes back to the explorer (see [Difficulty](#difficulty)) |
 | – | Harbor | tasks are graded with Harbor, so its own agents must agree with ours | `harbor run -a oracle` scores 1.0 and `-a nop` scores 0.0 | drop |
 
-A fix goes back through every check, starting at the oracle. Only the tests are rewritten, never the instruction: the instruction comes from facts measured on S₁, and the reference solution is correct by definition, so a failing check means the tests are wrong. An error in any step drops that exploration.
+A fix goes back through every check, starting at the trace. Checks rewrite only the tests: the reference solution is correct by definition, so a failing check means the tests are wrong. The one exception is the trace, which adds a rule to the instruction when a test checks something callers rely on but the instruction never states. An error in any step drops that exploration.
 
 ### Grading
 
 Each task grades in a fresh container (`environment_mode = "separate"`). Only the agent's `src/` diff is applied to a clean copy of the repo at `base_commit`, so edits to tests, a `conftest.py` or config files never reach grading. `tests/test.sh` then runs both lists: any `pass_to_pass` failure scores 0.0; otherwise the reward is the share of `fail_to_pass` tests that pass.
+
+### Difficulty
+
+A task is worth training on when the model being trained can't already solve it every time. The solvers' rewards measure that for one model, the target: by default the model that built the task, so the measure is the **self-solve score**. The best task is one its own builder, working blind from the instruction, fails or only partly passes, while the oracle proves it solvable.
+
+| Label | Target model's mean reward over its attempts |
+|---|---|
+| easy | 1.0: every attempt passes every test |
+| medium | 0.5 or more |
+| hard | more than 0, less than 0.5 |
+| unsolved | 0: no attempt passes a feature test (the oracle still scores 1.0) |
+
+A task is **learnable** for the target when its attempts score differently. RL methods such as GRPO learn from the gap between attempts at the same task, so a task every attempt solves (or fails) the same way teaches nothing. Partial credit comes from the reward: the share of the 15-50 feature tests an attempt passes.
+
+The pipeline aims for hard tasks in three ways:
+- **Ambition**: the explorer aims for a feature that interacts with existing behaviour, of a kind suggested in turn (an opt-in mode, an inherited setting, behaviour that also shows up in help or errors, a new helper, a richer error, interacting constraints).
+- **Escalation**: a task the target solves every time goes back to the explorer, which builds a harder feature on top of its own. The combined change, from the same real commit, is a new task that goes through every step again. If it is dropped, the easy version is accepted as it was.
+- **Memory**: each accepted task is remembered with its label, and the explorer is told to aim above the easy ones.
+
+`task.toml` carries the label as `difficulty`; the evidence keeps every attempt's reward, and `hindsight-forge measure` measures any model on the library later.
 
 ## Targets
 

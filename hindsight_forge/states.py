@@ -41,6 +41,8 @@ class Attempt(BaseModel):
     """One exploration and the task written from it."""
 
     number: int
+    escalation: int = 0  # times the explorer built on its own easy feature
+    fallback: "Attempt | None" = None  # the easy version, accepted if the harder one is dropped
     dir: str  # runs/<run_id>/attempt-<n>
     task_dir: str  # the Harbor task package being built
     s1_dir: str | None = None  # S₀ + feature.patch, a working copy on the host
@@ -75,6 +77,10 @@ class ForgeInput(BaseModel):
     models: dict[str, str] = Field(default_factory=dict)  # model per step (config.MODEL_STEPS); missing: the defaults
     solver_models: list[str] = Field(default_factory=list)  # blind solvers; empty: config.SOLVER_MODELS
     solver_runs: int = 0  # attempts per solver model; 0: config.SOLVER_RUNS
+    solver_agent: str = ""  # claude-code or deep; empty: config.SOLVER_AGENT
+    target_model: str = ""  # whose difficulty is measured; empty: the explorer's model
+    ambition: str = ""  # standard or hard; empty: config.EXPLORER_AMBITION
+    escalate: int = -1  # times an easy task goes back to the explorer; -1: config.ESCALATIONS
 
 
 class ForgeState(ForgeInput):

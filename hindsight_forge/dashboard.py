@@ -25,6 +25,7 @@ from rich.text import Text
 
 from hindsight_forge.analysis import changed_files
 from hindsight_forge.config import BASE_DIR, DEFAULT_MODEL, RUNS_DIR, SOLVER_MODELS, SOLVER_RUNS, step_models
+from hindsight_forge.difficulty import target_summary
 from hindsight_forge.enums import ForgeNodes as N
 
 TASKS_DIR, EVIDENCE_DIR = BASE_DIR / "tasks", BASE_DIR / "evidence"
@@ -52,6 +53,7 @@ STEPS = [  # graph node, plan step, label
     (N.MUTATION_TESTING, "15", "Mutation testing"),
     (N.RED_TEAM, "16", "Red team"),
     (N.SOLVER_CHECK, "17", "Solver check"),
+    (N.ESCALATE, "↺", "Escalate: build on an easy feature"),
     (N.ACCEPT, "✓", "Accept: Harbor oracle and nop"),
     (N.DROP, "✗", "Drop"),
 ]
@@ -76,6 +78,26 @@ def describe_models(models: dict[str, str]) -> str:
 def task_models(task: dict) -> dict[str, str]:
     """The model of each pipeline step that made the task (one model for tasks made before per-step models)."""
     return task.get("models") or {"all": task.get("model", DEFAULT_MODEL)}
+
+
+def task_target(task: dict) -> dict:
+    """How the target model did: the latest `measure` run, else the pipeline's solvers (for tasks made
+    before targets, the model that built the task is the target)."""
+    for record in reversed(task.get("measurements") or []):
+        if record.get("target"):
+            return {**record["target"], "agent": record.get("agent", "")}
+    if task["solver"].get("target"):
+        return {**task["solver"]["target"], "agent": task["solver"].get("agent", "deep")}
+    explorer = task_models(task).get("explorer") or task.get("model", DEFAULT_MODEL)
+    summary = target_summary(task["solver"].get("runs", []), explorer, explorer)
+    return {**summary, "agent": "deep"} if summary else {}
+
+
+def target_cell(goal: dict) -> Text:
+    if not goal:
+        return Text("–", style=DIM)
+    style = {"easy": WARN, "medium": GOOD, "hard": GOOD, "unsolved": ACCENT}.get(goal["label"], DIM)
+    return Text.assemble((f"{goal['mean']:.2f}", f"bold {style}"), (f"\n{goal['label']}", style))
 
 
 def solver_columns(tasks: list[dict]) -> list[str]:
@@ -204,6 +226,9 @@ def overview(console: Console) -> None:
     solver_runs = [r for t in tasks for r in t["solver"].get("runs", [])]
     solvers = solver_columns(tasks)
     pipelines = " / ".join(dict.fromkeys(describe_models(task_models(t)) for t in tasks))
+    goals = [g for t in tasks if (g := task_target(t))]
+    self_solve = sum(g["mean"] for g in goals) / len(goals) if goals else None
+    learnable = sum(g["learnable"] for g in goals)
 
     # Header
     console.print(Panel(Group(
@@ -215,7 +240,7 @@ def overview(console: Console) -> None:
 
     # Headline numbers
     tiles = Table.grid(expand=True, padding=(0, 1))
-    for _ in range(6):
+    for _ in range(7):
         tiles.add_column(ratio=1)
     tiles.add_row(
         tile("tasks accepted", str(len(tasks)), f"{len(runs)} runs"),
@@ -226,6 +251,9 @@ def overview(console: Console) -> None:
              GOOD if killed_done == killed_total else WARN),
         tile("harbor matrix", f"{harbor_ok}/{len(tasks)}", "oracle 1.0 · nop 0.0",
              GOOD if harbor_ok == len(tasks) else BAD),
+        tile("self-solve", "–" if self_solve is None else f"{self_solve:.2f}",
+             f"mean blind reward · learnable {learnable}/{len(goals)}",
+             DIM if self_solve is None else WARN if self_solve >= 0.95 else GOOD),
     )
     console.print(tiles)
 
@@ -243,6 +271,7 @@ def overview(console: Console) -> None:
     matrix.add_column("Red team", justify="center")
     for model in solvers:
         matrix.add_column(short_model(model), justify="center")
+    matrix.add_column("Target", justify="center")
     matrix.add_column("Retries", justify="center")
     for i, t in enumerate(tasks, 1):
         oracle, nop = t["harbor"].get("oracle"), t["harbor"].get("nop")
@@ -260,6 +289,7 @@ def overview(console: Console) -> None:
             mark(new_upstream, "new", "exists"), ratio(t["mutation"].get("score", "")),
             Text("–", style=DIM) if shortcut is None else mark(not shortcut, "held", "hacked"),
             *[ratio(by_model.get(m, "")) for m in solvers],
+            target_cell(task_target(t)),
             Text(str(retries), style=WARN if retries else DIM),
         )
     console.print(Panel(matrix, box=box.ROUNDED, border_style=DIM, padding=(0, 1)))
@@ -525,9 +555,9 @@ class LiveRun:
         if "result" in chunk:
             self.status[name] = "error" if chunk.get("error") else "done"
             return
-        if name == N.EXPLORE.value:  # a new exploration: reset the per-task steps
+        if name in (N.EXPLORE.value, N.ESCALATE.value):  # a new feature: reset the per-task steps
             for node, _, _ in STEPS:
-                if node.value not in SETUP:
+                if node.value not in SETUP and node.value != name:
                     self.status.pop(node.value, None)
         self.status[name] = "running"
         self.runs[name] += 1

@@ -21,13 +21,15 @@ from langgraph.types import Checkpointer, Command
 from hindsight_forge import prompts
 from hindsight_forge.agents import create_coding_agent, final_text
 from hindsight_forge.analysis import analyze, changed_files
-from hindsight_forge.config import (BASE_DIR, HARBOR_VERSION_PREFIX, REPO_CACHE_DIR, RUNS_DIR, SOLVER_MODELS,
-                                    SOLVER_RUNS, init_langsmith, load_target, step_models)
+from hindsight_forge.config import (BASE_DIR, ESCALATIONS, EXPLORER_AMBITION, HARBOR_VERSION_PREFIX,
+                                    REPO_CACHE_DIR, RUNS_DIR, SOLVER_AGENT, SOLVER_MODELS, SOLVER_RUNS,
+                                    TARGET_MODEL, init_langsmith, load_target, step_models)
+from hindsight_forge.difficulty import target_summary
 from hindsight_forge.enums import ForgeNodes as N
 from hindsight_forge.environment import build_image, image_tag, render_dockerfile
 from hindsight_forge.llm import ask, ask_text, get_model
 from hindsight_forge.logging_utils import get_logger
-from hindsight_forge.package import (harbor_run, test_file_name, write_static,
+from hindsight_forge.package import (harbor_run, harbor_solve, test_file_name, write_static,
                                      write_task_toml, write_tests)
 from hindsight_forge.parsers import (DiversityVerdict, GoalSpec, MutantSet,
                                      RevisedFacts, TestFile, TestTrace, UpstreamVerdict, Verdict)
@@ -46,7 +48,6 @@ CACHE_DIR = RUNS_DIR / "cache"
 
 MAX_FIX_ROUNDS = {"oracle": 3, "nop": 1, "trace": 2, "instruction": 2, "mutation": 1, "red_team": 1, "solver": 1}
 EXPLORER_FIX_ROUNDS = 2
-EXPLORER_TOOL_LIMIT = 50
 MUTANT_COUNT = 5
 
 FORCE_PASS_CONFTEST = '''import pytest
@@ -102,6 +103,16 @@ def _quoted(quote: str, instruction: str) -> bool:
     return bool(parts) and sum(map(len, parts)) >= 12 and all(p in _normalize(instruction) for p in parts)
 
 
+def short(model: str | None) -> str:
+    return (model or "?").removeprefix("claude-")
+
+
+def _never_ran(solver_run: dict) -> bool:
+    """A Harbor trial that failed before the agent could work: an error, no patch, and not a timeout."""
+    error = solver_run.get("error") or ""
+    return bool(error) and not solver_run.get("patch", "").strip() and "Timeout" not in error
+
+
 def _test_names(f2p: list[str]) -> list[str]:
     """Test functions, without the file or parameters: `TestX::test_y`, `test_z`."""
     return list(dict.fromkeys(t.split("::", 1)[-1].split("[")[0] for t in f2p))
@@ -145,6 +156,7 @@ class ForgeEngine:
             (N.MUTATION_TESTING, self.test_mutants),
             (N.RED_TEAM, self.red_team),
             (N.SOLVER_CHECK, self.check_solvers),
+            (N.ESCALATE, self.escalate),
             (N.LOAD_TASK, self.load_task),
             (N.ACCEPT, self.accept),
             (N.DROP, self.drop),
@@ -238,23 +250,29 @@ class ForgeEngine:
         base_ref, base_commit = resolve_ref(repo, target.ref)
         logger.info(f"Pinned {target.name} {base_ref} = {base_commit}")
 
-        # Every model, resolved once: each step's, then the solvers'.
+        # Every model, resolved once: each step's, then the solvers'. The target model, whose
+        # difficulty is measured, is always among the solvers.
         models = step_models(state.models)
-        solver_models = state.solver_models or list(SOLVER_MODELS)
-        solver_runs = state.solver_runs or SOLVER_RUNS
-        logger.info(f"Models: {models}; solvers {solver_models} x{solver_runs}")
+        target_model = state.target_model or TARGET_MODEL or models["explorer"]
+        solver_models = list(dict.fromkeys([*(state.solver_models or SOLVER_MODELS), target_model]))
+        solver_runs, solver_agent = state.solver_runs or SOLVER_RUNS, state.solver_agent or SOLVER_AGENT
+        ambition, escalate = state.ambition or EXPLORER_AMBITION, ESCALATIONS if state.escalate < 0 else state.escalate
+        logger.info(f"Models: {models}; solvers {solver_models} x{solver_runs} ({solver_agent}), target {target_model}")
 
         run_dir = RUNS_DIR / state.run_id
         run_dir.mkdir(parents=True, exist_ok=True)
         update_manifest(run_dir, run_id=state.run_id, target=target.model_dump(), base_ref=base_ref,
                         base_commit=base_commit, harbor_version=harbor_version, models=models,
-                        solver_models=solver_models, solver_runs=solver_runs)
+                        solver_models=solver_models, solver_runs=solver_runs, solver_agent=solver_agent,
+                        target_model=target_model, ambition=ambition, escalate=escalate)
 
         return Command(
             goto=N.BUILD_BASE_IMAGE.value,
             update={"target": target, "run_dir": str(run_dir), "repo_cache": str(repo),
                     "base_ref": base_ref, "base_commit": base_commit, "harbor_version": harbor_version,
-                    "models": models, "solver_models": solver_models, "solver_runs": solver_runs},
+                    "models": models, "solver_models": solver_models, "solver_runs": solver_runs,
+                    "solver_agent": solver_agent, "target_model": target_model, "ambition": ambition,
+                    "escalate": escalate},
         )
 
     def build_base_image(self, state: ForgeState) -> Command[Literal[N.MAP_REPO.value]]:  # type: ignore
@@ -334,16 +352,33 @@ class ForgeEngine:
 
         workdir = fresh_copy(state.s0_src, attempt_dir / "explorer")
         memory = self._memory_path(state)
+        src_dirs = ", ".join(f"`{d}/`" for d in target.src_dirs)
+        task = prompts.EXPLORER_TASK.format(
+            repo=target.name, src_dirs=src_dirs, test_dir=target.test_dir,
+            ambition=prompts.EXPLORER_AMBITION[state.ambition].format(src_dirs=src_dirs),
+            kind=prompts.EXPLORER_KINDS[(number - 1) % len(prompts.EXPLORER_KINDS)],
+            budget=prompts.EXPLORER_BUDGET[state.ambition],
+            memory=memory.read_text() if memory.exists() else "(empty)",
+            repo_map=state.repo_map, test_profile=state.test_profile)
+        command = self._build_feature(state, attempt, workdir, task, attempt_dir / "s1")
+        if command is None:
+            self._remember(state, attempt, "explored")
+            return Command(goto=N.SAVE_SOLUTION.value, update={"explorations": number, "attempt": attempt})
+        return command
+
+    def _build_feature(self, state: ForgeState, attempt: Attempt, workdir: Path, task: str,
+                       s1_dir: Path) -> Command | None:
+        """The explorer works in `workdir` until the existing tests pass on S₀ + its source patch (S₁).
+
+        Sets the attempt's summary and S₁; returns a drop command if it changed nothing or broke the tests.
+        """
+        target = state.target
+        src_dirs = ", ".join(f"`{d}/`" for d in target.src_dirs)
         agent = create_coding_agent(
             "explorer", prompts.EXPLORER_SYSTEM.format(repo=target.name), state.base_image, target,
             workdir, writable=[f"/{d}/**" for d in target.src_dirs] + [f"/{target.test_dir}/**"],
-            tool_limit=EXPLORER_TOOL_LIMIT, model=state.models["explorer"])
-        src_dirs = ", ".join(f"`{d}/`" for d in target.src_dirs)
-        messages = [HumanMessage(prompts.EXPLORER_TASK.format(
-            repo=target.name, src_dirs=src_dirs, test_dir=target.test_dir,
-            memory=memory.read_text() if memory.exists() else "(empty)",
-            repo_map=state.repo_map, test_profile=state.test_profile))]
-
+            tool_limit=prompts.EXPLORER_BUDGET[state.ambition], model=state.models["explorer"])
+        messages = [HumanMessage(task)]
         for fix_round in range(EXPLORER_FIX_ROUNDS + 1):
             result = agent.invoke({"messages": messages}, {"recursion_limit": 300})
             messages = result["messages"]
@@ -354,7 +389,7 @@ class ForgeEngine:
                 return self._drop(attempt, "the explorer changed nothing under the source folders")
 
             # S₁ = S₀ + the source-only patch; the pipeline runs the existing tests on it itself.
-            s1 = make_version(state.s0_src, patch, attempt_dir / "s1")
+            s1 = make_version(state.s0_src, patch, s1_dir)
             tests = run_tests(state.base_image, target, s1)
             if tests.returncode == 0:
                 break
@@ -368,9 +403,45 @@ class ForgeEngine:
 
         attempt.s1_dir = str(s1)
         self._log(attempt, f"explore: S₁ built, existing tests pass: {tests.stdout.strip().splitlines()[-1]}")
-        self._remember(state, attempt, "explored")
-        (attempt_dir / "explorer_summary.md").write_text(attempt.explorer_summary)
-        return Command(goto=N.SAVE_SOLUTION.value, update={"explorations": number, "attempt": attempt})
+        (Path(attempt.dir) / "explorer_summary.md").write_text(attempt.explorer_summary)
+        return None
+
+    def _accept_easy(self, easy: Attempt, why: str) -> Command:
+        easy = easy.model_copy(deep=True)
+        self._log(easy, f"escalate: {why}; accepting the easy version")
+        return Command(goto=N.ACCEPT.value, update={"attempt": easy})
+
+    def escalate(self, state: ForgeState) -> Command[Literal[N.SAVE_SOLUTION.value, N.DROP.value, N.ACCEPT.value]]:  # type: ignore
+        """An easy task goes back to the explorer, which builds a harder feature on top of it.
+
+        The combined change, from the same real commit, becomes a new task and goes through every step
+        again. If it is dropped anywhere, the easy version is accepted as it was.
+        """
+        try:
+            return self._escalate(state)
+        except Exception as e:  # the easy version passed every check: keep it
+            logger.exception("escalate failed")
+            return self._accept_easy(state.attempt, f"error while building on it: {type(e).__name__}: {str(e)[:200]}")
+
+    def _escalate(self, state: ForgeState) -> Command:
+        easy, target = state.attempt.model_copy(deep=True), state.target
+        level = easy.escalation + 1
+        attempt_dir = Path(easy.dir if not easy.fallback else Path(easy.dir).parent) / f"escalation-{level}"
+        goal = easy.solver.get("target", {})
+        self._remember(state, easy, f"easy for {short(goal.get('model'))} (mean {goal.get('mean')}): escalated")
+        easy.fallback = None
+        attempt = Attempt(number=easy.number, dir=str(attempt_dir), task_dir=str(attempt_dir / "task"),
+                          escalation=level, fallback=easy,
+                          events=[f"escalate: {easy.slug} was easy for {goal.get('model')} "
+                                  f"(mean {goal.get('mean')}); the explorer builds on it (level {level})"])
+        workdir = make_version(state.s0_src, self._patch(easy), attempt_dir / "explorer")
+        src_dirs = ", ".join(f"`{d}/`" for d in target.src_dirs)
+        task = prompts.EXPLORER_ESCALATE.format(
+            model=goal.get("model"), mean=goal.get("mean"), src_dirs=src_dirs, test_dir=target.test_dir,
+            budget=prompts.EXPLORER_BUDGET[state.ambition], summary=easy.explorer_summary,
+            repo_map=state.repo_map, test_profile=state.test_profile)
+        return self._build_feature(state, attempt, workdir, task, attempt_dir / "s1") or \
+            Command(goto=N.SAVE_SOLUTION.value, update={"attempt": attempt})
 
     @guarded
     def save_solution(self, state: ForgeState) -> Command[Literal[N.DIFF_AND_FILTER.value]]:  # type: ignore
@@ -757,52 +828,80 @@ class ForgeEngine:
                 return fix
         return Command(goto=N.SOLVER_CHECK.value, update={"attempt": attempt})
 
+    def run_solvers(self, state: ForgeState, attempt: Attempt) -> list[dict]:
+        """Blind attempts at the task, which see only the instruction and the repository: each solver
+        model `solver_runs` times. One record per attempt, with the source patch it left."""
+        target = state.target
+        if state.solver_agent == "claude-code":
+            jobs = Path(attempt.dir) / "jobs"
+            job = f"solvers-{len(list(jobs.glob('solvers-*'))) + 1}" if jobs.exists() else "solvers-1"
+            return harbor_solve(Path(attempt.task_dir), state.solver_models, state.solver_runs, jobs, job)
+        runs = []
+        for model in state.solver_models:
+            for i in range(state.solver_runs):
+                work = fresh_copy(state.s0_src, Path(attempt.dir) / f"solver-{model}-{i + 1}")
+                agent = create_coding_agent(
+                    "solver", prompts.SOLVER_SYSTEM.format(repo=target.name), state.base_image, target, work,
+                    writable=[f"/{d}/**" for d in target.src_dirs] + [f"/{target.test_dir}/**"],
+                    tool_limit=40, model=model)
+                agent.invoke({"messages": [HumanMessage(prompts.SOLVER_TASK.format(
+                    test_dir=target.test_dir, instruction=attempt.instruction))]}, {"recursion_limit": 250})
+                runs.append({"model": model, "agent": "deep", "patch": src_patch(work, target.src_dirs)})
+        return runs
+
     @guarded
-    def check_solvers(self, state: ForgeState) -> Command[Literal[N.ACCEPT.value, N.WRITE_TESTS.value]]:  # type: ignore
-        """Step 17: blind solvers see only the instruction; a judge separates solver errors from unfair tests."""
-        attempt, target = state.attempt.model_copy(deep=True), state.target
+    def check_solvers(self, state: ForgeState) -> Command[Literal[N.ACCEPT.value, N.WRITE_TESTS.value, N.ESCALATE.value]]:  # type: ignore
+        """Step 17: blind solvers see only the instruction; a judge separates solver errors from unfair tests.
+
+        Their rewards measure the difficulty for the target model: by default the explorer's own model,
+        which gives the self-solve score (the best task is one its builder can't solve blind).
+        """
+        attempt = state.attempt.model_copy(deep=True)
         if "solver" in state.skip:
             return Command(goto=N.ACCEPT.value, update={"attempt": attempt})
         tests_dir = self._tests_dir(attempt)
 
         if "runs" not in attempt.solver:
-            runs = []
-            for model in state.solver_models:  # by default a stronger and a weaker model, two runs each
-                for i in range(state.solver_runs):
-                    work = fresh_copy(state.s0_src, Path(attempt.dir) / f"solver-{model}-{i + 1}")
-                    agent = create_coding_agent(
-                        "solver", prompts.SOLVER_SYSTEM.format(repo=target.name), state.base_image, target, work,
-                        writable=[f"/{d}/**" for d in target.src_dirs] + [f"/{target.test_dir}/**"],
-                        tool_limit=40, model=model)
-                    agent.invoke({"messages": [HumanMessage(prompts.SOLVER_TASK.format(
-                        test_dir=target.test_dir, instruction=attempt.instruction))]}, {"recursion_limit": 250})
-                    runs.append({"model": model, "patch": src_patch(work, target.src_dirs)})
-            attempt.solver["runs"] = runs
+            attempt.solver["runs"] = self.run_solvers(state, attempt)
+            attempt.solver["agent"] = state.solver_agent
 
         unfair = []
         for solver_run in attempt.solver["runs"]:
+            if _never_ran(solver_run):  # e.g. the agent failed to install: not a solver's result
+                solver_run["reward"], solver_run["failed"] = None, []
+                continue
             result = grade(state.base_image, tests_dir, solver_run["patch"])
             solver_run["reward"], solver_run["failed"] = result.reward, result.f2p_failed
-            if 0 < len(result.f2p_failed) and "fairness" not in solver_run:
+            if solver_run["patch"].strip() and result.f2p_failed and "fairness" not in solver_run:
                 verdict = ask(Verdict, prompts.FAIRNESS.format(
                     instruction=attempt.instruction, failure=failure_excerpt(result.log, 5000),
                     test_code=attempt.test_code, patch=solver_run["patch"][:8000]), model=state.models["fairness"])
                 solver_run["fairness"] = {"test_unfair": verdict.yes, "reason": verdict.reason}
                 if verdict.yes:
                     unfair.append(verdict.reason)
-        passes = sum(r["reward"] == 1.0 for r in attempt.solver["runs"])
-        attempt.solver["difficulty"] = f"{passes}/{len(attempt.solver['runs'])}"
+        graded = [r for r in attempt.solver["runs"] if r["reward"] is not None]
+        if len(graded) < len(attempt.solver["runs"]):
+            logger.warning(f"{len(attempt.solver['runs']) - len(graded)} solver attempt(s) never ran: "
+                           f"{[r.get('error') for r in attempt.solver['runs'] if r['reward'] is None][:2]}")
+        passes = sum(r["reward"] == 1.0 for r in graded)
+        attempt.solver["difficulty"] = f"{passes}/{len(graded)}"
         attempt.solver["by_model"] = {
             model: f"{sum(r['reward'] == 1.0 for r in rs)}/{len(rs)}"
-            for model in dict.fromkeys(r["model"] for r in attempt.solver["runs"])
-            if (rs := [r for r in attempt.solver["runs"] if r["model"] == model])}
+            for model in dict.fromkeys(r["model"] for r in graded)
+            if (rs := [r for r in graded if r["model"] == model])}
+        attempt.solver["target"] = target_summary(attempt.solver["runs"], state.target_model, state.models["explorer"])
+        goal = attempt.solver["target"]
         self._log(attempt, f"solver_check: {attempt.solver['difficulty']} full passes {attempt.solver['by_model']}, "
-                           f"rewards {[r['reward'] for r in attempt.solver['runs']]}")
+                           f"rewards {[(r['model'], r['reward']) for r in attempt.solver['runs']]}; target "
+                           f"{goal.get('model')} mean {goal.get('mean')} spread {goal.get('spread')} "
+                           f"-> {goal.get('label')}")
         if unfair:
             fix = self._fix_tests(attempt, "solver", "A fair solver failed tests that expect something the "
                                   "instruction never said. Loosen them:\n" + "\n".join(unfair))
             if fix:
                 return fix
+        if goal.get("label") == "easy" and attempt.escalation < state.escalate and not state.harden:
+            return Command(goto=N.ESCALATE.value, update={"attempt": attempt})
         return Command(goto=N.ACCEPT.value, update={"attempt": attempt})
 
     @guarded
@@ -840,7 +939,8 @@ class ForgeEngine:
         """Official Harbor oracle and nop runs, then the package joins tasks/ with its evidence."""
         attempt, target = state.attempt.model_copy(deep=True), state.target
         task_dir = Path(attempt.task_dir)
-        write_task_toml(task_dir, state, attempt.slug, attempt.title, attempt.solver.get("difficulty", "unrated"))
+        difficulty = attempt.solver.get("target", {}).get("label") or "unrated"
+        write_task_toml(task_dir, state, attempt.slug, attempt.title, difficulty)
         jobs = Path(attempt.dir) / "jobs"
         oracle, nop = harbor_run(task_dir, "oracle", jobs), harbor_run(task_dir, "nop", jobs)
         self._log(attempt, f"harbor: oracle {oracle}, nop {nop}")
@@ -865,20 +965,30 @@ class ForgeEngine:
             "upstream": attempt.upstream, "mutation": attempt.mutation,
             "trace": attempt.trace, "red_team": attempt.red_team, "solver": attempt.solver,
             "fix_rounds": attempt.fix_rounds, "events": attempt.events,
+            "escalated_from": {"slug": attempt.fallback.slug, "title": attempt.fallback.title,
+                               "target": attempt.fallback.solver.get("target", {})} if attempt.fallback else None,
         }
         (EVIDENCE_DIR / f"{name}.json").write_text(json.dumps(evidence, indent=1) + "\n")
-        self._remember(state, attempt, f"accepted as {name}")
+        goal = attempt.solver.get("target") or {}
+        self._remember(state, attempt, f"accepted as {name}" + (
+            f", {goal['label']} for {short(goal['model'])} (mean {goal['mean']})" if goal else ""))
         accepted = [*state.accepted, attempt.slug]
         logger.info(f"Accepted {name} ({len(accepted)}/{state.task_count})")
         return Command(goto=self._next(state, len(accepted)), update={"attempt": attempt, "accepted": accepted})
 
-    def drop(self, state: ForgeState) -> Command[Literal[N.EXPLORE.value, END]]:  # type: ignore
-        """A dropped exploration is logged; the next one starts."""
+    def drop(self, state: ForgeState) -> Command[Literal[N.EXPLORE.value, N.ACCEPT.value, END]]:  # type: ignore
+        """A dropped exploration is logged; the next one starts. A dropped escalation falls back to the
+        easy version it was built on, which had passed every check."""
         attempt = state.attempt
         record = {"attempt": attempt.number, "slug": attempt.slug, "reason": attempt.drop_reason, "events": attempt.events}
+        if attempt.escalation:
+            record["escalation"] = attempt.escalation
         logger.info(f"Dropped attempt {attempt.number}: {attempt.drop_reason}")
         with (Path(state.run_dir) / "dropped.jsonl").open("a") as f:
             f.write(json.dumps(record) + "\n")
+        if attempt.fallback is not None:
+            self._remember(state, attempt, f"dropped escalation: {attempt.drop_reason[:120]}")
+            return self._accept_easy(attempt.fallback, f"the harder version was dropped: {attempt.drop_reason[:200]}")
         explorations = max(state.explorations, attempt.number)
         state.explorations = explorations
         return Command(goto=self._next(state, len(state.accepted)),
