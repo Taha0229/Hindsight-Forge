@@ -57,6 +57,7 @@ class Attempt(BaseModel):
     upstream: dict[str, Any] = Field(default_factory=dict)
     mutation: dict[str, Any] = Field(default_factory=dict)
     red_team: dict[str, Any] = Field(default_factory=dict)
+    trace: dict[str, Any] = Field(default_factory=dict)  # each test's instruction quotes, and the fixes
     solver: dict[str, Any] = Field(default_factory=dict)
     events: list[str] = Field(default_factory=list)  # validation evidence, in order
     drop_reason: str = ""

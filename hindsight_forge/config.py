@@ -39,6 +39,7 @@ MODEL_STEPS = {
     "diversity": "step 8: is the new spec a duplicate of an accepted task",
     "instruction": "step 10: writes instruction.md",
     "tests": "step 11: writes the tests, and rewrites them when a check sends them back",
+    "trace": "step 11: quotes the instruction sentence behind each test, and picks the fix for the rest",
     "upstream": "step 14: reads upstream main's commits and changelog",
     "mutants": "step 15: writes slightly wrong versions of the solution",
     "equivalence": "step 15: is a surviving mutant really wrong",

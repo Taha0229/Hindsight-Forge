@@ -162,7 +162,7 @@ def main() -> None:
     run_parser.add_argument("--target", default="click", help="name of a file in targets/")
     run_parser.add_argument("--tasks", type=int, default=5, help="accepted tasks to produce")
     run_parser.add_argument("--max-explorations", type=int, default=12)
-    run_parser.add_argument("--skip", nargs="*", default=[], choices=["mutation", "red_team", "solver"],
+    run_parser.add_argument("--skip", nargs="*", default=[], choices=["trace", "mutation", "red_team", "solver"],
                             help="optional checks to skip")
     run_parser.add_argument("--repo", help="local clone (or URL) to read the target from; default: the target's repo_url")
     run_parser.add_argument("--ref", help="release tag or 40-character commit; default: the target's ref")

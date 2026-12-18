@@ -186,6 +186,46 @@ TESTS_FIX = """The test file must change.
 
 Return the complete corrected test file. Keep every test that is fine; follow the same rules."""
 
+TRACE = """Trace a coding task's tests to its instruction. The solver sees only the instruction, so \
+a test may check only what the instruction states, or what every correct implementation of it must do.
+
+For each test listed below, quote the instruction sentences that require what the test checks, each \
+copied verbatim (a whole sentence or bullet, without the leading "- "). Then list every detail the \
+test checks that no sentence states: an exact message, an exception type, a default, a return type, \
+the order of results, an edge case's outcome. Behaviour that follows necessarily from a stated \
+requirement counts as stated. For each unstated detail, pick the fix:
+- instruction: callers would rely on it (a return value, an exception type, a public default), so \
+the instruction should state it;
+- test: it is incidental (wording, formatting, an internal value), so the test should stop checking it.
+
+## Instruction
+{instruction}
+
+## Tests to trace (one entry each, names exactly as listed)
+{tests}
+
+## Test file
+```python
+{test_code}
+```"""
+
+TRACE_RETRY = """
+
+## Your previous trace of these tests was not usable
+{problems}
+Quote the instruction exactly, character for character, or list the detail as unstated."""
+
+INSTRUCTION_ADD = """The task instruction below leaves out details that callers rely on. Add each \
+detail as a general rule in the instruction's own style: a new requirement bullet, or a few words in an \
+existing one. State the rule only: no examples, no test inputs or expected values, never the tests. Change \
+nothing else, and return the complete instruction.
+
+## Instruction
+{instruction}
+
+## Details to state
+{details}"""
+
 ## Step 14: upstream
 
 UPSTREAM = """A coding task asks for the feature below in {repo} at release {base_ref}. Decide whether \

@@ -30,7 +30,7 @@ from hindsight_forge.logging_utils import get_logger
 from hindsight_forge.package import (harbor_run, test_file_name, write_static,
                                      write_task_toml, write_tests)
 from hindsight_forge.parsers import (DiversityVerdict, GoalSpec, MutantSet,
-                                     RevisedFacts, TestFile, UpstreamVerdict, Verdict)
+                                     RevisedFacts, TestFile, TestTrace, UpstreamVerdict, Verdict)
 from hindsight_forge.repo import resolve_ref, sync_bare_clone
 from hindsight_forge.states import Attempt, Fact, ForgeInput, ForgeState
 from hindsight_forge.utils import run, update_manifest
@@ -44,7 +44,7 @@ TASKS_DIR = BASE_DIR / "tasks"  # accepted task packages (the submission)
 EVIDENCE_DIR = BASE_DIR / "evidence"  # validation evidence, one file per accepted task
 CACHE_DIR = RUNS_DIR / "cache"
 
-MAX_FIX_ROUNDS = {"oracle": 3, "nop": 1, "mutation": 1, "red_team": 1, "solver": 1}
+MAX_FIX_ROUNDS = {"oracle": 3, "nop": 1, "trace": 2, "instruction": 2, "mutation": 1, "red_team": 1, "solver": 1}
 EXPLORER_FIX_ROUNDS = 2
 EXPLORER_TOOL_LIMIT = 50
 MUTANT_COUNT = 5
@@ -91,6 +91,22 @@ def _json(text: str | None) -> dict:
         return {}
 
 
+def _normalize(text: str) -> str:
+    return " ".join(re.sub(r"[`*]", "", text).split())
+
+
+def _quoted(quote: str, instruction: str) -> bool:
+    """Is the quote in the instruction, verbatim? Markdown marks and spacing aside; `...` may join parts."""
+    parts = [p.strip(" .-") for p in re.split(r"\.\.\.|…", _normalize(quote))]
+    parts = [p for p in parts if p]
+    return bool(parts) and sum(map(len, parts)) >= 12 and all(p in _normalize(instruction) for p in parts)
+
+
+def _test_names(f2p: list[str]) -> list[str]:
+    """Test functions, without the file or parameters: `TestX::test_y`, `test_z`."""
+    return list(dict.fromkeys(t.split("::", 1)[-1].split("[")[0] for t in f2p))
+
+
 def _facts_text(facts: list[Fact], checks: bool) -> str:
     blocks = []
     for f in facts:
@@ -122,6 +138,7 @@ class ForgeEngine:
             (N.VALIDATE_SPEC, self.validate_spec),
             (N.WRITE_INSTRUCTION, self.write_instruction),
             (N.WRITE_TESTS, self.write_tests),
+            (N.TRACE_TESTS, self.trace_tests),
             (N.ORACLE_CHECK, self.check_oracle),
             (N.NOP_CHECK, self.check_nop),
             (N.UPSTREAM_CHECK, self.check_upstream),
@@ -181,6 +198,10 @@ class ForgeEngine:
     @staticmethod
     def _patch(attempt: Attempt) -> str:
         return (Path(attempt.task_dir) / "solution" / "feature.patch").read_text()
+
+    @staticmethod
+    def _footer(target) -> str:
+        return prompts.INSTRUCTION_FOOTER.format(src_dirs=", ".join(f"`{d}/`" for d in target.src_dirs))
 
     def _tests_dir(self, attempt: Attempt) -> Path:
         return Path(attempt.task_dir) / "tests"
@@ -447,8 +468,7 @@ class ForgeEngine:
         attempt, target = state.attempt.model_copy(deep=True), state.target
         text = ask_text(prompts.INSTRUCTION.format(repo=target.name, facts=_facts_text(attempt.facts, checks=False)),
                         model=state.models["instruction"])
-        src_dirs = ", ".join(f"`{d}/`" for d in target.src_dirs)
-        attempt.instruction = text.strip() + prompts.INSTRUCTION_FOOTER.format(src_dirs=src_dirs)
+        attempt.instruction = text.strip() + self._footer(target)
         task_dir = Path(attempt.task_dir)
         write_static(task_dir, state, attempt.instruction, self._patch(attempt))
         write_task_toml(task_dir, state, attempt.slug, attempt.title, difficulty="unrated")
@@ -456,7 +476,7 @@ class ForgeEngine:
         return Command(goto=N.WRITE_TESTS.value, update={"attempt": attempt})
 
     @guarded
-    def write_tests(self, state: ForgeState) -> Command[Literal[N.ORACLE_CHECK.value, N.WRITE_TESTS.value, N.DROP.value]]:  # type: ignore
+    def write_tests(self, state: ForgeState) -> Command[Literal[N.TRACE_TESTS.value, N.WRITE_TESTS.value, N.DROP.value]]:  # type: ignore
         """Step 11: fixed, varied inputs per fact, through the public interface; lists F2P and P2P."""
         attempt, target = state.attempt.model_copy(deep=True), state.target
         test_file = test_file_name(attempt.slug)
@@ -482,7 +502,84 @@ class ForgeEngine:
         attempt.f2p = ids
         write_tests(Path(attempt.task_dir), attempt.slug, code, ids, state.p2p_path)
         self._log(attempt, f"write_tests: {len(ids)} fail_to_pass tests")
-        return Command(goto=N.ORACLE_CHECK.value, update={"attempt": attempt})
+        return Command(goto=N.TRACE_TESTS.value, update={"attempt": attempt})
+
+    def _trace(self, state: ForgeState, attempt: Attempt, body: str) -> tuple[dict, list[str]]:
+        """Each test's verified quotes and unstated details; the tests whose trace is still unusable.
+
+        A quote must be in the instruction verbatim. Tests left out, or traced only by quotes that are
+        not there, are asked about once more.
+        """
+        names, traced, problems = _test_names(attempt.f2p), {}, []
+        for retry in (False, True):
+            todo = [n for n in names if n not in traced]
+            if not todo:
+                break
+            request = prompts.TRACE.format(instruction=body, tests="\n".join(f"- {n}" for n in todo),
+                                           test_code=attempt.test_code)
+            if retry:
+                request += prompts.TRACE_RETRY.format(problems="\n".join(f"- {p}" for p in problems))
+            problems = []
+            by_name = {t.test.strip(): t for t in ask(TestTrace, request, model=state.models["trace"]).tests}
+            for name in todo:
+                entry = by_name.get(name)
+                if entry is None:
+                    problems.append(f"{name}: not traced")
+                    continue
+                quotes = [q for q in entry.quotes if _quoted(q, body)]
+                if not quotes and not entry.unstated:
+                    problems.append(f"{name}: no quote found verbatim in the instruction ({entry.quotes[:2]})")
+                    continue
+                traced[name] = {"quotes": quotes, "unstated": [d.model_dump() for d in entry.unstated]}
+        return traced, [n for n in names if n not in traced]
+
+    @guarded
+    def trace_tests(self, state: ForgeState) -> Command[Literal[N.ORACLE_CHECK.value, N.TRACE_TESTS.value, N.WRITE_TESTS.value]]:  # type: ignore
+        """Step 11, second half: every test must trace to an instruction sentence, quoted verbatim.
+
+        A test that checks a detail no sentence states fails a fair solver. Callers rely on the detail
+        (a return value, an exception type): the instruction gains it. It is incidental (wording,
+        formatting): the test is loosened. This runs before any gate, so no check rewards a rigid test.
+        """
+        attempt, target = state.attempt.model_copy(deep=True), state.target
+        if "trace" in state.skip:
+            return Command(goto=N.ORACLE_CHECK.value, update={"attempt": attempt})
+        body = attempt.instruction.removesuffix(self._footer(target)).strip()
+        traced, untraced = self._trace(state, attempt, body)
+        add = [(n, d) for n, t in traced.items() for d in t["unstated"] if d["fix"] == "instruction"]
+        loosen = [(n, d) for n, t in traced.items() for d in t["unstated"] if d["fix"] == "test"]
+        full = sum(1 for t in traced.values() if t["quotes"] and not t["unstated"])
+        attempt.trace.update(tests=len(traced) + len(untraced), traced=full, untraced=untraced,
+                             quotes={n: t["quotes"] for n, t in traced.items()})
+        self._log(attempt, f"trace_tests: {full}/{len(traced) + len(untraced)} tests traced to the instruction, "
+                           f"{len(add)} unstated detail(s) for the instruction, {len(loosen)} for the tests, "
+                           f"{len(untraced)} untraced")
+
+        revised = False
+        if add and attempt.fix_rounds.get("instruction", 0) < MAX_FIX_ROUNDS["instruction"]:
+            attempt.fix_rounds["instruction"] = attempt.fix_rounds.get("instruction", 0) + 1
+            details = list(dict.fromkeys(d["detail"] for _, d in add))
+            text = ask_text(prompts.INSTRUCTION_ADD.format(
+                instruction=body, details="\n".join(f"- {d}" for d in details)), model=state.models["instruction"])
+            attempt.instruction = text.strip() + self._footer(target)
+            write_static(Path(attempt.task_dir), state, attempt.instruction, self._patch(attempt))
+            attempt.trace.setdefault("added_to_instruction", []).extend(details)
+            attempt.solver = {}  # solvers must attempt the final instruction
+            revised = True
+            self._log(attempt, f"trace_tests: instruction now states {len(details)} more detail(s) "
+                               f"(round {attempt.fix_rounds['instruction']}): {details}")
+        if loosen:
+            self._log(attempt, f"trace_tests: tests check {len(loosen)} incidental detail(s): "
+                               f"{[d['detail'] for _, d in loosen][:5]}")
+            feedback = ("These tests check details the instruction never states and callers don't rely on. "
+                        "Stop checking those details; keep the rest of each test:\n"
+                        + "\n".join(f"- {n}: {d['detail']} ({d['reason']})" for n, d in loosen))
+            fix = self._fix_tests(attempt, "trace", feedback)
+            if fix:
+                attempt.trace.setdefault("loosened", []).extend(f"{n}: {d['detail']}" for n, d in loosen)
+                return fix
+        # A new instruction is traced again; the instruction's rounds bound this loop.
+        return Command(goto=N.TRACE_TESTS.value if revised else N.ORACLE_CHECK.value, update={"attempt": attempt})
 
     ## Validation
 
@@ -729,6 +826,7 @@ class ForgeEngine:
             test_code=(task_dir / "tests" / test_file_name(evidence["slug"])).read_text(),
             f2p=json.loads((task_dir / "tests" / "fail_to_pass.json").read_text()),
             upstream=evidence["upstream"], mutation=evidence["mutation"], solver=evidence["solver"],
+            trace=evidence.get("trace", {}),
             events=[*evidence["events"], f"harden: red team re-run with the shortcut-only prompt (run {state.run_id})"],
             red_team={"previous": evidence["red_team"]},
         )
@@ -765,7 +863,7 @@ class ForgeEngine:
             "fail_to_pass": len(attempt.f2p), "pass_to_pass": len(json.loads(Path(state.p2p_path).read_text())),
             "harbor": {"oracle": oracle, "nop": nop},
             "upstream": attempt.upstream, "mutation": attempt.mutation,
-            "red_team": attempt.red_team, "solver": attempt.solver,
+            "trace": attempt.trace, "red_team": attempt.red_team, "solver": attempt.solver,
             "fix_rounds": attempt.fix_rounds, "events": attempt.events,
         }
         (EVIDENCE_DIR / f"{name}.json").write_text(json.dumps(evidence, indent=1) + "\n")

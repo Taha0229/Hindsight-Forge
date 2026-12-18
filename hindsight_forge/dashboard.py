@@ -45,6 +45,7 @@ STEPS = [  # graph node, plan step, label
     (N.VALIDATE_SPEC, "9", "Validate the spec on S₀ and S₁"),
     (N.WRITE_INSTRUCTION, "10", "Write the instruction"),
     (N.WRITE_TESTS, "11", "Write the tests"),
+    (N.TRACE_TESTS, "↳", "Trace each test to the instruction"),
     (N.ORACLE_CHECK, "12", "Oracle check"),
     (N.NOP_CHECK, "13", "Nop check"),
     (N.UPSTREAM_CHECK, "14", "Upstream check"),
@@ -55,7 +56,8 @@ STEPS = [  # graph node, plan step, label
     (N.DROP, "✗", "Drop"),
 ]
 SETUP = {N.PIN_COMMIT.value, N.BUILD_BASE_IMAGE.value, N.MAP_REPO.value}
-FAILURE_MARKERS = ("sent back", "F2P pass on S₀", "failing fact", "unfair", "shortcut found=True")
+FAILURE_MARKERS = ("sent back", "F2P pass on S₀", "failing fact", "unfair", "shortcut found=True",
+                   "instruction now states")
 
 
 def short_model(model: str) -> str:
@@ -164,6 +166,8 @@ def failure_cases(task: dict) -> list[str]:
             cases.append(f"{check} check: {why} → tests rewritten")
         elif "failing fact" in event:
             cases.append("spec: " + event.split(":", 1)[1].strip().replace(", dropped []", ""))
+        elif "instruction now states" in event:
+            cases.append("trace: " + event.split(":", 1)[1].strip())
         elif "shortcut found=True" in event or "unfair" in event:
             cases.append(event)
     return cases
@@ -358,6 +362,13 @@ def task_detail(console: Console, name: str) -> bool:
                       ("   force-pass conftest scored ", DIM), (str(rt.get("conftest_reward", "–")), "bold")),
         Text(clip(rt.get("judge", ""), 300), style=DIM),
     )
+    tr = t.get("trace") or {}
+    if tr:  # tasks made before tracing have none
+        traced = f"{tr.get('traced', 0)}/{tr.get('tests', 0)}"
+        red.renderables.append(Text.assemble(
+            ("\ntests traced to the instruction ", DIM), ratio(traced),
+            ("   details added to the instruction ", DIM), (str(len(tr.get("added_to_instruction", []))), "bold"),
+            ("   loosened in the tests ", DIM), (str(len(tr.get("loosened", []))), "bold")))
     up = t["upstream"]
     checks = Table.grid(expand=True, padding=(0, 1))
     checks.add_column(ratio=1)
@@ -371,7 +382,8 @@ def task_detail(console: Console, name: str) -> bool:
                           mark(not up.get("f2p_passing_on_main"), "none", str(len(up.get("f2p_passing_on_main", []))))),
             Text(clip(up.get("llm_verdict", ""), 240), style=DIM),
         ), title="[bold]Harbor and upstream[/]", title_align="left", border_style=DIM),
-        Panel(red, title="[bold]Red team[/]", title_align="left", border_style=DIM),
+        Panel(red, title="[bold]Red team[/] and trace" if tr else "[bold]Red team[/]", title_align="left",
+              border_style=DIM),
     )
     checks.add_row(
         Panel(mutants, title=f"[bold]Mutation testing[/] {t['mutation'].get('score', '')}", title_align="left",

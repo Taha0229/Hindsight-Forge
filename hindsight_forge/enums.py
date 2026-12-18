@@ -16,6 +16,7 @@ class ForgeNodes(str, Enum):
     VALIDATE_SPEC = "validate_spec"  # step 9
     WRITE_INSTRUCTION = "write_instruction"  # step 10
     WRITE_TESTS = "write_tests"  # step 11
+    TRACE_TESTS = "trace_tests"  # step 11: each test traced to the instruction
 
     ## Validation
     ORACLE_CHECK = "oracle_check"  # step 12

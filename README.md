@@ -21,7 +21,7 @@ One run keeps exploring until `--tasks` tasks are accepted (default 5) or `--max
 ```bash
 uv run hindsight-forge run                           # 5 tasks from click 8.5.1 (targets/click.toml)
 uv run hindsight-forge run --live --tasks 1          # one task, with the live dashboard
-uv run hindsight-forge run --tasks 1 --skip solver   # quicker; optional checks: mutation, red_team, solver
+uv run hindsight-forge run --tasks 1 --skip solver   # quicker; optional checks: trace, mutation, red_team, solver
 uv run hindsight-forge run --repo ../click --ref <40-char commit or release tag>   # a local clone at a chosen commit
 uv run hindsight-forge run --model explorer=haiku     # Haiku builds the features; every other step stays on Sonnet
 ```
@@ -30,7 +30,7 @@ uv run hindsight-forge run --model explorer=haiku     # Haiku builds the feature
 |---|---|---|
 | `--tasks N` | 5 | accepted tasks to produce |
 | `--max-explorations N` | 12 | stop after this many explorations, accepted or dropped |
-| `--skip ...` | none | skip optional checks: `mutation`, `red_team`, `solver` |
+| `--skip ...` | none | skip optional checks: `trace`, `mutation`, `red_team`, `solver` |
 | `--live` | off | show the live dashboard instead of the log |
 | `--target NAME` | `click` | a file in `targets/` (see [Targets](#targets)) |
 | `--repo PATH_OR_URL` | the target's `repo_url` | read the repository from a local clone or another URL |
@@ -133,7 +133,9 @@ The full flow is one LangGraph graph (`hindsight_forge/engine.py`), one node per
 10. **Instruction**: from the facts' statements, interfaces and outcomes only; no probes, test inputs or patch.\
    **Why?** it must say what to build without giving away the answer.
 11. **Tests**: fixed, varied inputs per fact through the public interface, checked against S₁'s values; `fail_to_pass.json`, `pass_to_pass.json`.\
-   **Why?** expectations come from measurement, not an LLM's guess; several fixed inputs per fact stop a solution that special-cases one, and every run grades the same.
+   **Why?** expectations come from measurement, not an LLM's guess; several fixed inputs per fact stop a solution that special-cases one, and every run grades the same.\
+   **Trace**: for each test, an LLM quotes the instruction sentences that require what it checks, and the quotes must appear in the instruction verbatim. A detail no sentence states gets a fix: callers rely on it (a return value, an exception type), so the instruction gains it and is traced again; or it is incidental (wording, formatting), so the test is loosened (up to 2 rounds each).\
+   **Why?** the solver sees only the instruction, so a test of an unstated detail fails a fair solution (a rigid test). Tracing runs before any check, so no check can reward a rigid test, and each task's evidence lists the quotes behind every test.
 
 Steps 12–17, and a final Harbor run, check the task:
 
@@ -171,6 +173,7 @@ Each step that calls a model has its own, and an agent is built with its step's 
 | `diversity` | 8 | is the new spec a duplicate of an accepted task |
 | `instruction` | 10 | writes `instruction.md` |
 | `tests` | 11 | writes the tests, and rewrites them when a check sends them back |
+| `trace` | 11 | quotes the instruction sentence behind each test, and picks the fix for unstated details |
 | `upstream` | 14 | reads upstream `main`'s commits and changelog |
 | `mutants` | 15 | writes slightly wrong versions of the solution |
 | `equivalence` | 15 | is a surviving mutant really wrong |

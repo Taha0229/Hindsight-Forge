@@ -1,5 +1,7 @@
 """Structured outputs of the LLM steps. Free-form JSON travels as strings (`*_json`)."""
 
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 
@@ -30,6 +32,27 @@ class DiversityVerdict(BaseModel):
 
 class TestFile(BaseModel):
     code: str = Field(description="The complete test file")
+
+
+class UnstatedDetail(BaseModel):
+    detail: str = Field(description="The unstated rule the test relies on, in general terms: "
+                                    "never the test's inputs or expected values")
+    fix: Literal["instruction", "test"] = Field(
+        description="instruction: callers rely on it, so the instruction should state it; "
+                    "test: incidental, so the test should stop checking it")
+    reason: str
+
+
+class TracedTest(BaseModel):
+    test: str = Field(description="The test's name, exactly as listed")
+    quotes: list[str] = Field(description="The instruction sentences that require what the test checks, "
+                                          "each copied verbatim")
+    unstated: list[UnstatedDetail] = Field(description="Details the test checks that no sentence states; "
+                                                       "empty when every check is traced")
+
+
+class TestTrace(BaseModel):
+    tests: list[TracedTest]
 
 
 class UpstreamVerdict(BaseModel):
