@@ -71,6 +71,9 @@ class ForgeInput(BaseModel):
     harden: list[str] = Field(default_factory=list)  # accepted tasks to send through the red team again
     repo: str | None = None  # local clone or URL to read the target from; default: the target's repo_url
     ref: str | None = None  # release tag or 40-character commit; default: the target's ref
+    models: dict[str, str] = Field(default_factory=dict)  # model per step (config.MODEL_STEPS); missing: the defaults
+    solver_models: list[str] = Field(default_factory=list)  # blind solvers; empty: config.SOLVER_MODELS
+    solver_runs: int = 0  # attempts per solver model; 0: config.SOLVER_RUNS
 
 
 class ForgeState(ForgeInput):

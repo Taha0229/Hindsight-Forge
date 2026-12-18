@@ -27,11 +27,62 @@ HARBOR_VERSION_PREFIX = "0.25."
 HAIKU = "claude-haiku-5-5"
 SONNET = "claude-sonnet-5-5"
 OPUS = "claude-opus-5-5"
-# The pipeline's own steps (explorer, spec, tests, judges, red team).
+MODEL_ALIASES = {"haiku": HAIKU, "sonnet": SONNET, "opus": OPUS}
+
+# The pipeline's steps that call a model, each with its own model. Every step uses
+# DEFAULT_MODEL unless HF_STEP_MODELS or `--model STEP=MODEL` names another; `all=MODEL`
+# sets every step first. A model is a full id or an alias: haiku, sonnet, opus.
+MODEL_STEPS = {
+    "map": "step 3: one summary per source file, and the test profile",
+    "explorer": "step 4: builds the feature (the golden solution)",
+    "spec": "steps 7 and 9: the goal spec, and its revision when a fact fails",
+    "diversity": "step 8: is the new spec a duplicate of an accepted task",
+    "instruction": "step 10: writes instruction.md",
+    "tests": "step 11: writes the tests, and rewrites them when a check sends them back",
+    "upstream": "step 14: reads upstream main's commits and changelog",
+    "mutants": "step 15: writes slightly wrong versions of the solution",
+    "equivalence": "step 15: is a surviving mutant really wrong",
+    "red_team": "step 16: tries to score 1.0 without building the feature",
+    "hack_judge": "step 16: is a full-score red-team patch genuine",
+    "fairness": "step 17: did a solver fail an unfair test",
+}
 DEFAULT_MODEL = os.getenv("HF_DEFAULT_MODEL", SONNET)
+
+
+def resolve_model(name: str) -> str:
+    return MODEL_ALIASES.get(name.strip().lower(), name.strip())
+
+
+def parse_step_models(items: list[str] | str) -> dict[str, str]:
+    """`["explorer=haiku", "tests=claude-opus-5-5"]` (or the same, comma-separated) → {step: model id}."""
+    if isinstance(items, str):
+        items = items.split(",")
+    models = {}
+    for item in filter(None, (i.strip() for i in items)):
+        step, sep, model = (part.strip() for part in item.partition("="))
+        if not sep or not model:
+            raise ValueError(f"expected STEP=MODEL, got {item!r}")
+        if step != "all" and step not in MODEL_STEPS:
+            raise ValueError(f"unknown step {step!r}; steps: all, {', '.join(MODEL_STEPS)}")
+        models[step] = resolve_model(model)
+    return models
+
+
+def step_models(overrides: dict[str, str] | None = None) -> dict[str, str]:
+    """The model for every step: DEFAULT_MODEL, then HF_STEP_MODELS, then `overrides`."""
+    models = dict.fromkeys(MODEL_STEPS, DEFAULT_MODEL)
+    for layer in (parse_step_models(os.getenv("HF_STEP_MODELS", "")), overrides or {}):
+        if "all" in layer:
+            models = dict.fromkeys(MODEL_STEPS, layer["all"])
+        models.update({step: model for step, model in layer.items() if step != "all"})
+    return models
+
+
 # Blind solvers of step 17: each model attempts every task SOLVER_RUNS times.
-SOLVER_MODELS = (SONNET, HAIKU)
-SOLVER_RUNS = 2
+# HF_SOLVER_MODELS (comma-separated) and HF_SOLVER_RUNS, or `--solvers` and `--solver-runs`.
+SOLVER_MODELS = tuple(resolve_model(m) for m in os.getenv("HF_SOLVER_MODELS", f"{SONNET},{HAIKU}").split(",")
+                      if m.strip())
+SOLVER_RUNS = int(os.getenv("HF_SOLVER_RUNS", "2"))
 
 LANGSMITH_DEFAULT_PROJECT = "hindsight-forge-local"
 

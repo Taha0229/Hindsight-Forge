@@ -24,7 +24,7 @@ from rich.table import Table
 from rich.text import Text
 
 from hindsight_forge.analysis import changed_files
-from hindsight_forge.config import BASE_DIR, DEFAULT_MODEL, RUNS_DIR, SOLVER_MODELS
+from hindsight_forge.config import BASE_DIR, DEFAULT_MODEL, RUNS_DIR, SOLVER_MODELS, SOLVER_RUNS, step_models
 from hindsight_forge.enums import ForgeNodes as N
 
 TASKS_DIR, EVIDENCE_DIR = BASE_DIR / "tasks", BASE_DIR / "evidence"
@@ -60,6 +60,26 @@ FAILURE_MARKERS = ("sent back", "F2P pass on S₀", "failing fact", "unfair", "s
 
 def short_model(model: str) -> str:
     return model.removeprefix("claude-").split("-")[0].capitalize()
+
+
+def describe_models(models: dict[str, str]) -> str:
+    """'Sonnet' when every step uses one model, else the usual one and the exceptions: 'Sonnet · explorer Haiku'."""
+    if not models:
+        return "–"
+    usual = Counter(models.values()).most_common(1)[0][0]
+    others = [f"{step} {short_model(model)}" for step, model in models.items() if model != usual]
+    return " · ".join([short_model(usual), *others])
+
+
+def task_models(task: dict) -> dict[str, str]:
+    """The model of each pipeline step that made the task (one model for tasks made before per-step models)."""
+    return task.get("models") or {"all": task.get("model", DEFAULT_MODEL)}
+
+
+def solver_columns(tasks: list[dict]) -> list[str]:
+    """Every solver model in the tasks' runs, in order of first use; the configured ones when there are none."""
+    used = [r.get("model", DEFAULT_MODEL) for t in tasks for r in t["solver"].get("runs", [])]
+    return list(dict.fromkeys(used)) or list(SOLVER_MODELS)
 
 
 def clip(text: str, limit: int) -> str:
@@ -178,13 +198,15 @@ def overview(console: Console) -> None:
     killed_done, killed_total = sum(killed[::2]), sum(killed[1::2])
     harbor_ok = sum(t["harbor"].get("oracle") == 1.0 and t["harbor"].get("nop") == 0.0 for t in tasks)
     solver_runs = [r for t in tasks for r in t["solver"].get("runs", [])]
+    solvers = solver_columns(tasks)
+    pipelines = " / ".join(dict.fromkeys(describe_models(task_models(t)) for t in tasks))
 
     # Header
     console.print(Panel(Group(
         brand_bar(datetime.now().strftime("%d %b %Y %H:%M")),
         key_values(("repo", f"{first['target']} {first['base_ref']}"), ("commit", first["base_commit"][:12]),
-                   ("harbor", harbor), ("pipeline", short_model(DEFAULT_MODEL)),
-                   ("solvers", " + ".join(short_model(m) for m in SOLVER_MODELS))),
+                   ("harbor", harbor), ("pipeline", pipelines),
+                   ("solvers", " + ".join(short_model(m) for m in solvers))),
     ), box=box.HEAVY, border_style="magenta", padding=(0, 1)))
 
     # Headline numbers
@@ -215,7 +237,7 @@ def overview(console: Console) -> None:
     matrix.add_column("Upstream", justify="center")
     matrix.add_column("Mutants", justify="center")
     matrix.add_column("Red team", justify="center")
-    for model in SOLVER_MODELS:
+    for model in solvers:
         matrix.add_column(short_model(model), justify="center")
     matrix.add_column("Retries", justify="center")
     for i, t in enumerate(tasks, 1):
@@ -233,7 +255,7 @@ def overview(console: Console) -> None:
             mark(oracle == 1.0, f"{oracle}", f"{oracle}"), mark(nop == 0.0, f"{nop}", f"{nop}"),
             mark(new_upstream, "new", "exists"), ratio(t["mutation"].get("score", "")),
             Text("–", style=DIM) if shortcut is None else mark(not shortcut, "held", "hacked"),
-            *[ratio(by_model.get(m, "")) for m in SOLVER_MODELS],
+            *[ratio(by_model.get(m, "")) for m in solvers],
             Text(str(retries), style=WARN if retries else DIM),
         )
     console.print(Panel(matrix, box=box.ROUNDED, border_style=DIM, padding=(0, 1)))
@@ -552,8 +574,9 @@ class LiveRun:
             key_values(("repo", f"{target.name} {self.state.get('base_ref', '')}" if target else "…"),
                        ("commit", (self.state.get("base_commit") or "…")[:12]),
                        ("goal", f"{len(self.harden) or self.task_count} task(s)"), ("elapsed", elapsed),
-                       ("models", f"{short_model(DEFAULT_MODEL)} · solvers "
-                                  f"{' + '.join(short_model(m) for m in SOLVER_MODELS)}")),
+                       ("models", f"{describe_models(self.state.get('models') or step_models())} · solvers "
+                                  f"{' + '.join(map(short_model, self.state.get('solver_models') or SOLVER_MODELS))}"
+                                  f" ×{self.state.get('solver_runs') or SOLVER_RUNS}")),
         ), box=box.HEAVY, border_style="magenta", padding=(0, 1))
         body = Table.grid(expand=True, padding=(0, 1))
         body.add_column(ratio=2)

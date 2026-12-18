@@ -14,7 +14,8 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langsmith import traceable
 from pydantic import BaseModel
 
-from hindsight_forge.config import BASE_DIR, DEFAULT_MODEL, RUNS_DIR, SOLVER_MODELS, init_langsmith
+from hindsight_forge.config import (BASE_DIR, MODEL_STEPS, RUNS_DIR, SOLVER_MODELS, SOLVER_RUNS, init_langsmith,
+                                    parse_step_models, resolve_model, step_models)
 from hindsight_forge.dashboard import EventStream, LiveRun, dashboard
 from hindsight_forge.engine import ForgeEngine
 from hindsight_forge.llm import ask, get_model
@@ -35,9 +36,9 @@ def _version(command: list[str]) -> str:
 
 
 @traceable(name="setup-check")
-def _check_models() -> bool:
+def _check_models(models: list[str]) -> bool:
     ok = True
-    for model in dict.fromkeys((DEFAULT_MODEL, *SOLVER_MODELS)):
+    for model in dict.fromkeys(models):
         start = time.time()
         try:
             reply = get_model(model, max_tokens=1024).invoke("Reply with the single word: ok")
@@ -49,11 +50,18 @@ def _check_models() -> bool:
     return ok
 
 
-def check() -> int:
-    """Check the environment: Anthropic API models, LangSmith, Harbor and Docker."""
+def check(models: dict[str, str] | None = None, solver_models: list[str] | None = None,
+          solver_runs: int | None = None) -> int:
+    """Check the environment: the models each step would use, LangSmith, Harbor and Docker."""
     print(f"Anthropic API: key {'set' if os.getenv('ANTHROPIC_API_KEY') else 'MISSING (set ANTHROPIC_API_KEY in .env)'}")
     tracing = init_langsmith()
-    ok = _check_models()
+    models, solver_models, solver_runs = _resolve_models(models, solver_models, solver_runs)
+    print("Models:")
+    for step, model in models.items():
+        print(f"  {step:12s} {model:18s} {MODEL_STEPS[step]}")
+    print(f"  {'solvers':12s} {' + '.join(solver_models)}, {solver_runs} run(s) each")
+    print("Calling each model:")
+    ok = _check_models([*models.values(), *solver_models])
 
     if tracing:
         wait_for_all_tracers()
@@ -66,9 +74,19 @@ def check() -> int:
     return 0 if ok else 1
 
 
+def _resolve_models(models: dict[str, str] | None, solver_models: list[str] | None,
+                    solver_runs: int | None) -> tuple[dict[str, str], list[str], int]:
+    """Each step's model, the solver models and their runs: the CLI's, else the environment's, else the defaults."""
+    return (step_models(models), [resolve_model(m) for m in solver_models] if solver_models else list(SOLVER_MODELS),
+            solver_runs or SOLVER_RUNS)
+
+
 def run(target: str, tasks: int, max_explorations: int, skip: list[str], harden: list[str] | None = None,
-        repo: str | None = None, ref: str | None = None, live: bool = False, events: bool = False) -> int:
+        repo: str | None = None, ref: str | None = None, live: bool = False, events: bool = False,
+        models: dict[str, str] | None = None, solver_models: list[str] | None = None,
+        solver_runs: int | None = None) -> int:
     """Run the pipeline on a target from targets/."""
+    models, solver_models, solver_runs = _resolve_models(models, solver_models, solver_runs)
     run_id = f"{target}-{datetime.now():%Y%m%d-%H%M%S}"
     log_file = RUNS_DIR / run_id / "run.log"  # the run's full log, kept with its other files
     log_file.parent.mkdir(parents=True, exist_ok=True)
@@ -84,7 +102,8 @@ def run(target: str, tasks: int, max_explorations: int, skip: list[str], harden:
         "recursion_limit": 2000,
     }
     inputs = {"target_name": target, "run_id": run_id, "task_count": tasks, "max_explorations": max_explorations,
-              "skip": skip, "harden": harden or [], "repo": repo, "ref": ref}
+              "skip": skip, "harden": harden or [], "repo": repo, "ref": ref,
+              "models": models, "solver_models": solver_models, "solver_runs": solver_runs}
     try:
         if live or events:
             state = {}
@@ -110,11 +129,36 @@ def run(target: str, tasks: int, max_explorations: int, skip: list[str], harden:
     return 0 if len(state.get("accepted", [])) >= max(tasks, len(harden or [])) else 1
 
 
+def _step_model(item: str) -> dict[str, str]:
+    try:
+        return parse_step_models([item])
+    except ValueError as e:
+        raise argparse.ArgumentTypeError(str(e)) from e
+
+
+def _positive(value: str) -> int:
+    if not value.isdigit() or int(value) < 1:
+        raise argparse.ArgumentTypeError(f"expected a whole number of 1 or more, got {value!r}")
+    return int(value)
+
+
+def _model_options() -> argparse.ArgumentParser:
+    """`--model`, `--solvers` and `--solver-runs`, shared by check, run and harden."""
+    options = argparse.ArgumentParser(add_help=False)
+    options.add_argument("--model", dest="models", action="append", type=_step_model, default=[], metavar="STEP=MODEL",
+                         help="the model for one step, repeatable; `all=MODEL` sets every step. Steps: "
+                              f"{', '.join(MODEL_STEPS)}. MODEL: a model id or haiku, sonnet, opus")
+    options.add_argument("--solvers", nargs="+", metavar="MODEL", help="blind solver models (default: sonnet haiku)")
+    options.add_argument("--solver-runs", type=_positive, help="attempts per solver model (default: 2)")
+    return options
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="hindsight-forge")
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("check", help=check.__doc__)
-    run_parser = commands.add_parser("run", help=run.__doc__)
+    model_options = _model_options()
+    commands.add_parser("check", help=check.__doc__, parents=[model_options])
+    run_parser = commands.add_parser("run", help=run.__doc__, parents=[model_options])
     run_parser.add_argument("--target", default="click", help="name of a file in targets/")
     run_parser.add_argument("--tasks", type=int, default=5, help="accepted tasks to produce")
     run_parser.add_argument("--max-explorations", type=int, default=12)
@@ -125,7 +169,8 @@ def main() -> None:
     run_parser.add_argument("--live", action="store_true", help="show the run as a live dashboard")
     run_parser.add_argument("--events", action="store_true", help="print the run as JSON lines on stdout (web UI)")
 
-    harden_parser = commands.add_parser("harden", help="send accepted tasks through the red team again")
+    harden_parser = commands.add_parser("harden", help="send accepted tasks through the red team again",
+                                        parents=[model_options])
     harden_parser.add_argument("--target", default="click")
     harden_parser.add_argument("tasks", nargs="*", help="task names under tasks/ (default: all of the target's)")
     harden_parser.add_argument("--live", action="store_true", help="show the run as a live dashboard")
@@ -134,14 +179,17 @@ def main() -> None:
     dashboard_parser.add_argument("task", nargs="?", help="a task name for its details (default: the overview)")
 
     args = parser.parse_args()
+    if args.command in ("check", "run", "harden"):
+        model_args = {"models": {step: model for item in args.models for step, model in item.items()},
+                      "solver_models": args.solvers, "solver_runs": args.solver_runs}
     if args.command == "check":
-        sys.exit(check())
+        sys.exit(check(**model_args))
     if args.command == "run":
         sys.exit(run(args.target, args.tasks, args.max_explorations, args.skip, repo=args.repo, ref=args.ref,
-                     live=args.live, events=args.events))
+                     live=args.live, events=args.events, **model_args))
     if args.command == "harden":
         names = args.tasks or sorted(p.stem for p in (BASE_DIR / "evidence").glob(f"{args.target}-*.json"))
-        sys.exit(run(args.target, 0, 0, [], harden=names, live=args.live))
+        sys.exit(run(args.target, 0, 0, [], harden=names, live=args.live, **model_args))
     if args.command == "dashboard":
         sys.exit(dashboard(args.task))
 

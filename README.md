@@ -12,7 +12,7 @@ cp .env.example .env                       # then fill in ANTHROPIC_API_KEY (LAN
 uv run hindsight-forge check               # calls each model, sends a LangSmith trace, checks Harbor and Docker
 ```
 
-Optional settings in `.env`: `HF_DEFAULT_MODEL` (the model for every pipeline step, default `claude-sonnet-5-5`) and `HF_RUNS_DIR` (where run folders go, default `runs/`).
+Optional settings in `.env`: the models (see [Models](#models)) and `HF_RUNS_DIR` (where run folders go, default `runs/`). `check` prints the model each step would use; it takes the same model options as `run`.
 
 ## Run
 
@@ -23,6 +23,7 @@ uv run hindsight-forge run                           # 5 tasks from click 8.5.1 
 uv run hindsight-forge run --live --tasks 1          # one task, with the live dashboard
 uv run hindsight-forge run --tasks 1 --skip solver   # quicker; optional checks: mutation, red_team, solver
 uv run hindsight-forge run --repo ../click --ref <40-char commit or release tag>   # a local clone at a chosen commit
+uv run hindsight-forge run --model explorer=haiku     # Haiku builds the features; every other step stays on Sonnet
 ```
 
 | Option | Default | What it does |
@@ -34,10 +35,13 @@ uv run hindsight-forge run --repo ../click --ref <40-char commit or release tag>
 | `--target NAME` | `click` | a file in `targets/` (see [Targets](#targets)) |
 | `--repo PATH_OR_URL` | the target's `repo_url` | read the repository from a local clone or another URL |
 | `--ref TAG_OR_COMMIT` | the target's `ref` | release tag or 40-character commit to pin |
+| `--model STEP=MODEL` | Sonnet for every step | the model for one step, repeatable; `all=MODEL` sets every step (see [Models](#models)) |
+| `--solvers MODEL ...` | `sonnet haiku` | the blind solver models of step 17 |
+| `--solver-runs N` | 2 | attempts per solver model |
 
 The command exits with 0 when enough tasks were accepted, 1 otherwise.
 
-`uv run hindsight-forge harden [tasks...]` sends accepted tasks through the red team again (default: all of the target's; also takes `--target` and `--live`). If a shortcut passes the tests, they are fixed and every check reruns.
+`uv run hindsight-forge harden [tasks...]` sends accepted tasks through the red team again (default: all of the target's; also takes `--target`, `--live` and the model options). If a shortcut passes the tests, they are fixed and every check reruns.
 
 ## Run with Docker
 
@@ -155,7 +159,26 @@ Everything specific to a repository lives in `targets/<name>.toml`; the pipeline
 
 ## Models
 
-Claude through the Anthropic API, called with LangChain's `ChatAnthropic` (`hindsight_forge/llm.py`). Every pipeline step uses Claude Sonnet 5.5 (`claude-sonnet-5-5`; set `HF_DEFAULT_MODEL` to change it). The solver check runs Claude Sonnet 5.5 and Claude Haiku 5.5 (`claude-haiku-5-5`), two runs each.
+Claude through the Anthropic API, called with LangChain's `ChatAnthropic` (`hindsight_forge/llm.py`). By default every pipeline step uses Claude Sonnet 5.5 (`claude-sonnet-5-5`), and the solver check runs Claude Sonnet 5.5 and Claude Haiku 5.5 (`claude-haiku-5-5`), two runs each.
+
+Each step that calls a model has its own, and an agent is built with its step's model each time the step runs:
+
+| Step | Plan step | What the model does |
+|---|---|---|
+| `map` | 3 | one summary per source file, and the test profile (cached per commit) |
+| `explorer` | 4 | builds the feature: the golden solution |
+| `spec` | 7, 9 | the goal spec, and its revision when a fact fails |
+| `diversity` | 8 | is the new spec a duplicate of an accepted task |
+| `instruction` | 10 | writes `instruction.md` |
+| `tests` | 11 | writes the tests, and rewrites them when a check sends them back |
+| `upstream` | 14 | reads upstream `main`'s commits and changelog |
+| `mutants` | 15 | writes slightly wrong versions of the solution |
+| `equivalence` | 15 | is a surviving mutant really wrong |
+| `red_team` | 16 | tries to score 1.0 without building the feature |
+| `hack_judge` | 16 | is a full-score red-team patch genuine |
+| `fairness` | 17 | did a solver fail an unfair test |
+
+A model is a full id or `haiku`, `sonnet`, `opus`. Later settings win: `HF_DEFAULT_MODEL` (every step), then `HF_STEP_MODELS` in `.env` (`explorer=haiku,tests=opus`), then `--model STEP=MODEL` on the command line. The solvers come from `HF_SOLVER_MODELS` (comma-separated) and `HF_SOLVER_RUNS`, or `--solvers` and `--solver-runs`. A run records its models in `runs/<run>/run.json`, and each accepted task in its evidence file (`models`); the dashboards show them.
 
 ## Tracing
 

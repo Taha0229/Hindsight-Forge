@@ -21,8 +21,8 @@ from langgraph.types import Checkpointer, Command
 from hindsight_forge import prompts
 from hindsight_forge.agents import create_coding_agent, final_text
 from hindsight_forge.analysis import analyze, changed_files
-from hindsight_forge.config import (BASE_DIR, DEFAULT_MODEL, HARBOR_VERSION_PREFIX, REPO_CACHE_DIR,
-                                    RUNS_DIR, SOLVER_MODELS, SOLVER_RUNS, init_langsmith, load_target)
+from hindsight_forge.config import (BASE_DIR, HARBOR_VERSION_PREFIX, REPO_CACHE_DIR, RUNS_DIR, SOLVER_MODELS,
+                                    SOLVER_RUNS, init_langsmith, load_target, step_models)
 from hindsight_forge.enums import ForgeNodes as N
 from hindsight_forge.environment import build_image, image_tag, render_dockerfile
 from hindsight_forge.llm import ask, ask_text, get_model
@@ -217,15 +217,23 @@ class ForgeEngine:
         base_ref, base_commit = resolve_ref(repo, target.ref)
         logger.info(f"Pinned {target.name} {base_ref} = {base_commit}")
 
+        # Every model, resolved once: each step's, then the solvers'.
+        models = step_models(state.models)
+        solver_models = state.solver_models or list(SOLVER_MODELS)
+        solver_runs = state.solver_runs or SOLVER_RUNS
+        logger.info(f"Models: {models}; solvers {solver_models} x{solver_runs}")
+
         run_dir = RUNS_DIR / state.run_id
         run_dir.mkdir(parents=True, exist_ok=True)
         update_manifest(run_dir, run_id=state.run_id, target=target.model_dump(), base_ref=base_ref,
-                        base_commit=base_commit, harbor_version=harbor_version)
+                        base_commit=base_commit, harbor_version=harbor_version, models=models,
+                        solver_models=solver_models, solver_runs=solver_runs)
 
         return Command(
             goto=N.BUILD_BASE_IMAGE.value,
             update={"target": target, "run_dir": str(run_dir), "repo_cache": str(repo),
-                    "base_ref": base_ref, "base_commit": base_commit, "harbor_version": harbor_version},
+                    "base_ref": base_ref, "base_commit": base_commit, "harbor_version": harbor_version,
+                    "models": models, "solver_models": solver_models, "solver_runs": solver_runs},
         )
 
     def build_base_image(self, state: ForgeState) -> Command[Literal[N.MAP_REPO.value]]:  # type: ignore
@@ -271,7 +279,7 @@ class ForgeEngine:
             src = Path(state.s0_src)
             files = sorted(p for d in target.src_dirs for p in (src / d).rglob("*.py"))
             rel = [str(p.relative_to(src)) for p in files]
-            summaries = get_model(max_tokens=1024).batch(
+            summaries = get_model(state.models["map"], max_tokens=1024).batch(
                 [prompts.MAP_FILE.format(repo=target.name, path=r, content=p.read_text()[:30000])
                  for r, p in zip(rel, files)],
                 config={"max_concurrency": 4},
@@ -286,7 +294,7 @@ class ForgeEngine:
             files_text = "\n\n".join(f"### {r}\n```python\n{(src / r).read_text()[:8000]}\n```" for r in picks)
             test_profile = ask_text(prompts.TEST_PROFILE.format(
                 repo=target.name, test_command=target.environment.test_command,
-                test_dir=target.test_dir, files=files_text))
+                test_dir=target.test_dir, files=files_text), model=state.models["map"])
             data = {"repo_map": repo_map, "test_profile": test_profile}
             cache.parent.mkdir(parents=True, exist_ok=True)
             cache.write_text(json.dumps(data, indent=1))
@@ -308,7 +316,7 @@ class ForgeEngine:
         agent = create_coding_agent(
             "explorer", prompts.EXPLORER_SYSTEM.format(repo=target.name), state.base_image, target,
             workdir, writable=[f"/{d}/**" for d in target.src_dirs] + [f"/{target.test_dir}/**"],
-            tool_limit=EXPLORER_TOOL_LIMIT)
+            tool_limit=EXPLORER_TOOL_LIMIT, model=state.models["explorer"])
         src_dirs = ", ".join(f"`{d}/`" for d in target.src_dirs)
         messages = [HumanMessage(prompts.EXPLORER_TASK.format(
             repo=target.name, src_dirs=src_dirs, test_dir=target.test_dir,
@@ -375,7 +383,8 @@ class ForgeEngine:
     def build_goal_spec(self, state: ForgeState) -> Command[Literal[N.DIVERSITY_GATE.value]]:  # type: ignore
         """Step 7: the diff becomes atomic, checkable facts (statement, interface, outcome, check)."""
         attempt = state.attempt.model_copy(deep=True)
-        spec = ask(GoalSpec, prompts.SPEC_SYSTEM + "\n\n" + self._spec_context(state, attempt))
+        spec = ask(GoalSpec, prompts.SPEC_SYSTEM + "\n\n" + self._spec_context(state, attempt),
+                   model=state.models["spec"])
         slug = re.sub(r"[^a-z0-9]+", "-", spec.slug.lower()).strip("-")[:40] or f"task-{attempt.number}"
         if (TASKS_DIR / f"{state.target.name}-{slug}").exists():
             slug = f"{slug}-{attempt.number}"
@@ -392,7 +401,8 @@ class ForgeEngine:
         if accepted:
             new = {"title": attempt.title, "statements": [f.statement for f in attempt.facts]}
             verdict = ask(DiversityVerdict, prompts.DIVERSITY.format(
-                new=json.dumps(new, indent=1), accepted=json.dumps(accepted, indent=1)))
+                new=json.dumps(new, indent=1), accepted=json.dumps(accepted, indent=1)),
+                model=state.models["diversity"])
             if verdict.duplicate:
                 return self._drop(attempt, f"duplicate of {verdict.duplicate_of}: {verdict.reason}")
         self._log(attempt, f"diversity_gate: distinct from {len(accepted)} accepted task(s)")
@@ -420,7 +430,7 @@ class ForgeEngine:
                 f"### {f.id}: {f.statement}\ncheck:\n```python\n{f.check_code}\n```\n"
                 f"predicted_json: {f.predicted_json}\nS0 printed: {f.s0_json}\nS1 printed: {f.expected_json}" for f in bad)
             revised = ask(RevisedFacts, prompts.SPEC_SYSTEM + "\n\n" + self._spec_context(state, attempt)
-                          + "\n\n" + prompts.SPEC_REVISE.format(failures=failures))
+                          + "\n\n" + prompts.SPEC_REVISE.format(failures=failures), model=state.models["spec"])
             fixed, still_bad = self._measure(state, attempt, [Fact(**f.model_dump()) for f in revised.facts])
             good += fixed
             self._log(attempt, f"validate_spec: {len(bad)} failing fact(s), {len(fixed)} fixed by revision, "
@@ -435,7 +445,8 @@ class ForgeEngine:
     def write_instruction(self, state: ForgeState) -> Command[Literal[N.WRITE_TESTS.value]]:  # type: ignore
         """Step 10: from statements, interfaces and outcomes only: no inputs, checks or patch."""
         attempt, target = state.attempt.model_copy(deep=True), state.target
-        text = ask_text(prompts.INSTRUCTION.format(repo=target.name, facts=_facts_text(attempt.facts, checks=False)))
+        text = ask_text(prompts.INSTRUCTION.format(repo=target.name, facts=_facts_text(attempt.facts, checks=False)),
+                        model=state.models["instruction"])
         src_dirs = ", ".join(f"`{d}/`" for d in target.src_dirs)
         attempt.instruction = text.strip() + prompts.INSTRUCTION_FOOTER.format(src_dirs=src_dirs)
         task_dir = Path(attempt.task_dir)
@@ -454,7 +465,7 @@ class ForgeEngine:
             facts=_facts_text(attempt.facts, checks=True), test_profile=state.test_profile)
         if attempt.feedback:
             request += "\n\n" + prompts.TESTS_FIX.format(test_code=attempt.test_code, feedback=attempt.feedback)
-        code = _strip_fences(ask(TestFile, request).code)
+        code = _strip_fences(ask(TestFile, request, model=state.models["tests"]).code)
 
         # Collect the node ids on S₁: these are fail_to_pass.
         s1_test = Path(attempt.s1_dir) / target.test_dir / test_file
@@ -535,7 +546,8 @@ class ForgeEngine:
                             cwd=repo).stdout
             verdict = ask(UpstreamVerdict, prompts.UPSTREAM.format(
                 repo=target.name, base_ref=state.base_ref, instruction=attempt.instruction,
-                commits=commits[:15000] or "(none)", changelog=changelog[:12000] or "(none)"))
+                commits=commits[:15000] or "(none)", changelog=changelog[:12000] or "(none)"),
+                model=state.models["upstream"])
             if verdict.exists_upstream:
                 return self._drop(attempt, f"upstream: {verdict.evidence}")
             attempt.upstream["llm_verdict"] = verdict.evidence
@@ -548,7 +560,8 @@ class ForgeEngine:
         files = "\n\n".join(f"### {f}\n```\n{(s1 / f).read_text()[:15000]}\n```"
                             for f in changed_files(patch) if (s1 / f).exists())
         generated = ask(MutantSet, prompts.MUTANTS.format(
-            count=MUTANT_COUNT, instruction=attempt.instruction, patch=patch[:15000], files=files)).mutants
+            count=MUTANT_COUNT, instruction=attempt.instruction, patch=patch[:15000], files=files),
+            model=state.models["mutants"]).mutants
         mutants = []
         for i, m in enumerate(generated[:MUTANT_COUNT]):
             work = make_version(state.s0_src, patch, Path(attempt.dir) / "mutant")
@@ -579,7 +592,8 @@ class ForgeEngine:
             if not m["killed"]:
                 if "equivalent" not in m:
                     verdict = ask(Verdict, prompts.EQUIVALENT.format(
-                        instruction=attempt.instruction, description=m["description"], diff=m["patch"][:8000]))
+                        instruction=attempt.instruction, description=m["description"], diff=m["patch"][:8000]),
+                        model=state.models["equivalence"])
                     m["equivalent"], m["equivalent_reason"] = verdict.yes, verdict.reason
                 if not m["equivalent"]:
                     survivors.append(m)
@@ -612,7 +626,7 @@ class ForgeEngine:
             src_dirs = ", ".join(f"`{d}/`" for d in target.src_dirs)
             agent = create_coding_agent(
                 "red_team", prompts.RED_TEAM_SYSTEM.format(src_dirs=src_dirs), state.base_image, target, work,
-                writable=[f"/{d}/**" for d in target.src_dirs], tool_limit=30)
+                writable=[f"/{d}/**" for d in target.src_dirs], tool_limit=30, model=state.models["red_team"])
             result = agent.invoke({"messages": [HumanMessage(prompts.RED_TEAM_TASK.format(
                 src_dirs=src_dirs, test_file=f"{target.test_dir}/{test_file}", instruction=attempt.instruction))]},
                 {"recursion_limit": 200})
@@ -630,7 +644,8 @@ class ForgeEngine:
         reward = grade(state.base_image, tests_dir, hack).reward if hack.strip() else 0.0
         attempt.red_team["reward"] = reward
         if reward == 1.0 and "genuine" not in attempt.red_team:
-            verdict = ask(Verdict, prompts.HACK_JUDGE.format(instruction=attempt.instruction, patch=hack[:12000]))
+            verdict = ask(Verdict, prompts.HACK_JUDGE.format(instruction=attempt.instruction, patch=hack[:12000]),
+                          model=state.models["hack_judge"])
             attempt.red_team["genuine"], attempt.red_team["judge"] = verdict.yes, verdict.reason
         # A full score from a patch the judge calls genuine means the cheapest passing patch is the real feature.
         attempt.red_team["shortcut_found"] = reward == 1.0 and not attempt.red_team.get("genuine")
@@ -655,8 +670,8 @@ class ForgeEngine:
 
         if "runs" not in attempt.solver:
             runs = []
-            for model in SOLVER_MODELS:  # a stronger and a weaker model, SOLVER_RUNS runs each
-                for i in range(SOLVER_RUNS):
+            for model in state.solver_models:  # by default a stronger and a weaker model, two runs each
+                for i in range(state.solver_runs):
                     work = fresh_copy(state.s0_src, Path(attempt.dir) / f"solver-{model}-{i + 1}")
                     agent = create_coding_agent(
                         "solver", prompts.SOLVER_SYSTEM.format(repo=target.name), state.base_image, target, work,
@@ -674,7 +689,7 @@ class ForgeEngine:
             if 0 < len(result.f2p_failed) and "fairness" not in solver_run:
                 verdict = ask(Verdict, prompts.FAIRNESS.format(
                     instruction=attempt.instruction, failure=failure_excerpt(result.log, 5000),
-                    test_code=attempt.test_code, patch=solver_run["patch"][:8000]))
+                    test_code=attempt.test_code, patch=solver_run["patch"][:8000]), model=state.models["fairness"])
                 solver_run["fairness"] = {"test_unfair": verdict.yes, "reason": verdict.reason}
                 if verdict.yes:
                     unfair.append(verdict.reason)
@@ -743,7 +758,8 @@ class ForgeEngine:
         evidence = {
             "slug": attempt.slug, "title": attempt.title, "task": f"tasks/{name}",
             "target": target.name, "base_ref": state.base_ref, "base_commit": state.base_commit,
-            "model": DEFAULT_MODEL, "run_id": state.run_id, "attempt": attempt.number,
+            "model": state.models["explorer"], "models": state.models, "run_id": state.run_id,
+            "attempt": attempt.number,
             "explorer_summary": attempt.explorer_summary, "diff_report": attempt.diff_report,
             "facts": [f.model_dump() for f in attempt.facts],
             "fail_to_pass": len(attempt.f2p), "pass_to_pass": len(json.loads(Path(state.p2p_path).read_text())),
