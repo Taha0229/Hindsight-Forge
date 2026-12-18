@@ -185,6 +185,17 @@ The pipeline aims for hard tasks in three ways:
 
 Everything specific to a repository lives in `targets/<name>.toml`; the pipeline code and prompts are generic. `targets/click.toml` sets the repository URL, the release `ref` to pin (`"latest"` picks the newest release tag), the license, the folders the explorer may change (`src_dirs`), the test folder, and the Docker environment (base image, system packages, install and test commands). Another Python repository tested with pytest needs only a new file: `uv run hindsight-forge run --target <name>`.
 
+A target also names its `language`: `python` (pytest, the default) or `typescript` (vitest). What differs between them is in [`languages.py`](hindsight_forge/languages.py): the test file name, the grading script, how a fact's check script runs, and which files never enter a patch. `targets/zod.toml` is the TypeScript example: [zod](https://github.com/colinhacks/zod) v4.6.7, a pnpm workspace installed with Nub on Node 24. It uses the optional fields too:
+
+| Field | Purpose | zod |
+| --- | --- | --- |
+| `map_exclude` | globs the repo map leaves out | tests, translations, the v3 API, zod/mini |
+| `probe_hint` | how a check script imports the package | `import * as z from "zod"` |
+| `environment.env` | `ENV` of the image | Nub's `PATH`; `NO_COLOR=1` |
+| `environment.probe_command` | runs a check script in the repo root | `nub --conditions @zod/source {probe}` |
+
+With type checking on, vitest reports each test twice (run and type-checked); the grader folds both into one test id, which fails if either fails.
+
 ## Models
 
 Claude through the Anthropic API, called with LangChain's `ChatAnthropic` (`hindsight_forge/llm.py`). By default every pipeline step uses Claude Sonnet 5.5 (`claude-sonnet-5-5`), and the solver check runs Claude Sonnet 5.5 and Claude Haiku 5.5 (`claude-haiku-5-5`), two runs each.

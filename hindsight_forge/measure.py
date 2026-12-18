@@ -6,13 +6,28 @@ built each task, the average is the self-solve score.
 """
 
 import json
+import re
 from datetime import datetime
 from pathlib import Path
 
-from hindsight_forge.config import (DEFAULT_MODEL, RUNS_DIR, SOLVER_AGENT, SOLVER_RUNS, TARGET_MODEL, load_target,
-                                    resolve_model, step_models)
+from hindsight_forge.config import (
+    DEFAULT_MODEL,
+    RUNS_DIR,
+    SOLVER_AGENT,
+    SOLVER_RUNS,
+    TARGET_MODEL,
+    load_target,
+    resolve_model,
+    step_models,
+)
 from hindsight_forge.difficulty import summarize, target_summary
-from hindsight_forge.engine import CACHE_DIR, EVIDENCE_DIR, TASKS_DIR, ForgeEngine, _never_ran
+from hindsight_forge.engine import (
+    CACHE_DIR,
+    EVIDENCE_DIR,
+    TASKS_DIR,
+    ForgeEngine,
+    _never_ran,
+)
 from hindsight_forge.environment import build_image, image_tag
 from hindsight_forge.logging_utils import get_logger
 from hindsight_forge.states import Attempt, ForgeState
@@ -54,6 +69,9 @@ def measure(target_name: str, names: list[str], solver_models: list[str] | None 
                           instruction=(task_dir / "instruction.md").read_text())
         logger.info(f"measure {name}: {models} x{runs} ({agent})")
         results = engine.run_solvers(state, attempt)
+        if all(_never_ran(r) for r in results):  # e.g. the network was down: try once more
+            logger.warning(f"measure {name}: no attempt started; running them again")
+            results = engine.run_solvers(state, attempt)
         for r in results:
             r["reward"] = None if _never_ran(r) else grade(tag, task_dir / "tests", r["patch"]).reward
         (run_dir / name / "runs.json").write_text(json.dumps(results, indent=1))
@@ -62,10 +80,14 @@ def measure(target_name: str, names: list[str], solver_models: list[str] | None 
             "target": target_summary(results, goal, explorer),
             "by_model": {m: summarize([r["reward"] for r in results if r["model"] == m and r["reward"] is not None])
                          for m in models},
-            "runs": [{k: r.get(k) for k in ("model", "reward", "harbor_reward", "error", "trial")} for r in results],
+            "runs": [{k: r.get(k) for k in ("model", "reward", "harbor_reward", "error", "trial", "ran")} for r in results],
         }
         evidence.setdefault("measurements", []).append(record)
         evidence_file.write_text(json.dumps(evidence, indent=1) + "\n")
+        if record["target"].get("self"):  # the builder's own score labels the task, as at acceptance
+            toml = task_dir / "task.toml"
+            toml.write_text(re.sub(r'^difficulty = ".*"$', f'difficulty = "{record["target"]["label"]}"',
+                                   toml.read_text(), count=1, flags=re.MULTILINE))
         rows.append((name, record["target"]))
         logger.info(f"measure {name}: {record['target']}")
 

@@ -1,0 +1,27 @@
+# Target repository for task generation: zod, a TypeScript schema validation library
+# tested with vitest. See targets/click.toml for the fields every target sets.
+
+name = "zod"
+language = "typescript"
+repo_url = "https://github.com/colinhacks/zod.git"
+# v4.6.7 is the newest release tag (2026-12-18). Pin it so reruns stay on the same commit.
+ref = "v4.6.7"
+license = "MIT"
+# The package source; feature.patch keeps only these (test files inside are dropped).
+src_dirs = ["packages/zod/src"]
+# The feature test file is copied here; the whole zod suite still runs.
+test_dir = "packages/zod/src/v4/classic/tests"
+# Left out of the repo map (shell-style globs, `*` crosses folders): tests, translations, the legacy
+# v3 API and zod/mini, which mirrors the classic API.
+map_exclude = ["*/tests/*", "*/locales/*", "*.test.ts", "packages/zod/src/v3/*", "*mini/*"]
+probe_hint = ". Import the package as `import * as z from \"zod\"`; it resolves to the source"
+
+[environment]
+base_image = "node:24-bookworm-slim"
+system_packages = ["curl", "python3"]
+# The repo's package manager (Nub) installs to /root/.nub/bin; vitest prints colour codes unless told not to.
+env = { PATH = "/root/.nub/bin:$PATH", NO_COLOR = "1" }
+install = "curl -fsSL https://raw.githubusercontent.com/nubjs/nub/0ae8783f1f93763c56dfc827892cfb679e8a0a77/install.sh | bash -s -- 0.8.3 && nub install --frozen-lockfile"
+# Runs from the repo root; a test file path is appended for one file, nothing for the whole suite.
+test_command = "nub exec --node vitest run --project zod"
+probe_command = "nub --conditions @zod/source {probe}"

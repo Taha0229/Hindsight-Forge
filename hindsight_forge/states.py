@@ -10,17 +10,22 @@ class EnvironmentSpec(BaseModel):
     system_packages: list[str] = Field(default_factory=list)  # apt packages the tests need
     install: str  # run in the repo root at image build time
     test_command: str  # test runner, run in the repo root; test_dir or a file is appended
+    probe_command: str = "python {probe}"  # runs a fact's check script, in the repo root
+    env: dict[str, str] = Field(default_factory=dict)  # ENV lines of the image (e.g. a tool's PATH)
 
 
 class Target(BaseModel):
     """One repository to generate tasks from (`targets/<name>.toml`)."""
 
     name: str
+    language: str = "python"  # python (pytest) or typescript (vitest): see languages.py
     repo_url: str
     ref: str = "latest"  # release tag, or "latest" for the newest release tag
     license: str
     src_dirs: list[str] = Field(default_factory=lambda: ["src"])
     test_dir: str = "tests"
+    map_exclude: list[str] = Field(default_factory=list)  # globs under src_dirs the repo map leaves out
+    probe_hint: str = ""  # how a check script imports the package, for the spec writer
     environment: EnvironmentSpec
 
 

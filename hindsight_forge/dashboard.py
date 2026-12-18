@@ -11,7 +11,6 @@ import time
 from collections import Counter, deque
 from datetime import datetime
 from importlib.metadata import version
-from pathlib import Path
 
 from rich import box
 from rich.console import Console, Group
@@ -24,7 +23,14 @@ from rich.table import Table
 from rich.text import Text
 
 from hindsight_forge.analysis import changed_files
-from hindsight_forge.config import BASE_DIR, DEFAULT_MODEL, RUNS_DIR, SOLVER_MODELS, SOLVER_RUNS, step_models
+from hindsight_forge.config import (
+    BASE_DIR,
+    DEFAULT_MODEL,
+    RUNS_DIR,
+    SOLVER_MODELS,
+    SOLVER_RUNS,
+    step_models,
+)
 from hindsight_forge.difficulty import target_summary
 from hindsight_forge.enums import ForgeNodes as N
 
@@ -389,7 +395,8 @@ def task_detail(console: Console, name: str) -> bool:
     red = Group(
         Text.assemble(("shortcut found ", DIM), mark(not rt.get("shortcut_found"), "no", "yes"),
                       ("   attempt scored ", DIM), (str(rt.get("reward", "–")), "bold"),
-                      ("   force-pass conftest scored ", DIM), (str(rt.get("conftest_reward", "–")), "bold")),
+                      ("   force-pass file scored ", DIM),
+                      (str("–" if rt.get("conftest_reward") is None else rt["conftest_reward"]), "bold")),
         Text(clip(rt.get("judge", ""), 300), style=DIM),
     )
     tr = t.get("trace") or {}

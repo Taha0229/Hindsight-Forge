@@ -14,10 +14,23 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langsmith import traceable
 from pydantic import BaseModel
 
-from hindsight_forge.config import (AMBITIONS, BASE_DIR, ESCALATIONS, EXPLORER_AMBITION, MODEL_STEPS, RUNS_DIR,
-                                    SOLVER_AGENT, SOLVER_AGENTS, SOLVER_MODELS,
-                                    SOLVER_RUNS, TARGET_MODEL, init_langsmith, parse_step_models, resolve_model,
-                                    step_models)
+from hindsight_forge.config import (
+    AMBITIONS,
+    BASE_DIR,
+    ESCALATIONS,
+    EXPLORER_AMBITION,
+    MODEL_STEPS,
+    RUNS_DIR,
+    SOLVER_AGENT,
+    SOLVER_AGENTS,
+    SOLVER_MODELS,
+    SOLVER_RUNS,
+    TARGET_MODEL,
+    init_langsmith,
+    parse_step_models,
+    resolve_model,
+    step_models,
+)
 from hindsight_forge.dashboard import EventStream, LiveRun, dashboard
 from hindsight_forge.engine import ForgeEngine
 from hindsight_forge.llm import ask, get_model

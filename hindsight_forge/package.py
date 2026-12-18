@@ -6,6 +6,7 @@ import shutil
 import sys
 from pathlib import Path
 
+from hindsight_forge.languages import PYTHON, Language, language_of
 from hindsight_forge.states import ForgeState
 from hindsight_forge.utils import run
 from hindsight_forge.workspace import TEMPLATES
@@ -14,14 +15,16 @@ from hindsight_forge.workspace import TEMPLATES
 HARBOR = Path(sys.executable).parent / "harbor" if (Path(sys.executable).parent / "harbor").exists() else Path("harbor")
 
 
-def test_file_name(slug: str) -> str:
-    return f"test_feature_{slug.replace('-', '_')}.py"
+def test_file_name(slug: str, language: Language = PYTHON) -> str:
+    return language.test_file_name(slug)
 
 
 def write_task_toml(task_dir: Path, state: ForgeState, slug: str, title: str, difficulty: str) -> None:
-    target, q = state.target, json.dumps
+    target, q, language = state.target, json.dumps, language_of(state.target)
+    # Python tasks keep the original hook; other languages also drop test files inside the source folders.
+    excludes = "" if language.name == "python" else " " + " ".join(f"'{e}'" for e in language.patch_excludes)
     collect = (f"mkdir -p /logs/artifacts && cd /app && git add -A && git diff --cached --binary HEAD -- "
-               f"{' '.join(target.src_dirs)} > /logs/artifacts/agent.patch")
+               f"{' '.join(target.src_dirs)}{excludes} > /logs/artifacts/agent.patch")
     (task_dir / "task.toml").write_text(f"""schema_version = "1.4"
 artifacts = ["/logs/artifacts"]
 
@@ -67,21 +70,24 @@ def write_static(task_dir: Path, state: ForgeState, instruction: str, patch: str
     (task_dir / "solution" / "feature.patch").write_text(patch)
     shutil.copy(TEMPLATES / "solve.sh", task_dir / "solution" / "solve.sh")
     target = state.target
-    test_sh = ((TEMPLATES / "test.sh").read_text()
+    language = language_of(target)
+    test_sh = ((TEMPLATES / language.test_script).read_text()
                .replace("@TEST_DIR@", target.test_dir)
+               .replace("@TEST_GLOB@", f"{language.test_prefix}*{language.test_suffix}")
                .replace("@TEST_COMMAND@", target.environment.test_command))
     (task_dir / "tests" / "test.sh").write_text(test_sh)
-    for name in ("grade.py", "outcomes_plugin.py"):
+    for name in language.grader_files:
         shutil.copy(TEMPLATES / name, task_dir / "tests" / name)
     for script in (task_dir / "solution" / "solve.sh", task_dir / "tests" / "test.sh"):
         script.chmod(0o755)
 
 
-def write_tests(task_dir: Path, slug: str, code: str, f2p: list[str], p2p_path: str) -> None:
+def write_tests(task_dir: Path, slug: str, code: str, f2p: list[str], p2p_path: str,
+                language: Language = PYTHON) -> None:
     tests = task_dir / "tests"
-    for old in tests.glob("test_feature_*.py"):
+    for old in tests.glob(f"{language.test_prefix}*{language.test_suffix}"):
         old.unlink()
-    (tests / test_file_name(slug)).write_text(code)
+    (tests / test_file_name(slug, language)).write_text(code)
     (tests / "fail_to_pass.json").write_text(json.dumps(f2p, indent=0) + "\n")
     shutil.copy(p2p_path, tests / "pass_to_pass.json")
 
@@ -100,6 +106,9 @@ def harbor_solve(task_dir: Path, models: list[str], runs: int, jobs_dir: Path, j
     model_args = [arg for model in models for arg in ("-m", f"anthropic/{model}")]
     run([str(HARBOR), "run", "-p", str(task_dir), "-a", "claude-code", *model_args, "-k", str(runs),
          "-n", str(len(models) * runs), "-o", str(jobs_dir), "--job-name", job_name,
+         # Claude Code installs itself in each container at the start (Node.js from apt); several at once
+         # can pass Harbor's 6-minute setup limit, so it gets three times as long.
+         "--agent-setup-timeout-multiplier", "3",
          "--ak", "disable_web_search=true", "-q", "-y"], timeout=7200, check=False, env=env)
 
     records = []
@@ -112,6 +121,7 @@ def harbor_solve(task_dir: Path, models: list[str], runs: int, jobs_dir: Path, j
             "model": model.split("/", 1)[-1], "agent": "claude-code", "trial": trial.name,
             "patch": patch_file.read_text() if patch_file.exists() else "",
             "harbor_reward": ((result.get("verifier_result") or {}).get("rewards") or {}).get("reward"),
+            "ran": result.get("agent_execution") is not None,  # False: it failed before the agent started
             "error": f"{exception.get('exception_type', '')}: {exception.get('exception_message', '')}"[:300]
             if exception else "",
         })

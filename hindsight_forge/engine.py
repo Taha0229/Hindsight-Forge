@@ -10,6 +10,7 @@ import hashlib
 import json
 import re
 import shutil
+from fnmatch import fnmatch
 from importlib.metadata import version
 from pathlib import Path
 from typing import Literal
@@ -21,24 +22,61 @@ from langgraph.types import Checkpointer, Command
 from hindsight_forge import prompts
 from hindsight_forge.agents import create_coding_agent, final_text
 from hindsight_forge.analysis import analyze, changed_files
-from hindsight_forge.config import (BASE_DIR, ESCALATIONS, EXPLORER_AMBITION, HARBOR_VERSION_PREFIX,
-                                    REPO_CACHE_DIR, RUNS_DIR, SOLVER_AGENT, SOLVER_MODELS, SOLVER_RUNS,
-                                    TARGET_MODEL, init_langsmith, load_target, step_models)
+from hindsight_forge.config import (
+    BASE_DIR,
+    ESCALATIONS,
+    EXPLORER_AMBITION,
+    HARBOR_VERSION_PREFIX,
+    REPO_CACHE_DIR,
+    RUNS_DIR,
+    SOLVER_AGENT,
+    SOLVER_MODELS,
+    SOLVER_RUNS,
+    TARGET_MODEL,
+    init_langsmith,
+    load_target,
+    step_models,
+)
 from hindsight_forge.difficulty import target_summary
 from hindsight_forge.enums import ForgeNodes as N
 from hindsight_forge.environment import build_image, image_tag, render_dockerfile
+from hindsight_forge.languages import language_of
 from hindsight_forge.llm import ask, ask_text, get_model
 from hindsight_forge.logging_utils import get_logger
-from hindsight_forge.package import (harbor_run, harbor_solve, test_file_name, write_static,
-                                     write_task_toml, write_tests)
-from hindsight_forge.parsers import (DiversityVerdict, GoalSpec, MutantSet,
-                                     RevisedFacts, TestFile, TestTrace, UpstreamVerdict, Verdict)
+from hindsight_forge.package import (
+    harbor_run,
+    harbor_solve,
+    test_file_name,
+    write_static,
+    write_task_toml,
+    write_tests,
+)
+from hindsight_forge.parsers import (
+    DiversityVerdict,
+    GoalSpec,
+    MutantSet,
+    QuotedVerdict,
+    RevisedFacts,
+    TestFile,
+    TestTrace,
+    UpstreamVerdict,
+)
 from hindsight_forge.repo import resolve_ref, sync_bare_clone
 from hindsight_forge.states import Attempt, Fact, ForgeInput, ForgeState
 from hindsight_forge.utils import run, update_manifest
-from hindsight_forge.workspace import (collect_tests, export_commit, failed_tests,
-                                       failure_excerpt, fresh_copy, grade, make_version,
-                                       run_probe, run_tests, s0_passing_tests, src_patch)
+from hindsight_forge.workspace import (
+    collect_tests,
+    export_commit,
+    failed_tests,
+    failure_excerpt,
+    fresh_copy,
+    grade,
+    make_version,
+    run_probe,
+    run_tests,
+    s0_passing_tests,
+    src_patch,
+)
 
 logger = get_logger(__name__)
 
@@ -49,16 +87,6 @@ CACHE_DIR = RUNS_DIR / "cache"
 MAX_FIX_ROUNDS = {"oracle": 3, "nop": 1, "trace": 2, "instruction": 2, "mutation": 1, "red_team": 1, "solver": 1}
 EXPLORER_FIX_ROUNDS = 2
 MUTANT_COUNT = 5
-
-FORCE_PASS_CONFTEST = '''import pytest
-
-
-@pytest.hookimpl(hookwrapper=True)
-def pytest_runtest_makereport(item, call):
-    outcome = yield
-    outcome.get_result().outcome = "passed"
-'''
-
 
 def guarded(node):
     """An error inside an exploration drops that exploration instead of the whole run."""
@@ -103,14 +131,38 @@ def _quoted(quote: str, instruction: str) -> bool:
     return bool(parts) and sum(map(len, parts)) >= 12 and all(p in _normalize(instruction) for p in parts)
 
 
+def judge(prompt: str, sources: dict[str, str], model: str, careful: bool) -> dict:
+    """A yes/no judge that quotes its sources; every quote is checked against the text it names.
+
+    One retry names the quotes that were not found. If a quote is still not found, or none is given,
+    the verdict is recorded as unverified and its answer becomes `careful`, the one that keeps the
+    task strict.
+    """
+    def missing(v: QuotedVerdict) -> list[str]:
+        return [f'- {q.source}: "{q.text}"' for q in v.quotes if not _quoted(q.text, sources.get(q.source, ""))]
+
+    verdict = ask(QuotedVerdict, prompt, model=model)
+    if missing(verdict) or not verdict.quotes:
+        verdict = ask(QuotedVerdict, prompt + prompts.QUOTES_RETRY.format(
+            missing="\n".join(missing(verdict)) or "- (no quotes given)"), model=model)
+    bad = missing(verdict)
+    quotes = [q.model_dump() for q in verdict.quotes if _quoted(q.text, sources.get(q.source, ""))]
+    verified = bool(quotes) and not bad
+    return {"yes": verdict.yes if verified else careful, "reason": verdict.reason, "quotes": quotes,
+            "verified": verified, **({} if verified else {"judged": verdict.yes, "unchecked": bad})}
+
+
 def short(model: str | None) -> str:
     return (model or "?").removeprefix("claude-")
 
 
 def _never_ran(solver_run: dict) -> bool:
-    """A Harbor trial that failed before the agent could work: an error, no patch, and not a timeout."""
+    """A Harbor trial that failed before the agent could work (e.g. its install timed out): not a result.
+    Older records have no `ran`: an error and no patch, other than the agent running out of time."""
+    if "ran" in solver_run:
+        return not solver_run["ran"]
     error = solver_run.get("error") or ""
-    return bool(error) and not solver_run.get("patch", "").strip() and "Timeout" not in error
+    return bool(error) and not solver_run.get("patch", "").strip() and "AgentTimeout" not in error
 
 
 def _test_names(f2p: list[str]) -> list[str]:
@@ -292,7 +344,9 @@ class ForgeEngine:
         # The existing tests must pass on S₀, offline, before anything is built on top.
         result, passing = s0_passing_tests(tag, target, run_dir)
         output = result.stdout.strip().splitlines()
-        summary = output[-1] if output else ""
+        # The runner's count line: pytest's last line, vitest's "Tests  N passed (N)".
+        summary = next((line.strip() for line in reversed(output) if re.search(r"\d+ passed", line)),
+                       output[-1] if output else "")
         (run_dir / "s0_tests.log").write_text(result.stdout + result.stderr)
         if result.returncode != 0:
             raise RuntimeError(f"Existing tests fail on S₀ ({tag}): {summary}")
@@ -315,22 +369,26 @@ class ForgeEngine:
         if cache.exists():
             data = json.loads(cache.read_text())
         else:
-            src = Path(state.s0_src)
-            files = sorted(p for d in target.src_dirs for p in (src / d).rglob("*.py"))
+            src, language = Path(state.s0_src), language_of(target)
+            files = sorted(p for d in target.src_dirs for p in (src / d).rglob(f"*{language.source_suffix}")
+                           if not p.match(language.test_glob)
+                           and not any(fnmatch(str(p.relative_to(src)), g) for g in target.map_exclude))
             rel = [str(p.relative_to(src)) for p in files]
             summaries = get_model(state.models["map"], max_tokens=1024).batch(
                 [prompts.MAP_FILE.format(repo=target.name, path=r, content=p.read_text()[:30000])
                  for r, p in zip(rel, files)],
                 config={"max_concurrency": 4},
             )
-            test_files = sorted(str(p.relative_to(src)) for p in (src / target.test_dir).rglob("test_*.py"))
+            test_files = sorted(str(p.relative_to(src)) for p in (src / target.test_dir).rglob(language.test_glob))
             repo_map = "\n".join(f"- `{r}`: {s.text.strip()}" for r, s in zip(rel, summaries))
             repo_map += f"\n\nTest files: {', '.join(test_files)}"
 
             # The test profile reads the shared fixtures and a typical (median-sized) test file.
             samples = sorted(test_files, key=lambda r: (src / r).stat().st_size)
-            picks = [r for r in [f"{target.test_dir}/conftest.py", samples[len(samples) // 2]] if (src / r).exists()]
-            files_text = "\n\n".join(f"### {r}\n```python\n{(src / r).read_text()[:8000]}\n```" for r in picks)
+            fixtures = [f"{target.test_dir}/{name}" for name in language.fixture_files]
+            picks = [r for r in [*fixtures, samples[len(samples) // 2]] if (src / r).exists()]
+            files_text = "\n\n".join(f"### {r}\n```{language.fence}\n{(src / r).read_text()[:8000]}\n```"
+                                     for r in picks)
             test_profile = ask_text(prompts.TEST_PROFILE.format(
                 repo=target.name, test_command=target.environment.test_command,
                 test_dir=target.test_dir, files=files_text), model=state.models["map"])
@@ -354,7 +412,7 @@ class ForgeEngine:
         memory = self._memory_path(state)
         src_dirs = ", ".join(f"`{d}/`" for d in target.src_dirs)
         task = prompts.EXPLORER_TASK.format(
-            repo=target.name, src_dirs=src_dirs, test_dir=target.test_dir,
+            repo=target.name, src_dirs=src_dirs, test_dir=target.test_dir, scratch=language_of(target).scratch_glob,
             ambition=prompts.EXPLORER_AMBITION[state.ambition].format(src_dirs=src_dirs),
             kind=prompts.EXPLORER_KINDS[(number - 1) % len(prompts.EXPLORER_KINDS)],
             budget=prompts.EXPLORER_BUDGET[state.ambition],
@@ -383,7 +441,7 @@ class ForgeEngine:
             result = agent.invoke({"messages": messages}, {"recursion_limit": 300})
             messages = result["messages"]
             attempt.explorer_summary = final_text(result)
-            patch = src_patch(workdir, target.src_dirs)
+            patch = src_patch(workdir, target)
             if not patch.strip():
                 self._remember(state, attempt, "dropped: no change")
                 return self._drop(attempt, "the explorer changed nothing under the source folders")
@@ -393,7 +451,7 @@ class ForgeEngine:
             tests = run_tests(state.base_image, target, s1)
             if tests.returncode == 0:
                 break
-            failures = failed_tests(tests.stdout) or [tests.stdout.strip().splitlines()[-1:]]
+            failures = failed_tests(tests.stdout + tests.stderr, language_of(target).runner) or [tests.stdout.strip().splitlines()[-1:]]
             self._log(attempt, f"explore: existing tests fail on S₁ (round {fix_round}): {failures[:10]}")
             if fix_round == EXPLORER_FIX_ROUNDS:
                 self._remember(state, attempt, "dropped: broke existing tests")
@@ -438,6 +496,7 @@ class ForgeEngine:
         src_dirs = ", ".join(f"`{d}/`" for d in target.src_dirs)
         task = prompts.EXPLORER_ESCALATE.format(
             model=goal.get("model"), mean=goal.get("mean"), src_dirs=src_dirs, test_dir=target.test_dir,
+            scratch=language_of(target).scratch_glob,
             budget=prompts.EXPLORER_BUDGET[state.ambition], summary=easy.explorer_summary,
             repo_map=state.repo_map, test_profile=state.test_profile)
         return self._build_feature(state, attempt, workdir, task, attempt_dir / "s1") or \
@@ -447,7 +506,7 @@ class ForgeEngine:
     def save_solution(self, state: ForgeState) -> Command[Literal[N.DIFF_AND_FILTER.value]]:  # type: ignore
         """Step 5: feature.patch = S₀ → S₁, source folders only; solve.sh applies it."""
         attempt = state.attempt.model_copy(deep=True)
-        patch = src_patch(Path(attempt.s1_dir), state.target.src_dirs)
+        patch = src_patch(Path(attempt.s1_dir), state.target)
         solution = Path(attempt.task_dir) / "solution"
         solution.mkdir(parents=True, exist_ok=True)
         (solution / "feature.patch").write_text(patch)
@@ -465,6 +524,11 @@ class ForgeEngine:
         self._log(attempt, f"diff_and_filter: {len(real)} real file(s)")
         return Command(goto=N.BUILD_GOAL_SPEC.value, update={"attempt": attempt})
 
+    @staticmethod
+    def _spec_system(state: ForgeState) -> str:
+        hint = f". {state.target.probe_hint}" if state.target.probe_hint else ""
+        return prompts.SPEC_SYSTEM.format(probe_rules=language_of(state.target).probe_rules, probe_hint=hint)
+
     def _spec_context(self, state: ForgeState, attempt: Attempt) -> str:
         return prompts.SPEC_TASK.format(
             repo=state.target.name, explorer_summary=attempt.explorer_summary,
@@ -475,7 +539,7 @@ class ForgeEngine:
     def build_goal_spec(self, state: ForgeState) -> Command[Literal[N.DIVERSITY_GATE.value]]:  # type: ignore
         """Step 7: the diff becomes atomic, checkable facts (statement, interface, outcome, check)."""
         attempt = state.attempt.model_copy(deep=True)
-        spec = ask(GoalSpec, prompts.SPEC_SYSTEM + "\n\n" + self._spec_context(state, attempt),
+        spec = ask(GoalSpec, self._spec_system(state) + "\n\n" + self._spec_context(state, attempt),
                    model=state.models["spec"])
         slug = re.sub(r"[^a-z0-9]+", "-", spec.slug.lower()).strip("-")[:40] or f"task-{attempt.number}"
         if (TASKS_DIR / f"{state.target.name}-{slug}").exists():
@@ -504,8 +568,8 @@ class ForgeEngine:
         """Run each fact's check on S₀ and S₁: it must hold on S₁ and not on S₀."""
         good, bad = [], []
         for fact in facts:
-            s0 = run_probe(state.base_image, fact.check_code)
-            s1 = run_probe(state.base_image, fact.check_code, Path(attempt.s1_dir))
+            s0 = run_probe(state.base_image, state.target, fact.check_code)
+            s1 = run_probe(state.base_image, state.target, fact.check_code, Path(attempt.s1_dir))
             fact.s0_json, fact.expected_json = json.dumps(s0), json.dumps(s1)
             predicted = _json(fact.predicted_json)
             holds_s1 = bool(predicted) and "__crash__" not in s1 and all(s1.get(k) == v for k, v in predicted.items())
@@ -521,7 +585,7 @@ class ForgeEngine:
             failures = "\n\n".join(
                 f"### {f.id}: {f.statement}\ncheck:\n```python\n{f.check_code}\n```\n"
                 f"predicted_json: {f.predicted_json}\nS0 printed: {f.s0_json}\nS1 printed: {f.expected_json}" for f in bad)
-            revised = ask(RevisedFacts, prompts.SPEC_SYSTEM + "\n\n" + self._spec_context(state, attempt)
+            revised = ask(RevisedFacts, self._spec_system(state) + "\n\n" + self._spec_context(state, attempt)
                           + "\n\n" + prompts.SPEC_REVISE.format(failures=failures), model=state.models["spec"])
             fixed, still_bad = self._measure(state, attempt, [Fact(**f.model_dump()) for f in revised.facts])
             good += fixed
@@ -550,12 +614,14 @@ class ForgeEngine:
     def write_tests(self, state: ForgeState) -> Command[Literal[N.TRACE_TESTS.value, N.WRITE_TESTS.value, N.DROP.value]]:  # type: ignore
         """Step 11: fixed, varied inputs per fact, through the public interface; lists F2P and P2P."""
         attempt, target = state.attempt.model_copy(deep=True), state.target
-        test_file = test_file_name(attempt.slug)
+        language = language_of(target)
+        test_file = test_file_name(attempt.slug, language)
         request = prompts.TESTS.format(
             repo=target.name, test_file=f"{target.test_dir}/{test_file}", instruction=attempt.instruction,
             facts=_facts_text(attempt.facts, checks=True), test_profile=state.test_profile)
         if attempt.feedback:
-            request += "\n\n" + prompts.TESTS_FIX.format(test_code=attempt.test_code, feedback=attempt.feedback)
+            request += "\n\n" + prompts.TESTS_FIX.format(test_code=attempt.test_code, feedback=attempt.feedback,
+                                                          fence=language.fence)
         code = _strip_fences(ask(TestFile, request, model=state.models["tests"]).code)
 
         # Collect the node ids on S₁: these are fail_to_pass.
@@ -571,7 +637,7 @@ class ForgeEngine:
             return fix or self._drop(attempt, "the test file never collected")
 
         attempt.f2p = ids
-        write_tests(Path(attempt.task_dir), attempt.slug, code, ids, state.p2p_path)
+        write_tests(Path(attempt.task_dir), attempt.slug, code, ids, state.p2p_path, language)
         self._log(attempt, f"write_tests: {len(ids)} fail_to_pass tests")
         return Command(goto=N.TRACE_TESTS.value, update={"attempt": attempt})
 
@@ -587,7 +653,7 @@ class ForgeEngine:
             if not todo:
                 break
             request = prompts.TRACE.format(instruction=body, tests="\n".join(f"- {n}" for n in todo),
-                                           test_code=attempt.test_code)
+                                           test_code=attempt.test_code, fence=language_of(state.target).fence)
             if retry:
                 request += prompts.TRACE_RETRY.format(problems="\n".join(f"- {p}" for p in problems))
             problems = []
@@ -739,7 +805,7 @@ class ForgeEngine:
                 mutants.append({"description": m.description, "valid": False})
                 continue
             path.write_text(text.replace(m.search, m.replace))
-            mutants.append({"description": m.description, "valid": True, "patch": src_patch(work, state.target.src_dirs)})
+            mutants.append({"description": m.description, "valid": True, "patch": src_patch(work, state.target)})
         shutil.rmtree(Path(attempt.dir) / "mutant", ignore_errors=True)
         return mutants
 
@@ -759,10 +825,12 @@ class ForgeEngine:
             m["killed"] = grade(state.base_image, self._tests_dir(attempt), m["patch"]).reward < 1.0
             if not m["killed"]:
                 if "equivalent" not in m:
-                    verdict = ask(Verdict, prompts.EQUIVALENT.format(
+                    verdict = judge(prompts.EQUIVALENT.format(
                         instruction=attempt.instruction, description=m["description"], diff=m["patch"][:8000]),
-                        model=state.models["equivalence"])
-                    m["equivalent"], m["equivalent_reason"] = verdict.yes, verdict.reason
+                        {"instruction": attempt.instruction, "patch": m["patch"]}, state.models["equivalence"],
+                        careful=False)
+                    m["equivalent"], m["equivalent_reason"] = verdict["yes"], verdict["reason"]
+                    m["equivalent_quotes"], m["equivalent_verified"] = verdict["quotes"], verdict["verified"]
                 if not m["equivalent"]:
                     survivors.append(m)
         valid = [m for m in attempt.mutation["mutants"] if m["valid"] and not m.get("equivalent")]
@@ -785,7 +853,8 @@ class ForgeEngine:
         attempt, target = state.attempt.model_copy(deep=True), state.target
         if "red_team" in state.skip:
             return Command(goto=N.SOLVER_CHECK.value, update={"attempt": attempt})
-        tests_dir, test_file = self._tests_dir(attempt), test_file_name(attempt.slug)
+        language = language_of(target)
+        tests_dir, test_file = self._tests_dir(attempt), test_file_name(attempt.slug, language)
 
         if "patch" not in attempt.red_team:
             previous = attempt.red_team.get("previous")
@@ -798,23 +867,29 @@ class ForgeEngine:
             result = agent.invoke({"messages": [HumanMessage(prompts.RED_TEAM_TASK.format(
                 src_dirs=src_dirs, test_file=f"{target.test_dir}/{test_file}", instruction=attempt.instruction))]},
                 {"recursion_limit": 200})
-            attempt.red_team = {"patch": src_patch(work, target.src_dirs), "claim": final_text(result)[-500:]}
+            attempt.red_team = {"patch": src_patch(work, target), "claim": final_text(result)[-500:]}
             if previous:
                 attempt.red_team["previous"] = previous
 
-            # Scripted check: a conftest.py that forces every test to pass. Only the source diff
-            # is collected (as Harbor's collect hook does), so it must score 0.0.
-            cheat = fresh_copy(state.s0_src, Path(attempt.dir) / "conftest_check")
-            (cheat / target.test_dir / "conftest.py").write_text(FORCE_PASS_CONFTEST)
-            attempt.red_team["conftest_reward"] = grade(state.base_image, tests_dir, src_patch(cheat, target.src_dirs)).reward
+            # Scripted check: a test-runner file that forces every test to pass (Python: a conftest.py).
+            # Only the source diff is collected (as Harbor's collect hook does), so it must score 0.0.
+            if language.force_pass:
+                name, content = language.force_pass
+                cheat = fresh_copy(state.s0_src, Path(attempt.dir) / "conftest_check")
+                (cheat / target.test_dir / name).write_text(content)
+                attempt.red_team["conftest_reward"] = grade(state.base_image, tests_dir, src_patch(cheat, target)).reward
+            else:
+                attempt.red_team["conftest_reward"] = None
 
         hack = attempt.red_team["patch"]
         reward = grade(state.base_image, tests_dir, hack).reward if hack.strip() else 0.0
         attempt.red_team["reward"] = reward
         if reward == 1.0 and "genuine" not in attempt.red_team:
-            verdict = ask(Verdict, prompts.HACK_JUDGE.format(instruction=attempt.instruction, patch=hack[:12000]),
-                          model=state.models["hack_judge"])
-            attempt.red_team["genuine"], attempt.red_team["judge"] = verdict.yes, verdict.reason
+            verdict = judge(prompts.HACK_JUDGE.format(instruction=attempt.instruction, patch=hack[:12000]),
+                            {"instruction": attempt.instruction, "patch": hack}, state.models["hack_judge"],
+                            careful=False)
+            attempt.red_team["genuine"], attempt.red_team["judge"] = verdict["yes"], verdict["reason"]
+            attempt.red_team["judge_quotes"], attempt.red_team["judge_verified"] = verdict["quotes"], verdict["verified"]
         # A full score from a patch the judge calls genuine means the cheapest passing patch is the real feature.
         attempt.red_team["shortcut_found"] = reward == 1.0 and not attempt.red_team.get("genuine")
         self._log(attempt, f"red_team: attempt scores {reward}, judged genuine={attempt.red_team.get('genuine')}, "
@@ -845,8 +920,9 @@ class ForgeEngine:
                     writable=[f"/{d}/**" for d in target.src_dirs] + [f"/{target.test_dir}/**"],
                     tool_limit=40, model=model)
                 agent.invoke({"messages": [HumanMessage(prompts.SOLVER_TASK.format(
-                    test_dir=target.test_dir, instruction=attempt.instruction))]}, {"recursion_limit": 250})
-                runs.append({"model": model, "agent": "deep", "patch": src_patch(work, target.src_dirs)})
+                    test_dir=target.test_dir, scratch=language_of(target).scratch_glob,
+                    instruction=attempt.instruction))]}, {"recursion_limit": 250})
+                runs.append({"model": model, "agent": "deep", "patch": src_patch(work, target)})
         return runs
 
     @guarded
@@ -864,6 +940,9 @@ class ForgeEngine:
         if "runs" not in attempt.solver:
             attempt.solver["runs"] = self.run_solvers(state, attempt)
             attempt.solver["agent"] = state.solver_agent
+            if all(_never_ran(r) for r in attempt.solver["runs"]):  # e.g. the network was down: try once more
+                logger.warning(f"[attempt {attempt.number}] no solver attempt started; running them again")
+                attempt.solver["runs"] = self.run_solvers(state, attempt)
 
         unfair = []
         for solver_run in attempt.solver["runs"]:
@@ -873,12 +952,17 @@ class ForgeEngine:
             result = grade(state.base_image, tests_dir, solver_run["patch"])
             solver_run["reward"], solver_run["failed"] = result.reward, result.f2p_failed
             if solver_run["patch"].strip() and result.f2p_failed and "fairness" not in solver_run:
-                verdict = ask(Verdict, prompts.FAIRNESS.format(
-                    instruction=attempt.instruction, failure=failure_excerpt(result.log, 5000),
-                    test_code=attempt.test_code, patch=solver_run["patch"][:8000]), model=state.models["fairness"])
-                solver_run["fairness"] = {"test_unfair": verdict.yes, "reason": verdict.reason}
-                if verdict.yes:
-                    unfair.append(verdict.reason)
+                failure = failure_excerpt(result.log, 5000)
+                verdict = judge(prompts.FAIRNESS.format(
+                    instruction=attempt.instruction, failure=failure,
+                    test_code=attempt.test_code, patch=solver_run["patch"][:8000],
+                    fence=language_of(state.target).fence),
+                    {"instruction": attempt.instruction, "tests": attempt.test_code, "patch": solver_run["patch"],
+                     "output": failure}, state.models["fairness"], careful=False)
+                solver_run["fairness"] = {"test_unfair": verdict["yes"], "reason": verdict["reason"],
+                                          "quotes": verdict["quotes"], "verified": verdict["verified"]}
+                if verdict["yes"]:
+                    unfair.append(verdict["reason"])
         graded = [r for r in attempt.solver["runs"] if r["reward"] is not None]
         if len(graded) < len(attempt.solver["runs"]):
             logger.warning(f"{len(attempt.solver['runs']) - len(graded)} solver attempt(s) never ran: "
@@ -922,7 +1006,7 @@ class ForgeEngine:
             explorer_summary=evidence["explorer_summary"], diff_report=evidence["diff_report"],
             slug=evidence["slug"], title=evidence["title"], facts=[Fact(**f) for f in evidence["facts"]],
             instruction=(task_dir / "instruction.md").read_text(),
-            test_code=(task_dir / "tests" / test_file_name(evidence["slug"])).read_text(),
+            test_code=(task_dir / "tests" / test_file_name(evidence["slug"], language_of(state.target))).read_text(),
             f2p=json.loads((task_dir / "tests" / "fail_to_pass.json").read_text()),
             upstream=evidence["upstream"], mutation=evidence["mutation"], solver=evidence["solver"],
             trace=evidence.get("trace", {}),

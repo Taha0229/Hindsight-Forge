@@ -17,6 +17,7 @@ def render_dockerfile(target: Target, base_commit: str) -> str:
         repo_url=target.repo_url,
         base_commit=base_commit,
         install=target.environment.install,
+        env="".join(f" {key}={value}" for key, value in target.environment.env.items()),
     )
 
 

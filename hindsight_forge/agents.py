@@ -16,6 +16,7 @@ from langchain_core.tools import BaseTool, tool
 from langgraph.graph.state import CompiledStateGraph
 
 from hindsight_forge.config import DEFAULT_MODEL
+from hindsight_forge.languages import language_of
 from hindsight_forge.llm import get_model
 from hindsight_forge.states import Target
 from hindsight_forge.workspace import SAFE_TEST_PATH, run_tests
@@ -33,6 +34,11 @@ def make_run_tests_tool(image: str, target: Target, workdir: Path) -> BaseTool:
         return f"exit code {result.returncode}\n{output[-6000:]}"
 
     run_tests_tool.name = "run_tests"
+    language = language_of(target)
+    if language.name != "python":
+        run_tests_tool.description = (
+            f"Run the repository's tests. `path`: a test file relative to the repository root (e.g. "
+            f"{target.test_dir}/{language.test_glob}); empty runs the whole suite. Returns the end of the output.")
     return run_tests_tool
 
 

@@ -10,7 +10,7 @@ class FactDraft(BaseModel):
     statement: str = Field(description="One atomic behaviour of the feature, in plain words")
     interface: str = Field(description="The public interface the agent must use, e.g. click.IntRange(min, max, step=...)")
     outcome: str = Field(description="The outcome in general form: everything the check asserts, without the test inputs")
-    check_code: str = Field(description="Self-contained Python script that exercises the behaviour through the public interface and prints ONE JSON object of observations as its last stdout line")
+    check_code: str = Field(description="Self-contained script that exercises the behaviour through the public interface and prints ONE JSON object of observations as its last stdout line")
     predicted_json: str = Field(description="JSON object: the observations you predict check_code prints on the changed repo (S1)")
 
 
@@ -74,3 +74,15 @@ class MutantSet(BaseModel):
 class Verdict(BaseModel):
     yes: bool
     reason: str
+
+
+class Quote(BaseModel):
+    source: Literal["instruction", "tests", "patch", "output"] = Field(
+        description="Where the text comes from, among the sections the prompt shows")
+    text: str = Field(description="A line or sentence copied verbatim from that source")
+
+
+class QuotedVerdict(BaseModel):
+    yes: bool
+    reason: str
+    quotes: list[Quote] = Field(description="The lines the verdict rests on, each copied verbatim from its source")

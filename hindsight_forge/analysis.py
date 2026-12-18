@@ -1,7 +1,7 @@
 """Step 6: compare S₀ and S₁ in code (no LLM) and drop noise.
 
 Python files are compared by syntax tree, so formatting-only edits fall away; other
-files are reported by name only.
+files are compared as text, so only whitespace-only edits fall away.
 """
 
 import ast
@@ -52,8 +52,11 @@ def analyze(s0_dir: Path, s1_dir: Path, patch: str) -> tuple[str, list[str]]:
         before = (s0_dir / path).read_text() if (s0_dir / path).exists() else ""
         after = (s1_dir / path).read_text() if (s1_dir / path).exists() else ""
         if not path.endswith(".py"):
+            if before.split() == after.split():
+                lines.append(f"- {path}: whitespace only, ignored")
+                continue
             real.append(path)
-            lines.append(f"- {path}: changed (not Python, not analysed)")
+            lines.append(f"- {path}: changed (not Python, compared as text)")
             continue
         try:
             old, new = _symbols(before), _symbols(after)

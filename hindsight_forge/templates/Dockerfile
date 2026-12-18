@@ -5,7 +5,7 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 RUN git config --global user.email forge@hindsight-forge.local \
  && git config --global user.name hindsight-forge
-ENV GIT_PAGER=cat
+ENV GIT_PAGER=cat${env}
 
 WORKDIR /app
 # Check out the pinned base commit, then replace upstream history with one snapshot

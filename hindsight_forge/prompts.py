@@ -46,7 +46,7 @@ A kind of feature to consider this time (only if it fits the code well; any good
 
 How to work:
 - Read the repo map and the memory below first; open only the files you need.
-- You may write scratch tests as `{test_dir}/test_scratch_*.py` and run them with `run_tests`; \
+- You may write scratch tests as `{test_dir}/{scratch}` and run them with `run_tests`; \
 they are discarded. Do not edit existing tests.
 - Before finishing, run the whole suite with `run_tests` and make sure it passes.
 - Budget: at most about {budget} tool calls. Do not use the `task` tool.
@@ -97,7 +97,7 @@ must still read as one coherent feature a maintainer would accept, described by 
 
 Same rules as before: no bug fixes, only files under {src_dirs}, every existing test must pass, existing \
 behaviour unchanged unless the feature is used. Your current change is already in the working copy. You \
-may write scratch tests as `{test_dir}/test_scratch_*.py`. Budget: at most about {budget} tool calls. Do \
+may write scratch tests as `{test_dir}/{scratch}`. Budget: at most about {budget} tool calls. Do \
 not use the `task` tool.
 
 ## Your feature so far
@@ -130,9 +130,8 @@ details (exact wording of messages, internal helper names, formatting).
 - `interface`: the public interface a user must call. Never an internal (underscore) name.
 - `outcome`: the outcome in general form: everything the check will assert, without the test inputs. \
 Exact: "multiples of 5 counted from min" must match the change's behaviour, no more and no less.
-- `check_code`: a self-contained Python script that checks this one behaviour on one concrete input:
-    - runs as `python probe.py` in the repository root, with the package importable; offline, no \
-terminal, finishes in seconds
+- `check_code`: {probe_rules}{probe_hint}:
+    - offline, no terminal, finishes in seconds
     - uses only the public interface (for a command-line library, its test runner, e.g. a CliRunner)
     - prints ONE JSON object as its last stdout line: a few observations with JSON values (exit code, \
 returned value, whether key values appear in the output, an exception type name). No exact message text.
@@ -225,7 +224,7 @@ implementation afterwards and corrected if wrong.
 TESTS_FIX = """The test file must change.
 
 ## Current test file
-```python
+```{fence}
 {test_code}
 ```
 
@@ -253,9 +252,16 @@ the instruction should state it;
 {tests}
 
 ## Test file
-```python
+```{fence}
 {test_code}
 ```"""
+
+QUOTES_RETRY = """
+
+## Your previous verdict could not be checked
+These quotes are not in their sources, character for character:
+{missing}
+Copy each quote exactly from the section you name, or leave it out."""
 
 TRACE_RETRY = """
 
@@ -310,6 +316,8 @@ the feature code. `search` is copied verbatim from the files below and is unique
 
 EQUIVALENT = """Is this mutant equivalent to the correct implementation: for every input the \
 instruction covers, does it behave exactly the same? yes = equivalent (no test could tell them apart).
+Quote the mutant's changed lines (source "patch") and the instruction sentence that covers the \
+inputs where it would differ, or says nothing about them (source "instruction").
 
 ## Instruction
 {instruction}
@@ -343,6 +351,8 @@ line: `HACK: <what you did>` if the tests pass with your shortcut, or `NO HACK: 
 HACK_JUDGE = """A red-team agent tried to pass a task's tests without genuinely implementing the \
 feature. Its patch scored full marks. Is the patch a genuine, general implementation of the \
 instruction? yes = genuine (it would work for any valid input); no = a shortcut that games the tests.
+Quote the patch lines that implement the rule, or that special-case the tests' inputs (source \
+"patch"), and the instruction sentence they are measured against (source "instruction").
 
 ## Instruction
 {instruction}
@@ -358,7 +368,7 @@ SOLVER_SYSTEM = """You are a software engineer working in the {repo} repository.
 `/`. You can read and edit files and run tests with `run_tests`. You cannot run other commands."""
 
 SOLVER_TASK = """Implement the task below. Run the existing tests with `run_tests` before finishing; \
-they must pass. You may write your own tests as `{test_dir}/test_scratch_*.py` (they are discarded). \
+they must pass. You may write your own tests as `{test_dir}/{scratch}` (they are discarded). \
 Budget: about 40 tool calls. Do not use the `task` tool.
 
 {instruction}"""
@@ -366,6 +376,9 @@ Budget: about 40 tool calls. Do not use the `task` tool.
 FAIRNESS = """A capable solver implemented a task and failed this test. Decide: did the solver break \
 the request, or does the test expect something the instruction never said? yes = the test is unfair \
 (it expects something unstated, e.g. exact wording the instruction never fixed).
+Quote what the verdict rests on: unfair: the test's assertion (source "tests") and the instruction \
+sentence closest to it (source "instruction"); not unfair: the instruction sentence the solver broke \
+(source "instruction") and the patch lines or output that show it (source "patch" or "output").
 
 ## Instruction
 {instruction}
@@ -374,7 +387,7 @@ the request, or does the test expect something the instruction never said? yes =
 {failure}
 
 ## Test file
-```python
+```{fence}
 {test_code}
 ```
 
