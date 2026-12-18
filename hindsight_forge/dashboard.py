@@ -149,6 +149,16 @@ def key_values(*pairs: tuple[str, str]) -> Text:
 ## Data
 
 
+def repos(tasks: list[dict]) -> list[dict]:
+    """Each repository release in the library, in order of first appearance, with its baseline tests."""
+    seen: dict[str, dict] = {}
+    for t in tasks:
+        seen.setdefault(f"{t['target']}:{t['base_commit']}", {
+            "target": t["target"], "base_ref": t["base_ref"], "base_commit": t["base_commit"],
+            "pass_to_pass": t["pass_to_pass"]})
+    return list(seen.values())
+
+
 def load_tasks() -> list[dict]:
     """Every accepted task: its evidence plus what the package says."""
     tasks = []
@@ -223,7 +233,6 @@ def overview(console: Console) -> None:
     if not tasks:
         console.print(Panel("No accepted tasks yet. Run [bold]uv run hindsight-forge run[/].", border_style=WARN))
         return
-    first = tasks[0]
     harbor = next((r["harbor"] for r in reversed(runs) if r["harbor"]), version("harbor"))
     files = Counter(f for t in tasks for f in t["files"])
     killed = [int(x) for t in tasks for x in t["mutation"].get("score", "0/0").split("/")]
@@ -239,7 +248,8 @@ def overview(console: Console) -> None:
     # Header
     console.print(Panel(Group(
         brand_bar(datetime.now().strftime("%d %b %Y %H:%M")),
-        key_values(("repo", f"{first['target']} {first['base_ref']}"), ("commit", first["base_commit"][:12]),
+        key_values(("repo", " · ".join(f"{r['target']} {r['base_ref']}" for r in repos(tasks))),
+                   ("commit", " · ".join(r["base_commit"][:12] for r in repos(tasks))),
                    ("harbor", harbor), ("pipeline", pipelines),
                    ("solvers", " + ".join(short_model(m) for m in solvers))),
     ), box=box.HEAVY, border_style="magenta", padding=(0, 1)))
@@ -252,7 +262,7 @@ def overview(console: Console) -> None:
         tile("tasks accepted", str(len(tasks)), f"{len(runs)} runs"),
         tile("source files", str(len(files)), "touched by features"),
         tile("feature tests", str(sum(t["fail_to_pass"] for t in tasks)), "fail → pass"),
-        tile("regression tests", str(first["pass_to_pass"]), "must keep passing"),
+        tile("regression tests", str(sum(r["pass_to_pass"] for r in repos(tasks))), "must keep passing"),
         tile("mutants killed", f"{killed_done}/{killed_total}", "broken code caught",
              GOOD if killed_done == killed_total else WARN),
         tile("harbor matrix", f"{harbor_ok}/{len(tasks)}", "oracle 1.0 · nop 0.0",

@@ -194,7 +194,10 @@ don't state. Markdown: a title, one short paragraph, then a bullet list of requi
 ## Facts
 {facts}"""
 
-INSTRUCTION_FOOTER = "\n\nMake your changes under {src_dirs}; changes elsewhere are not graded.\n"
+INSTRUCTION_FOOTER = ("\n\nMake your changes under {src_dirs}; changes elsewhere are not graded. The repository's "
+                      "existing tests must still pass.\n")
+# Footers of earlier versions, recognised when an accepted task is checked again.
+OLD_INSTRUCTION_FOOTERS = ["\n\nMake your changes under {src_dirs}; changes elsewhere are not graded.\n"]
 
 ## Step 11: tests
 
@@ -262,6 +265,26 @@ QUOTES_RETRY = """
 These quotes are not in their sources, character for character:
 {missing}
 Copy each quote exactly from the section you name, or leave it out."""
+
+MISLED = """A capable solver implemented a coding task and broke existing tests of the repository: \
+behaviour that worked before no longer does. Decide: did the instruction mislead a careful reader into \
+this change (it leaves a detail open, e.g. a default value, or reads naturally the wrong way), or did \
+the solver ignore what the instruction says? yes = the instruction misled.
+If yes, write `detail`: the rule the instruction should state so a careful reader keeps the existing \
+behaviour, as a general rule (never the tests, their inputs or expected values). If no, leave it empty.
+Quote the instruction sentence that misled, or that the solver ignored (source "instruction"), and the \
+patch lines that break the existing behaviour (source "patch").
+
+## Instruction
+{instruction}
+
+## Existing tests that now fail
+{failure}
+
+## Solver's patch
+```diff
+{patch}
+```"""
 
 TRACE_RETRY = """
 

@@ -86,3 +86,8 @@ class QuotedVerdict(BaseModel):
     yes: bool
     reason: str
     quotes: list[Quote] = Field(description="The lines the verdict rests on, each copied verbatim from its source")
+
+
+class MisledVerdict(QuotedVerdict):
+    detail: str = Field(description="If misled: the rule the instruction should state, in general terms "
+                                    "(never test inputs or expected values); else empty")

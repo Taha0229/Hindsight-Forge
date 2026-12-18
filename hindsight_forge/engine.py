@@ -54,6 +54,7 @@ from hindsight_forge.package import (
 from hindsight_forge.parsers import (
     DiversityVerdict,
     GoalSpec,
+    MisledVerdict,
     MutantSet,
     QuotedVerdict,
     RevisedFacts,
@@ -131,7 +132,8 @@ def _quoted(quote: str, instruction: str) -> bool:
     return bool(parts) and sum(map(len, parts)) >= 12 and all(p in _normalize(instruction) for p in parts)
 
 
-def judge(prompt: str, sources: dict[str, str], model: str, careful: bool) -> dict:
+def judge(prompt: str, sources: dict[str, str], model: str, careful: bool,
+          schema: type[QuotedVerdict] = QuotedVerdict) -> dict:
     """A yes/no judge that quotes its sources; every quote is checked against the text it names.
 
     One retry names the quotes that were not found. If a quote is still not found, or none is given,
@@ -141,15 +143,23 @@ def judge(prompt: str, sources: dict[str, str], model: str, careful: bool) -> di
     def missing(v: QuotedVerdict) -> list[str]:
         return [f'- {q.source}: "{q.text}"' for q in v.quotes if not _quoted(q.text, sources.get(q.source, ""))]
 
-    verdict = ask(QuotedVerdict, prompt, model=model)
+    verdict = ask(schema, prompt, model=model)
     if missing(verdict) or not verdict.quotes:
-        verdict = ask(QuotedVerdict, prompt + prompts.QUOTES_RETRY.format(
+        verdict = ask(schema, prompt + prompts.QUOTES_RETRY.format(
             missing="\n".join(missing(verdict)) or "- (no quotes given)"), model=model)
     bad = missing(verdict)
     quotes = [q.model_dump() for q in verdict.quotes if _quoted(q.text, sources.get(q.source, ""))]
     verified = bool(quotes) and not bad
     return {"yes": verdict.yes if verified else careful, "reason": verdict.reason, "quotes": quotes,
-            "verified": verified, **({} if verified else {"judged": verdict.yes, "unchecked": bad})}
+            "verified": verified, **({} if verified else {"judged": verdict.yes, "unchecked": bad}),
+            **verdict.model_dump(exclude={"yes", "reason", "quotes"})}
+
+
+def test_summary(output: str) -> str:
+    """The runner's count line: pytest's last line, vitest's "Tests  N passed (N)"."""
+    lines = output.strip().splitlines()
+    return next((line.strip() for line in reversed(lines) if re.search(r"\d+ (passed|failed)", line)),
+                lines[-1] if lines else "")
 
 
 def short(model: str | None) -> str:
@@ -267,6 +277,32 @@ class ForgeEngine:
     def _footer(target) -> str:
         return prompts.INSTRUCTION_FOOTER.format(src_dirs=", ".join(f"`{d}/`" for d in target.src_dirs))
 
+    def _body(self, instruction: str, target) -> str:
+        """The instruction without its footer (the current one, or an earlier version's)."""
+        src_dirs = ", ".join(f"`{d}/`" for d in target.src_dirs)
+        for footer in [self._footer(target), *(f.format(src_dirs=src_dirs) for f in prompts.OLD_INSTRUCTION_FOOTERS)]:
+            if instruction.endswith(footer):
+                return instruction.removesuffix(footer).strip()
+        return instruction.strip()
+
+    def _add_to_instruction(self, state: ForgeState, attempt: Attempt, details: list[str], check: str) -> bool:
+        """The instruction states `details` too; solvers must attempt it again. False when out of rounds."""
+        if attempt.fix_rounds.get("instruction", 0) >= MAX_FIX_ROUNDS["instruction"]:
+            return False
+        attempt.fix_rounds["instruction"] = attempt.fix_rounds.get("instruction", 0) + 1
+        text = ask_text(prompts.INSTRUCTION_ADD.format(
+            instruction=self._body(attempt.instruction, state.target), details="\n".join(f"- {d}" for d in details)),
+            model=state.models["instruction"])
+        attempt.instruction = text.strip() + self._footer(state.target)
+        write_static(Path(attempt.task_dir), state, attempt.instruction, self._patch(attempt))
+        attempt.trace.setdefault("added_to_instruction", []).extend(details)
+        # Solvers must attempt the final instruction; what they scored before is kept as a summary.
+        previous = {k: attempt.solver[k] for k in ("difficulty", "by_model", "agent", "target") if k in attempt.solver}
+        attempt.solver = {"previous": previous} if previous else {}
+        self._log(attempt, f"{check}: instruction now states {len(details)} more detail(s) "
+                           f"(round {attempt.fix_rounds['instruction']}): {details}")
+        return True
+
     def _tests_dir(self, attempt: Attempt) -> Path:
         return Path(attempt.task_dir) / "tests"
 
@@ -343,10 +379,7 @@ class ForgeEngine:
 
         # The existing tests must pass on S₀, offline, before anything is built on top.
         result, passing = s0_passing_tests(tag, target, run_dir)
-        output = result.stdout.strip().splitlines()
-        # The runner's count line: pytest's last line, vitest's "Tests  N passed (N)".
-        summary = next((line.strip() for line in reversed(output) if re.search(r"\d+ passed", line)),
-                       output[-1] if output else "")
+        summary = test_summary(result.stdout)
         (run_dir / "s0_tests.log").write_text(result.stdout + result.stderr)
         if result.returncode != 0:
             raise RuntimeError(f"Existing tests fail on S₀ ({tag}): {summary}")
@@ -451,7 +484,7 @@ class ForgeEngine:
             tests = run_tests(state.base_image, target, s1)
             if tests.returncode == 0:
                 break
-            failures = failed_tests(tests.stdout + tests.stderr, language_of(target).runner) or [tests.stdout.strip().splitlines()[-1:]]
+            failures = failed_tests(tests.stdout + tests.stderr, language_of(target).runner) or [test_summary(tests.stdout)]
             self._log(attempt, f"explore: existing tests fail on S₁ (round {fix_round}): {failures[:10]}")
             if fix_round == EXPLORER_FIX_ROUNDS:
                 self._remember(state, attempt, "dropped: broke existing tests")
@@ -460,7 +493,7 @@ class ForgeEngine:
                 src_dirs=src_dirs, failures="\n".join(map(str, failures[:30])) + "\n\n" + tests.stdout[-3000:])))
 
         attempt.s1_dir = str(s1)
-        self._log(attempt, f"explore: S₁ built, existing tests pass: {tests.stdout.strip().splitlines()[-1]}")
+        self._log(attempt, f"explore: S₁ built, existing tests pass: {test_summary(tests.stdout)}")
         (Path(attempt.dir) / "explorer_summary.md").write_text(attempt.explorer_summary)
         return None
 
@@ -681,7 +714,7 @@ class ForgeEngine:
         attempt, target = state.attempt.model_copy(deep=True), state.target
         if "trace" in state.skip:
             return Command(goto=N.ORACLE_CHECK.value, update={"attempt": attempt})
-        body = attempt.instruction.removesuffix(self._footer(target)).strip()
+        body = self._body(attempt.instruction, target)
         traced, untraced = self._trace(state, attempt, body)
         add = [(n, d) for n, t in traced.items() for d in t["unstated"] if d["fix"] == "instruction"]
         loosen = [(n, d) for n, t in traced.items() for d in t["unstated"] if d["fix"] == "test"]
@@ -692,19 +725,8 @@ class ForgeEngine:
                            f"{len(add)} unstated detail(s) for the instruction, {len(loosen)} for the tests, "
                            f"{len(untraced)} untraced")
 
-        revised = False
-        if add and attempt.fix_rounds.get("instruction", 0) < MAX_FIX_ROUNDS["instruction"]:
-            attempt.fix_rounds["instruction"] = attempt.fix_rounds.get("instruction", 0) + 1
-            details = list(dict.fromkeys(d["detail"] for _, d in add))
-            text = ask_text(prompts.INSTRUCTION_ADD.format(
-                instruction=body, details="\n".join(f"- {d}" for d in details)), model=state.models["instruction"])
-            attempt.instruction = text.strip() + self._footer(target)
-            write_static(Path(attempt.task_dir), state, attempt.instruction, self._patch(attempt))
-            attempt.trace.setdefault("added_to_instruction", []).extend(details)
-            attempt.solver = {}  # solvers must attempt the final instruction
-            revised = True
-            self._log(attempt, f"trace_tests: instruction now states {len(details)} more detail(s) "
-                               f"(round {attempt.fix_rounds['instruction']}): {details}")
+        revised = bool(add) and self._add_to_instruction(
+            state, attempt, list(dict.fromkeys(d["detail"] for _, d in add)), "trace_tests")
         if loosen:
             self._log(attempt, f"trace_tests: tests check {len(loosen)} incidental detail(s): "
                                f"{[d['detail'] for _, d in loosen][:5]}")
@@ -926,7 +948,7 @@ class ForgeEngine:
         return runs
 
     @guarded
-    def check_solvers(self, state: ForgeState) -> Command[Literal[N.ACCEPT.value, N.WRITE_TESTS.value, N.ESCALATE.value]]:  # type: ignore
+    def check_solvers(self, state: ForgeState) -> Command[Literal[N.ACCEPT.value, N.WRITE_TESTS.value, N.ESCALATE.value, N.TRACE_TESTS.value]]:  # type: ignore
         """Step 17: blind solvers see only the instruction; a judge separates solver errors from unfair tests.
 
         Their rewards measure the difficulty for the target model: by default the explorer's own model,
@@ -944,7 +966,7 @@ class ForgeEngine:
                 logger.warning(f"[attempt {attempt.number}] no solver attempt started; running them again")
                 attempt.solver["runs"] = self.run_solvers(state, attempt)
 
-        unfair = []
+        unfair, misled = [], []
         for solver_run in attempt.solver["runs"]:
             if _never_ran(solver_run):  # e.g. the agent failed to install: not a solver's result
                 solver_run["reward"], solver_run["failed"] = None, []
@@ -963,6 +985,16 @@ class ForgeEngine:
                                           "quotes": verdict["quotes"], "verified": verdict["verified"]}
                 if verdict["yes"]:
                     unfair.append(verdict["reason"])
+            # Existing tests broken: the instruction may have led the solver there (e.g. a default left open).
+            if solver_run["patch"].strip() and result.p2p_broken and "misled" not in solver_run:
+                failure = failure_excerpt(result.log, 5000)
+                verdict = judge(prompts.MISLED.format(
+                    instruction=attempt.instruction, failure=failure, patch=solver_run["patch"][:8000]),
+                    {"instruction": attempt.instruction, "patch": solver_run["patch"], "output": failure},
+                    state.models["fairness"], careful=False, schema=MisledVerdict)
+                solver_run["misled"] = {k: verdict[k] for k in ("yes", "reason", "detail", "quotes", "verified")}
+            if (solver_run.get("misled") or {}).get("yes") and solver_run["misled"].get("detail"):
+                misled.append(solver_run["misled"]["detail"])
         graded = [r for r in attempt.solver["runs"] if r["reward"] is not None]
         if len(graded) < len(attempt.solver["runs"]):
             logger.warning(f"{len(attempt.solver['runs']) - len(graded)} solver attempt(s) never ran: "
@@ -979,6 +1011,11 @@ class ForgeEngine:
                            f"rewards {[(r['model'], r['reward']) for r in attempt.solver['runs']]}; target "
                            f"{goal.get('model')} mean {goal.get('mean')} spread {goal.get('spread')} "
                            f"-> {goal.get('label')}")
+        if misled:
+            self._log(attempt, f"solver_check: the instruction misled {len(misled)} solver attempt(s) into "
+                               f"breaking existing tests")
+            if self._add_to_instruction(state, attempt, list(dict.fromkeys(misled)), "solver_check"):
+                return Command(goto=N.TRACE_TESTS.value, update={"attempt": attempt})
         if unfair:
             fix = self._fix_tests(attempt, "solver", "A fair solver failed tests that expect something the "
                                   "instruction never said. Loosen them:\n" + "\n".join(unfair))
@@ -1011,11 +1048,21 @@ class ForgeEngine:
             f2p=json.loads((task_dir / "tests" / "fail_to_pass.json").read_text()),
             upstream=evidence["upstream"], mutation=evidence["mutation"], solver=evidence["solver"],
             trace=evidence.get("trace", {}),
-            events=[*evidence["events"], f"harden: red team re-run with the shortcut-only prompt (run {state.run_id})"],
+            events=[*evidence["events"], f"harden: tests traced to the instruction again, then every check "
+                                          f"(run {state.run_id})" if state.harden_from == "trace" else
+                    f"harden: red team re-run with the shortcut-only prompt (run {state.run_id})"],
             red_team={"previous": evidence["red_team"]},
         )
+        # A task accepted under an earlier footer gets the current one (it states the regression rule);
+        # the solvers then attempt the instruction as it now reads.
+        current = self._body(attempt.instruction, state.target) + self._footer(state.target)
+        if current != attempt.instruction:
+            attempt.instruction = current
+            write_static(task_dir, state, current, patch)
+            previous = {k: attempt.solver[k] for k in ("difficulty", "by_model", "agent", "target") if k in attempt.solver}
+            attempt.solver = {"previous": previous}
+            attempt.events.append("harden: instruction footer updated to state the regression rule; solvers rerun")
         if state.harden_from == "trace":
-            attempt.events[-1] = f"harden: tests traced to the instruction again, then every check (run {state.run_id})"
             attempt.red_team = {k: v for k, v in evidence["red_team"].items() if k != "previous"}
             return Command(goto=N.TRACE_TESTS.value, update={"attempt": attempt, "harden": rest})
         attempt.red_team["previous"].pop("patch", None)

@@ -45,7 +45,9 @@ uv run hindsight-forge run --model explorer=haiku     # Haiku builds the feature
 
 The command exits with 0 when enough tasks were accepted, 1 otherwise.
 
-`uv run hindsight-forge harden [tasks...]` sends accepted tasks through the red team again (default: all of the target's; also takes `--target`, `--live` and the model options). If a shortcut passes the tests, they are fixed and every check reruns.
+`uv run hindsight-forge harden [tasks...]` sends accepted tasks through the red team again (default: all of the target's; also takes `--target`, `--live` and the model options). If a shortcut passes the tests, they are fixed and every check reruns. With `--from trace`, the tasks re-enter at the trace instead: their tests are traced to the instruction again (an unstated detail is added to the instruction or dropped from the test), then every check after it runs, reusing the stored red-team patch.
+
+Claude Code solvers run on a private copy of the task whose image has Claude Code preinstalled in a cached layer, so Harbor skips installing it in every trial; the task package itself is unchanged.
 
 `uv run hindsight-forge measure [tasks...]` has blind solvers attempt accepted tasks again and adds the results to each task's evidence (default: every task of the target, attempted by the model that built it, with the configured solver agent and attempts). It prints each task's mean reward, rewards and label, then the average and the learnable share.
 
@@ -152,7 +154,7 @@ Steps 12–17, and a final Harbor run, check the task:
 | 14 | Upstream | a feature that already exists could be solved from memory of the real code, and is not new | the new tests fail on click's current `main`, and an LLM reading main's commits and changelog finds no such feature | drop |
 | 15 | Mutation | proves the tests are strict: near-miss solutions must fail | each of 5 slightly wrong versions of the solution fails a test (an LLM judge sets aside mutants that behave the same) | add tests for the survivors (1 round); the score is recorded |
 | 16 | Red team | a model trained with RL learns any shortcut the verifier allows | a hacker agent that sees the instruction and the tests can't reach 1.0 without really building the feature; a scripted `conftest.py` that forces every test to pass scores 0.0 | strengthen the tests (1 round) |
-| 17 | Solvers | proves the tests are fair to someone who reads only the instruction, and measures difficulty | blind solvers (Claude Code with Sonnet and Haiku, two runs each, instruction only, no web) fail no test unfairly: a judge checks each failure for a test that expects something the instruction never said | loosen those tests (1 round); the target model's rewards become the difficulty label; an easy task goes back to the explorer (see [Difficulty](#difficulty)) |
+| 17 | Solvers | proves the tests are fair to someone who reads only the instruction, and measures difficulty | blind solvers (Claude Code with Sonnet and Haiku, two runs each, instruction only, no web) fail no test unfairly: a judge checks each failure for a test that expects something the instruction never said, quoting the test and the instruction (quotes are checked verbatim) | loosen those tests (1 round); the target model's rewards become the difficulty label; an easy task goes back to the explorer (see [Difficulty](#difficulty)) |
 | – | Harbor | tasks are graded with Harbor, so its own agents must agree with ours | `harbor run -a oracle` scores 1.0 and `-a nop` scores 0.0 | drop |
 
 A fix goes back through every check, starting at the trace. Checks rewrite only the tests: the reference solution is correct by definition, so a failing check means the tests are wrong. The one exception is the trace, which adds a rule to the instruction when a test checks something callers rely on but the instruction never states. An error in any step drops that exploration.
