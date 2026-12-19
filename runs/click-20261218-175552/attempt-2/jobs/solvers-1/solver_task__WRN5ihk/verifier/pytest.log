@@ -1,0 +1,416 @@
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+................................x....................................... [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+FFFFFFFFFFFFFFFFF....................................................... [ 29%]
+........................................................................ [ 31%]
+........................................................................ [ 34%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 61%]
+.....................................................sssssssssssssssssss [ 63%]
+ss..................ss.................................................. [ 66%]
+........................................................................ [ 69%]
+........................................................................ [ 72%]
+........................s............................................... [ 75%]
+........................................................................ [ 78%]
+........................................................................ [ 81%]
+........................................................................ [ 84%]
+........................................................................ [ 87%]
+........................................................................ [ 90%]
+........................................................................ [ 93%]
+........................................................................ [ 95%]
+........................................................................ [ 98%]
+............................                                             [100%]
+=================================== FAILURES ===================================
+_______________ test_context_settings_show_envvar_in_help[name] ________________
+
+runner = <click.testing.CliRunner object at 0x7fb621b9ef30>, opt = 'name'
+envvar = 'MY_UNIQUE_NAME_VAR'
+
+    @pytest.mark.parametrize(
+        ('opt', 'envvar'),
+        [
+            ('name', 'MY_UNIQUE_NAME_VAR'),
+            ('city', 'APP_CITY_SETTING'),
+            ('level', 'LVL_ENV_Q7'),
+        ],
+        ids=['name', 'city', 'level'],
+    )
+    def test_context_settings_show_envvar_in_help(runner, opt, envvar):
+        @click.command(context_settings={'show_envvar': True})
+        @click.option(f'--{opt}', envvar=envvar, help='some help')
+        def cmd(**kwargs):
+            pass
+    
+        result = runner.invoke(cmd, ['--help'])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'show_envvar'")>.exit_code
+
+tests/test_feature_context_show_envvar.py:21: AssertionError
+_______________ test_context_settings_show_envvar_in_help[city] ________________
+
+runner = <click.testing.CliRunner object at 0x7fb621ba2630>, opt = 'city'
+envvar = 'APP_CITY_SETTING'
+
+    @pytest.mark.parametrize(
+        ('opt', 'envvar'),
+        [
+            ('name', 'MY_UNIQUE_NAME_VAR'),
+            ('city', 'APP_CITY_SETTING'),
+            ('level', 'LVL_ENV_Q7'),
+        ],
+        ids=['name', 'city', 'level'],
+    )
+    def test_context_settings_show_envvar_in_help(runner, opt, envvar):
+        @click.command(context_settings={'show_envvar': True})
+        @click.option(f'--{opt}', envvar=envvar, help='some help')
+        def cmd(**kwargs):
+            pass
+    
+        result = runner.invoke(cmd, ['--help'])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'show_envvar'")>.exit_code
+
+tests/test_feature_context_show_envvar.py:21: AssertionError
+_______________ test_context_settings_show_envvar_in_help[level] _______________
+
+runner = <click.testing.CliRunner object at 0x7fb621ba3290>, opt = 'level'
+envvar = 'LVL_ENV_Q7'
+
+    @pytest.mark.parametrize(
+        ('opt', 'envvar'),
+        [
+            ('name', 'MY_UNIQUE_NAME_VAR'),
+            ('city', 'APP_CITY_SETTING'),
+            ('level', 'LVL_ENV_Q7'),
+        ],
+        ids=['name', 'city', 'level'],
+    )
+    def test_context_settings_show_envvar_in_help(runner, opt, envvar):
+        @click.command(context_settings={'show_envvar': True})
+        @click.option(f'--{opt}', envvar=envvar, help='some help')
+        def cmd(**kwargs):
+            pass
+    
+        result = runner.invoke(cmd, ['--help'])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'show_envvar'")>.exit_code
+
+tests/test_feature_context_show_envvar.py:21: AssertionError
+____________ test_option_explicit_false_overrides_context[aaa-bbb] _____________
+
+runner = <click.testing.CliRunner object at 0x7fb621ba3bf0>
+hidden = 'HIDDEN_ENV_AAA', visible = 'VISIBLE_ENV_BBB'
+
+    @pytest.mark.parametrize(
+        ('hidden', 'visible'),
+        [
+            ('HIDDEN_ENV_AAA', 'VISIBLE_ENV_BBB'),
+            ('SECRET_ONE', 'PUBLIC_TWO'),
+            ('NOPE_ENV_X1', 'YEP_ENV_Y2'),
+        ],
+        ids=['aaa-bbb', 'one-two', 'x-y'],
+    )
+    def test_option_explicit_false_overrides_context(runner, hidden, visible):
+        @click.command(context_settings={'show_envvar': True})
+        @click.option('--a', envvar=hidden, show_envvar=False)
+        @click.option('--b', envvar=visible)
+        def cmd(a, b):
+            pass
+    
+        result = runner.invoke(cmd, ['--help'])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'show_envvar'")>.exit_code
+
+tests/test_feature_context_show_envvar.py:42: AssertionError
+____________ test_option_explicit_false_overrides_context[one-two] _____________
+
+runner = <click.testing.CliRunner object at 0x7fb621ba3e60>
+hidden = 'SECRET_ONE', visible = 'PUBLIC_TWO'
+
+    @pytest.mark.parametrize(
+        ('hidden', 'visible'),
+        [
+            ('HIDDEN_ENV_AAA', 'VISIBLE_ENV_BBB'),
+            ('SECRET_ONE', 'PUBLIC_TWO'),
+            ('NOPE_ENV_X1', 'YEP_ENV_Y2'),
+        ],
+        ids=['aaa-bbb', 'one-two', 'x-y'],
+    )
+    def test_option_explicit_false_overrides_context(runner, hidden, visible):
+        @click.command(context_settings={'show_envvar': True})
+        @click.option('--a', envvar=hidden, show_envvar=False)
+        @click.option('--b', envvar=visible)
+        def cmd(a, b):
+            pass
+    
+        result = runner.invoke(cmd, ['--help'])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'show_envvar'")>.exit_code
+
+tests/test_feature_context_show_envvar.py:42: AssertionError
+______________ test_option_explicit_false_overrides_context[x-y] _______________
+
+runner = <click.testing.CliRunner object at 0x7fb621ba7cb0>
+hidden = 'NOPE_ENV_X1', visible = 'YEP_ENV_Y2'
+
+    @pytest.mark.parametrize(
+        ('hidden', 'visible'),
+        [
+            ('HIDDEN_ENV_AAA', 'VISIBLE_ENV_BBB'),
+            ('SECRET_ONE', 'PUBLIC_TWO'),
+            ('NOPE_ENV_X1', 'YEP_ENV_Y2'),
+        ],
+        ids=['aaa-bbb', 'one-two', 'x-y'],
+    )
+    def test_option_explicit_false_overrides_context(runner, hidden, visible):
+        @click.command(context_settings={'show_envvar': True})
+        @click.option('--a', envvar=hidden, show_envvar=False)
+        @click.option('--b', envvar=visible)
+        def cmd(a, b):
+            pass
+    
+        result = runner.invoke(cmd, ['--help'])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'show_envvar'")>.exit_code
+
+tests/test_feature_context_show_envvar.py:42: AssertionError
+_____________ test_subcommand_inherits_show_envvar_from_group[xyz] _____________
+
+runner = <click.testing.CliRunner object at 0x7fb621ba4ef0>
+envvar = 'SUB_INHERIT_ENV_XYZ'
+
+    @pytest.mark.parametrize(
+        'envvar',
+        ['SUB_INHERIT_ENV_XYZ', 'CHILD_OPT_ENV', 'GRP_DOWN_ENV_9'],
+        ids=['xyz', 'child', 'down'],
+    )
+    def test_subcommand_inherits_show_envvar_from_group(runner, envvar):
+        @click.group(context_settings={'show_envvar': True})
+        def grp():
+            pass
+    
+        @grp.command()
+        @click.option('--x', envvar=envvar)
+        def sub(x):
+            pass
+    
+        result = runner.invoke(grp, ['sub', '--help'])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'show_envvar'")>.exit_code
+
+tests/test_feature_context_show_envvar.py:63: AssertionError
+____________ test_subcommand_inherits_show_envvar_from_group[child] ____________
+
+runner = <click.testing.CliRunner object at 0x7fb621ba59d0>
+envvar = 'CHILD_OPT_ENV'
+
+    @pytest.mark.parametrize(
+        'envvar',
+        ['SUB_INHERIT_ENV_XYZ', 'CHILD_OPT_ENV', 'GRP_DOWN_ENV_9'],
+        ids=['xyz', 'child', 'down'],
+    )
+    def test_subcommand_inherits_show_envvar_from_group(runner, envvar):
+        @click.group(context_settings={'show_envvar': True})
+        def grp():
+            pass
+    
+        @grp.command()
+        @click.option('--x', envvar=envvar)
+        def sub(x):
+            pass
+    
+        result = runner.invoke(grp, ['sub', '--help'])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'show_envvar'")>.exit_code
+
+tests/test_feature_context_show_envvar.py:63: AssertionError
+____________ test_subcommand_inherits_show_envvar_from_group[down] _____________
+
+runner = <click.testing.CliRunner object at 0x7fb621ba6570>
+envvar = 'GRP_DOWN_ENV_9'
+
+    @pytest.mark.parametrize(
+        'envvar',
+        ['SUB_INHERIT_ENV_XYZ', 'CHILD_OPT_ENV', 'GRP_DOWN_ENV_9'],
+        ids=['xyz', 'child', 'down'],
+    )
+    def test_subcommand_inherits_show_envvar_from_group(runner, envvar):
+        @click.group(context_settings={'show_envvar': True})
+        def grp():
+            pass
+    
+        @grp.command()
+        @click.option('--x', envvar=envvar)
+        def sub(x):
+            pass
+    
+        result = runner.invoke(grp, ['sub', '--help'])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'show_envvar'")>.exit_code
+
+tests/test_feature_context_show_envvar.py:63: AssertionError
+________________ test_context_show_envvar_root_default_is_falsy ________________
+
+    def test_context_show_envvar_root_default_is_falsy():
+        ctx = click.Context(click.Command('c'))
+>       assert not ctx.show_envvar
+                   ^^^^^^^^^^^^^^^
+E       AttributeError: 'Context' object has no attribute 'show_envvar'
+
+tests/test_feature_context_show_envvar.py:69: AttributeError
+______________________ test_context_show_envvar_root_true ______________________
+
+    def test_context_show_envvar_root_true():
+>       ctx = click.Context(click.Command('c'), show_envvar=True)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Context.__init__() got an unexpected keyword argument 'show_envvar'
+
+tests/test_feature_context_show_envvar.py:73: TypeError
+___________________ test_context_show_envvar_child_inherits ____________________
+
+    def test_context_show_envvar_child_inherits():
+        cmd = click.Command('c')
+>       root = click.Context(cmd, show_envvar=True)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Context.__init__() got an unexpected keyword argument 'show_envvar'
+
+tests/test_feature_context_show_envvar.py:79: TypeError
+________________ test_context_show_envvar_child_override_false _________________
+
+    def test_context_show_envvar_child_override_false():
+        cmd = click.Command('c')
+>       root = click.Context(cmd, show_envvar=True)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Context.__init__() got an unexpected keyword argument 'show_envvar'
+
+tests/test_feature_context_show_envvar.py:88: TypeError
+___________ test_context_show_envvar_child_of_default_root_is_falsy ____________
+
+    def test_context_show_envvar_child_of_default_root_is_falsy():
+        cmd = click.Command('c')
+        root = click.Context(cmd)
+        child = click.Context(cmd, parent=root)
+>       assert not child.show_envvar
+                   ^^^^^^^^^^^^^^^^^
+E       AttributeError: 'Context' object has no attribute 'show_envvar'
+
+tests/test_feature_context_show_envvar.py:98: AttributeError
+_________ test_error_message_includes_envvar_when_context_enables[abc] _________
+
+runner = <click.testing.CliRunner object at 0x7fb621ba3500>
+envvar = 'ERR_HINT_ENV_NUM', value = 'abc'
+
+    @pytest.mark.parametrize(
+        ('envvar', 'value'),
+        [
+            ('ERR_HINT_ENV_NUM', 'abc'),
+            ('COUNT_FROM_ENV', '1.5'),
+            ('BAD_INT_ENV_7', 'x1'),
+        ],
+        ids=['abc', 'float', 'mixed'],
+    )
+    def test_error_message_includes_envvar_when_context_enables(runner, envvar, value):
+        @click.command(context_settings={'show_envvar': True})
+        @click.option('--num', type=int, envvar=envvar)
+        def cmd(num):
+            pass
+    
+        result = runner.invoke(cmd, ['--num', value])
+>       assert result.exit_code == 2
+E       assert 1 == 2
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'show_envvar'")>.exit_code
+
+tests/test_feature_context_show_envvar.py:117: AssertionError
+________ test_error_message_includes_envvar_when_context_enables[float] ________
+
+runner = <click.testing.CliRunner object at 0x7fb627ccd370>
+envvar = 'COUNT_FROM_ENV', value = '1.5'
+
+    @pytest.mark.parametrize(
+        ('envvar', 'value'),
+        [
+            ('ERR_HINT_ENV_NUM', 'abc'),
+            ('COUNT_FROM_ENV', '1.5'),
+            ('BAD_INT_ENV_7', 'x1'),
+        ],
+        ids=['abc', 'float', 'mixed'],
+    )
+    def test_error_message_includes_envvar_when_context_enables(runner, envvar, value):
+        @click.command(context_settings={'show_envvar': True})
+        @click.option('--num', type=int, envvar=envvar)
+        def cmd(num):
+            pass
+    
+        result = runner.invoke(cmd, ['--num', value])
+>       assert result.exit_code == 2
+E       assert 1 == 2
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'show_envvar'")>.exit_code
+
+tests/test_feature_context_show_envvar.py:117: AssertionError
+________ test_error_message_includes_envvar_when_context_enables[mixed] ________
+
+runner = <click.testing.CliRunner object at 0x7fb626fba180>
+envvar = 'BAD_INT_ENV_7', value = 'x1'
+
+    @pytest.mark.parametrize(
+        ('envvar', 'value'),
+        [
+            ('ERR_HINT_ENV_NUM', 'abc'),
+            ('COUNT_FROM_ENV', '1.5'),
+            ('BAD_INT_ENV_7', 'x1'),
+        ],
+        ids=['abc', 'float', 'mixed'],
+    )
+    def test_error_message_includes_envvar_when_context_enables(runner, envvar, value):
+        @click.command(context_settings={'show_envvar': True})
+        @click.option('--num', type=int, envvar=envvar)
+        def cmd(num):
+            pass
+    
+        result = runner.invoke(cmd, ['--num', value])
+>       assert result.exit_code == 2
+E       assert 1 == 2
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'show_envvar'")>.exit_code
+
+tests/test_feature_context_show_envvar.py:117: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_feature_context_show_envvar.py::test_context_settings_show_envvar_in_help[name]
+FAILED tests/test_feature_context_show_envvar.py::test_context_settings_show_envvar_in_help[city]
+FAILED tests/test_feature_context_show_envvar.py::test_context_settings_show_envvar_in_help[level]
+FAILED tests/test_feature_context_show_envvar.py::test_option_explicit_false_overrides_context[aaa-bbb]
+FAILED tests/test_feature_context_show_envvar.py::test_option_explicit_false_overrides_context[one-two]
+FAILED tests/test_feature_context_show_envvar.py::test_option_explicit_false_overrides_context[x-y]
+FAILED tests/test_feature_context_show_envvar.py::test_subcommand_inherits_show_envvar_from_group[xyz]
+FAILED tests/test_feature_context_show_envvar.py::test_subcommand_inherits_show_envvar_from_group[child]
+FAILED tests/test_feature_context_show_envvar.py::test_subcommand_inherits_show_envvar_from_group[down]
+FAILED tests/test_feature_context_show_envvar.py::test_context_show_envvar_root_default_is_falsy
+FAILED tests/test_feature_context_show_envvar.py::test_context_show_envvar_root_true
+FAILED tests/test_feature_context_show_envvar.py::test_context_show_envvar_child_inherits
+FAILED tests/test_feature_context_show_envvar.py::test_context_show_envvar_child_override_false
+FAILED tests/test_feature_context_show_envvar.py::test_context_show_envvar_child_of_default_root_is_falsy
+FAILED tests/test_feature_context_show_envvar.py::test_error_message_includes_envvar_when_context_enables[abc]
+FAILED tests/test_feature_context_show_envvar.py::test_error_message_includes_envvar_when_context_enables[float]
+FAILED tests/test_feature_context_show_envvar.py::test_error_message_includes_envvar_when_context_enables[mixed]
+17 failed, 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 5.94s

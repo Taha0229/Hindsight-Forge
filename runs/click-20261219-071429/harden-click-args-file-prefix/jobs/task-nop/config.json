@@ -1,0 +1,15 @@
+{
+    "job_name": "task-nop",
+    "jobs_dir": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261219-071429/harden-click-args-file-prefix/jobs",
+    "quiet": true,
+    "agents": [
+        {
+            "name": "nop"
+        }
+    ],
+    "tasks": [
+        {
+            "path": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261219-071429/harden-click-args-file-prefix/task"
+        }
+    ]
+}

@@ -1,0 +1,170 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..f03ed63 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -280,6 +280,19 @@ class Context:
+         value is not set, it defaults to the value from the parent
+         context. ``Command.show_default`` overrides this default for the
+         specific command.
++    :param args_file_prefix: if set, an argument that starts with this prefix
++        is replaced by the lines of the file it names, so ``@args.txt``
++        reads ``args.txt``. Blank lines and lines starting with ``#`` are
++        skipped, every other line is one argument. A line that itself starts
++        with the prefix includes another file, relative to the directory of
++        the file containing it; a file that includes itself, directly or
++        not, is an error. Arguments after ``--`` (on the command line or in
++        a file) are left alone, a doubled prefix escapes it, and a lone
++        prefix is kept as is. The default is to inherit from the parent
++        context, which means disabled at the root.
++
++    .. versionchanged:: 8.4
++        Added the ``args_file_prefix`` parameter.
+ 
+     .. versionchanged:: 8.2
+         The ``protected_args`` attribute is deprecated and will be removed in
+@@ -336,6 +349,8 @@ class Context:
+     auto_envvar_prefix: str | None
+     color: bool | None
+     show_default: bool | None
++    args_file_prefix: str | None
++    _args_files_expanded: bool
+     _close_callbacks: list[t.Callable[[], t.Any]]
+     _depth: int
+     _parameter_source: dict[str, ParameterSource]
+@@ -360,7 +375,31 @@ class Context:
+         token_normalize_func: t.Callable[[str], str] | None = None,
+         color: bool | None = None,
+         show_default: bool | None = None,
++        args_file_prefix: str | None = None,
+     ) -> None:
++        if args_file_prefix is not None:
++            if not isinstance(args_file_prefix, str):
++                raise TypeError("'args_file_prefix' must be a string or None.")
++
++            if not args_file_prefix:
++                raise ValueError("'args_file_prefix' must not be empty.")
++
++        elif parent is not None:
++            args_file_prefix = parent.args_file_prefix
++
++        #: When set, command line arguments starting with this prefix are
++        #: replaced by the lines of the file they name, for example
++        #: ``@args.txt``. ``None`` disables the feature. Inherited from the
++        #: parent context.
++        #:
++        #: .. versionadded:: 8.4
++        self.args_file_prefix = args_file_prefix
++        # Set once the command line was expanded, so subcommands don't
++        # expand arguments that came out of a file a second time.
++        self._args_files_expanded = (
++            parent._args_files_expanded if parent is not None else False
++        )
++
+         #: the parent context or `None` if none exists.
+         self.parent = parent
+         #: the :class:`Command` for this context.
+@@ -1364,7 +1403,95 @@ class Command:
+             self.parse_args(ctx, args)
+         return ctx
+ 
++    def _expand_args_files(self, ctx: Context, args: list[str]) -> list[str]:
++        """Replace ``<prefix>path`` arguments by the lines of the file, if
++        :attr:`Context.args_file_prefix` is set. This happens once for the
++        whole command line, at the outermost context that enables it.
++        """
++        prefix = ctx.args_file_prefix
++
++        if prefix is None or ctx._args_files_expanded:
++            return args
++
++        ctx._args_files_expanded = True
++        expanded: list[str] = []
++        # Once a ``--`` is seen, in the command line or in a file, everything
++        # that follows is left alone.
++        literal = False
++        # Real paths of the files being read, to detect files that include
++        # themselves.
++        active: list[str] = []
++
++        def expand(items: cabc.Iterable[str], base_dir: str | None) -> None:
++            nonlocal literal
++
++            for item in items:
++                if literal:
++                    expanded.append(item)
++                    continue
++
++                if item == "--":
++                    literal = True
++                    expanded.append(item)
++                    continue
++
++                if not item.startswith(prefix) or item == prefix:
++                    expanded.append(item)
++                    continue
++
++                path = item[len(prefix) :]
++
++                if path.startswith(prefix):
++                    # A doubled prefix is an escape for a literal argument.
++                    expanded.append(path)
++                    continue
++
++                # Paths in a file are relative to the directory of that file,
++                # paths on the command line are relative to the cwd.
++                if base_dir is None or os.path.isabs(path):
++                    full_path = path
++                else:
++                    full_path = os.path.join(base_dir, path)
++
++                real_path = os.path.realpath(full_path)
++
++                try:
++                    if real_path in active:
++                        raise RecursionError(_("the file includes itself"))
++
++                    with open(full_path, encoding="utf-8") as f:
++                        lines = f.read().splitlines()
++                except (OSError, UnicodeDecodeError, RecursionError) as e:
++                    if ctx.resilient_parsing:
++                        expanded.append(item)
++                        continue
++
++                    reason = getattr(e, "strerror", None) or str(e)
++                    ctx.fail(
++                        _("Could not read arguments file {path!r}: {error}").format(
++                            path=path, error=reason
++                        )
++                    )
++
++                active.append(real_path)
++                try:
++                    expand(
++                        (
++                            line
++                            for line in lines
++                            if line.strip() and not line.startswith("#")
++                        ),
++                        os.path.dirname(full_path),
++                    )
++                finally:
++                    active.pop()
++
++        expand(args, None)
++        return expanded
++
+     def parse_args(self, ctx: Context, args: list[str]) -> list[str]:
++        args = self._expand_args_files(ctx, args)
++
+         if not args and self.no_args_is_help and not ctx.resilient_parsing:
+             raise NoArgsIsHelpError(ctx)
+ 
+@@ -2004,6 +2131,8 @@ class Group(Command):
+                     formatter.write_dl(rows)
+ 
+     def parse_args(self, ctx: Context, args: list[str]) -> list[str]:
++        args = self._expand_args_files(ctx, args)
++
+         if not args and self.no_args_is_help and not ctx.resilient_parsing:
+             raise NoArgsIsHelpError(ctx)
+ 

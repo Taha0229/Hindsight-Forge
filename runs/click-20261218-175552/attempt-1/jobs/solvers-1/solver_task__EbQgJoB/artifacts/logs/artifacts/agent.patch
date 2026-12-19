@@ -1,0 +1,71 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..007cc15 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -210,6 +210,34 @@ class ParameterSource(enum.IntEnum):
+     """Used the default specified by the parameter."""
+ 
+ 
++def _expand_args_files(ctx: Context, args: list[str]) -> list[str]:
++    prefix = ctx.args_file_prefix
++    if prefix is None:
++        return args
++    out: list[str] = []
++    for i, arg in enumerate(args):
++        if arg == "--":
++            out.extend(args[i:])
++            break
++        if arg == prefix or not arg.startswith(prefix):
++            out.append(arg)
++        elif arg.startswith(prefix * 2):
++            out.append(arg[len(prefix) :])
++        else:
++            path = arg[len(prefix) :]
++            try:
++                with open(path, encoding="utf-8") as f:
++                    lines = f.read().splitlines()
++            except (OSError, UnicodeError) as e:
++                raise UsageError(
++                    f"Could not read arguments file {path!r}: {e}", ctx
++                ) from e
++            out.extend(
++                ln for ln in lines if ln.strip() and not ln.startswith("#")
++            )
++    return out
++
++
+ class Context:
+     """The context is a special internal object that holds state relevant
+     for the script execution at every single level.  It's normally invisible
+@@ -349,6 +377,7 @@ class Context:
+         info_name: str | None = None,
+         obj: t.Any | None = None,
+         auto_envvar_prefix: str | None = None,
++        args_file_prefix: str | None = None,
+         default_map: cabc.MutableMapping[str, t.Any] | None = None,
+         terminal_width: int | None = None,
+         max_content_width: int | None = None,
+@@ -475,6 +504,15 @@ class Context:
+         #: will be ignored. Useful for completion.
+         self.resilient_parsing = resilient_parsing
+ 
++        if args_file_prefix is None and parent is not None:
++            args_file_prefix = parent.args_file_prefix
++        if args_file_prefix is not None:
++            if not isinstance(args_file_prefix, str):
++                raise TypeError("'args_file_prefix' must be a string or None.")
++            if not args_file_prefix:
++                raise ValueError("'args_file_prefix' must not be empty.")
++        self.args_file_prefix: str | None = args_file_prefix
++
+         # If there is no envvar prefix yet, but the parent has one and
+         # the command on this level has a name, we can expand the envvar
+         # prefix automatically.
+@@ -1368,6 +1406,7 @@ class Command:
+         if not args and self.no_args_is_help and not ctx.resilient_parsing:
+             raise NoArgsIsHelpError(ctx)
+ 
++        args = _expand_args_files(ctx, args)
+         parser = self.make_parser(ctx)
+         opts, args, param_order = parser.parse_args(args=args)
+ 

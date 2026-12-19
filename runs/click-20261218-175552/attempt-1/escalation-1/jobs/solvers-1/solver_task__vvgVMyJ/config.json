@@ -1,0 +1,16 @@
+{
+    "task": {
+        "path": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261218-175552/attempt-1/escalation-1/solver_task"
+    },
+    "trial_name": "solver_task__vvgVMyJ",
+    "trials_dir": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261218-175552/attempt-1/escalation-1/jobs/solvers-1",
+    "agent_setup_timeout_multiplier": 3.0,
+    "agent": {
+        "name": "claude-code",
+        "model_name": "anthropic/claude-sonnet-5-5",
+        "kwargs": {
+            "disable_web_search": true
+        }
+    },
+    "job_id": "58ee6615-bd4e-4e6b-bcda-351e02f49997"
+}

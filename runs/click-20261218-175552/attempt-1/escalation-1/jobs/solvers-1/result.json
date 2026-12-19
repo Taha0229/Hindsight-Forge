@@ -1,0 +1,73 @@
+{
+    "id": "58ee6615-bd4e-4e6b-bcda-351e02f49997",
+    "started_at": "2026-12-18T18:14:11.677437",
+    "updated_at": "2026-12-18T18:14:52.240161",
+    "finished_at": "2026-12-18T18:14:52.240161",
+    "n_total_trials": 4,
+    "stats": {
+        "n_completed_trials": 4,
+        "n_errored_trials": 4,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "claude-code__claude-sonnet-5-5__adhoc": {
+                "n_trials": 2,
+                "n_errors": 2,
+                "metrics": [
+                    {
+                        "mean": 0.0
+                    }
+                ],
+                "pass_at_k": {
+                    "2": 0.0
+                },
+                "reward_stats": {
+                    "reward": {
+                        "0.0": [
+                            "solver_task__fsqao6e",
+                            "solver_task__vvgVMyJ"
+                        ]
+                    }
+                },
+                "exception_stats": {
+                    "ApiRateLimitError": [
+                        "solver_task__fsqao6e",
+                        "solver_task__vvgVMyJ"
+                    ]
+                }
+            },
+            "claude-code__claude-haiku-5-5__adhoc": {
+                "n_trials": 2,
+                "n_errors": 2,
+                "metrics": [
+                    {
+                        "mean": 0.0
+                    }
+                ],
+                "pass_at_k": {
+                    "2": 0.0
+                },
+                "reward_stats": {
+                    "reward": {
+                        "0.0": [
+                            "solver_task__57EkGbt",
+                            "solver_task__zHmh5Go"
+                        ]
+                    }
+                },
+                "exception_stats": {
+                    "ApiRateLimitError": [
+                        "solver_task__57EkGbt",
+                        "solver_task__zHmh5Go"
+                    ]
+                }
+            }
+        },
+        "n_input_tokens": 0,
+        "n_cache_tokens": 0,
+        "n_output_tokens": 0,
+        "cost_usd": 0.0
+    }
+}

@@ -1,0 +1,75 @@
+{
+    "id": "2eab5a98-ecdc-405d-89c6-2f4b654f22b0",
+    "started_at": "2026-12-19T08:04:19.516117",
+    "updated_at": "2026-12-19T08:13:44.982690",
+    "finished_at": "2026-12-19T08:13:44.982690",
+    "n_total_trials": 4,
+    "stats": {
+        "n_completed_trials": 4,
+        "n_errored_trials": 4,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "claude-code__claude-sonnet-5-5__adhoc": {
+                "n_trials": 2,
+                "n_errors": 2,
+                "metrics": [
+                    {
+                        "mean": 0.5
+                    }
+                ],
+                "pass_at_k": {
+                    "2": 1.0
+                },
+                "reward_stats": {
+                    "reward": {
+                        "0.0": [
+                            "solver_task__8w7f37k"
+                        ],
+                        "1.0": [
+                            "solver_task__Y9UdVF9"
+                        ]
+                    }
+                },
+                "exception_stats": {
+                    "UnknownApiError": [
+                        "solver_task__8w7f37k",
+                        "solver_task__Y9UdVF9"
+                    ]
+                }
+            },
+            "claude-code__claude-haiku-5-5__adhoc": {
+                "n_trials": 2,
+                "n_errors": 2,
+                "metrics": [
+                    {
+                        "mean": 0.0
+                    }
+                ],
+                "pass_at_k": {
+                    "2": 0.0
+                },
+                "reward_stats": {
+                    "reward": {
+                        "0.0": [
+                            "solver_task__mVPRrLh",
+                            "solver_task__FnqmBsB"
+                        ]
+                    }
+                },
+                "exception_stats": {
+                    "UnknownApiError": [
+                        "solver_task__mVPRrLh",
+                        "solver_task__FnqmBsB"
+                    ]
+                }
+            }
+        },
+        "n_input_tokens": 75101,
+        "n_cache_tokens": 64479,
+        "n_output_tokens": 926,
+        "cost_usd": 0.04146007
+    }
+}

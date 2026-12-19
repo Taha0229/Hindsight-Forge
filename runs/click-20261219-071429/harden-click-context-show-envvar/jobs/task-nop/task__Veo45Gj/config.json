@@ -1,0 +1,11 @@
+{
+    "task": {
+        "path": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261219-071429/harden-click-context-show-envvar/task"
+    },
+    "trial_name": "task__Veo45Gj",
+    "trials_dir": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/click-20261219-071429/harden-click-context-show-envvar/jobs/task-nop",
+    "agent": {
+        "name": "nop"
+    },
+    "job_id": "cd0b17e4-4e60-4986-94d8-bb8550c90671"
+}

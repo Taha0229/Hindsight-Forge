@@ -1,0 +1,76 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "2dab0051-d695-4d5f-bdfb-dcf874cfb130",
+  "agent": {
+    "name": "claude-code",
+    "version": "2.1.352",
+    "model_name": "<synthetic>",
+    "extra": {
+      "cwds": [
+        "/app"
+      ],
+      "git_branches": [
+        "master"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-18T18:14:15.619Z",
+      "source": "user",
+      "message": "# Add `args_file_prefix` support to click contexts\n\nAdd an opt-in `args_file_prefix` setting to `click.Context`. When set (for example via `context_settings={'args_file_prefix': '@'}`), command-line arguments that start with the prefix are treated as references to argument files and replaced by the lines of those files before parsing. By default the feature is off.\n\nRequirements:\n\n- `click.Context` accepts a keyword argument `args_file_prefix` and exposes it as the attribute `ctx.args_file_prefix`. It can also be supplied through `context_settings` on `click.command` and `click.group`.\n- Validation: a non-string prefix raises `TypeError`, and an empty string raises `ValueError`.\n- Default and inheritance: a root context created without a prefix has `args_file_prefix` equal to `None`. A child context created without its own prefix inherits the parent's value (e.g. `'@'`).\n- Expansion: when a prefix is set, an argument of the form `<prefix><path>` is replaced by the lines of the named file. Each line becomes one argument. Blank lines (including lines containing only whitespace) and lines starting with `#` are skipped. The expanded arguments are then parsed as if they had been typed on the command line, so options contained in the file are received by the command, and the command exits with code 0.\n- Nested includes: a file may itself contain `<prefix><path>` lines, which are expanded in turn. A relative path in a nested include is resolved relative to the directory of the file that includes it.\n- Literal handling:\n  - Everything after a `--` is left literal and not expanded or unescaped. This applies to a `--` on the command line and to a `--` line inside a file. After a `--` line in a file, the remaining lines of that file and the remaining command-line items are passed through unchanged (e.g. `@z` or `@nope` stay as written, `@@y` stays `@@y`). Options appearing in the file before the `--` are still applied.\n  - Before any `--`, a doubled prefix at the start of an argument (e.g. `@@lit`) becomes a literal single prefix (`@lit`) and is not treated as a file reference.\n  - An argument consisting only of the prefix (a lone `@`) is kept unchanged.\n- Errors: a recursive include (e.g. file a includes b, which includes a) or a reference to a file that does not exist causes a usage error with exit code 2.\n- Groups: when a group has the prefix enabled, arguments belonging to its subcommand are also expanded. For example, invoking the group with the subcommand name followed by an `@file` argument runs the subcommand with the option values from the file.\n\nMake your changes under `src/`; changes elsewhere are not graded. The repository's existing tests must still pass.\n",
+      "extra": {
+        "is_sidechain": false
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-18T18:14:16.125Z",
+      "source": "agent",
+      "model_name": "<synthetic>",
+      "message": "You've hit your 5-hour limit · resets 7:20pm (UTC)",
+      "metrics": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "cached_tokens": 0,
+        "extra": {
+          "output_tokens_details": null,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": null,
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": null,
+          "iterations": null,
+          "speed": null,
+          "fallback_credit": null
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "stop_sequence",
+        "stop_sequence": "",
+        "is_sidechain": false,
+        "cwd": "/app"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 0,
+    "total_completion_tokens": 0,
+    "total_cached_tokens": 0,
+    "total_cost_usd": 0.0,
+    "total_steps": 2,
+    "extra": {
+      "total_cache_creation_input_tokens": 0,
+      "total_cache_read_input_tokens": 0
+    }
+  }
+}

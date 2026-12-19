@@ -1,0 +1,129 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..0045d8e 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -210,6 +210,72 @@ class ParameterSource(enum.IntEnum):
+     """Used the default specified by the parameter."""
+ 
+ 
++def _expand_args_files(
++    ctx: Context, args: list[str], prefix: str
++) -> list[str]:
++    """Replace ``<prefix><path>`` arguments with the lines of the named file.
++
++    Blank lines and lines starting with ``#`` in a file are skipped. Nested
++    includes are expanded relative to the including file's directory.
++    Everything after a ``--`` (on the command line or in a file) is literal.
++    """
++    out: list[str] = []
++    literal = False
++    prefix_2 = prefix * 2
++
++    def process(
++        items: list[str], base_dir: str | None, stack: tuple[str, ...]
++    ) -> None:
++        nonlocal literal
++
++        for item in items:
++            if item == "--":
++                literal = True
++
++            if literal:
++                out.append(item)
++                continue
++
++            if item == prefix or not item.startswith(prefix):
++                out.append(item)
++                continue
++
++            if item.startswith(prefix_2):
++                # A doubled prefix is an escaped literal prefix.
++                out.append(item[len(prefix) :])
++                continue
++
++            name = item[len(prefix) :]
++            path = os.path.abspath(os.path.join(base_dir or os.curdir, name))
++
++            if path in stack:
++                raise UsageError(
++                    f"Recursive arguments file include: {name!r}.", ctx=ctx
++                )
++
++            try:
++                with open(path, encoding="utf-8") as f:
++                    lines = f.read().splitlines()
++            except OSError as e:
++                raise UsageError(
++                    f"Could not read arguments file {name!r}: {e.strerror}.",
++                    ctx=ctx,
++                ) from e
++
++            file_items = []
++
++            for line in lines:
++                stripped = line.strip()
++
++                if stripped and not stripped.startswith("#"):
++                    file_items.append(stripped)
++
++            process(file_items, os.path.dirname(path), (*stack, path))
++
++    process(args, None, ())
++    return out
++
++
+ class Context:
+     """The context is a special internal object that holds state relevant
+     for the script execution at every single level.  It's normally invisible
+@@ -360,9 +426,14 @@ class Context:
+         token_normalize_func: t.Callable[[str], str] | None = None,
+         color: bool | None = None,
+         show_default: bool | None = None,
++        args_file_prefix: str | None = None,
+     ) -> None:
+         #: the parent context or `None` if none exists.
+         self.parent = parent
++        # Set once the command-line arguments for this context (and, for
++        # groups, the arguments passed on to a subcommand) have been expanded
++        # by :func:`_expand_args_files`.
++        self._args_expanded = False
+         #: the :class:`Command` for this context.
+         self.command = command
+         #: the descriptive information name
+@@ -507,6 +578,20 @@ class Context:
+         #: Show option default values when formatting help text.
+         self.show_default = show_default
+ 
++        if args_file_prefix is None and parent is not None:
++            args_file_prefix = parent.args_file_prefix
++
++        if args_file_prefix is not None:
++            if not isinstance(args_file_prefix, str):
++                raise TypeError("'args_file_prefix' must be a string or None.")
++
++            if not args_file_prefix:
++                raise ValueError("'args_file_prefix' must not be empty.")
++
++        #: The prefix that marks a command-line argument as a reference to
++        #: an arguments file, e.g. ``@args.txt``. ``None`` disables the feature.
++        self.args_file_prefix = args_file_prefix
++
+         self._close_callbacks = []
+         self._depth = 0
+         self._parameter_source = {}
+@@ -1368,6 +1453,15 @@ class Command:
+         if not args and self.no_args_is_help and not ctx.resilient_parsing:
+             raise NoArgsIsHelpError(ctx)
+ 
++        # Arguments may already have been expanded by a parent group, which
++        # passes its (expanded) remaining arguments on to the subcommand.
++        # Expanding them again would process escaped ``@@`` values twice.
++        if ctx.args_file_prefix is not None and not ctx._args_expanded:
++            if not (ctx.parent is not None and ctx.parent._args_expanded):
++                args = _expand_args_files(ctx, args, ctx.args_file_prefix)
++
++            ctx._args_expanded = True
++
+         parser = self.make_parser(ctx)
+         opts, args, param_order = parser.parse_args(args=args)
+ 

@@ -1,0 +1,136 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..b865ec4 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -210,6 +210,70 @@ class ParameterSource(enum.IntEnum):
+     """Used the default specified by the parameter."""
+ 
+ 
++def _expand_args_file(ctx: Context, args: list[str]) -> list[str]:
++    """Replace ``<prefix><path>`` arguments with the lines of the named file.
++
++    See :attr:`Context.args_file_prefix` for the rules. Errors are reported
++    through ``ctx.fail``, which results in a usage error with exit code 2.
++    """
++    prefix = t.cast(str, ctx.args_file_prefix)
++    out: list[str] = []
++    literal = False  # Set once a "--" is seen; everything after it is literal.
++
++    def emit(
++        tokens: cabc.Iterable[str],
++        base_dir: str,
++        chain: tuple[str, ...],
++        from_file: bool,
++    ) -> None:
++        nonlocal literal
++
++        for raw in tokens:
++            if literal:
++                out.append(raw)
++                continue
++
++            if from_file:
++                token = raw.strip()
++
++                if not token or token.startswith("#"):
++                    continue
++            else:
++                token = raw
++
++            if token == "--":
++                literal = True
++                out.append(token)
++                continue
++
++            if token == prefix or not token.startswith(prefix):
++                out.append(token)
++                continue
++
++            if token.startswith(prefix * 2):
++                # A doubled prefix is an escaped literal single prefix.
++                out.append(token[len(prefix) :])
++                continue
++
++            path = token[len(prefix) :]
++            full = path if os.path.isabs(path) else os.path.join(base_dir, path)
++            real = os.path.realpath(full)
++
++            if real in chain:
++                ctx.fail(f"Recursive arguments file include: {path!r}.")
++
++            try:
++                with open(real, encoding="utf-8") as f:
++                    lines = f.read().splitlines()
++            except OSError as e:
++                ctx.fail(f"Could not read arguments file {path!r}: {e.strerror}.")
++
++            emit(lines, os.path.dirname(real), (*chain, real), from_file=True)
++
++    emit(args, os.getcwd(), (), from_file=False)
++    return out
++
++
+ class Context:
+     """The context is a special internal object that holds state relevant
+     for the script execution at every single level.  It's normally invisible
+@@ -280,6 +344,16 @@ class Context:
+         value is not set, it defaults to the value from the parent
+         context. ``Command.show_default`` overrides this default for the
+         specific command.
++    :param args_file_prefix: enables argument file expansion. Command line
++        arguments starting with this prefix (e.g. ``'@'``) are replaced by
++        the lines of the named file before parsing. Blank lines and lines
++        starting with ``#`` are skipped, nested includes are supported, and
++        everything after a ``--`` is taken literally. A doubled prefix
++        escapes a literal prefix. The default is ``None`` (disabled), which
++        is inherited from the parent context.
++
++    .. versionadded:: 8.3
++        The ``args_file_prefix`` parameter was added.
+ 
+     .. versionchanged:: 8.2
+         The ``protected_args`` attribute is deprecated and will be removed in
+@@ -360,6 +434,7 @@ class Context:
+         token_normalize_func: t.Callable[[str], str] | None = None,
+         color: bool | None = None,
+         show_default: bool | None = None,
++        args_file_prefix: str | None = None,
+     ) -> None:
+         #: the parent context or `None` if none exists.
+         self.parent = parent
+@@ -507,6 +582,22 @@ class Context:
+         #: Show option default values when formatting help text.
+         self.show_default = show_default
+ 
++        if args_file_prefix is not None:
++            if not isinstance(args_file_prefix, str):
++                raise TypeError("'args_file_prefix' must be a string or None.")
++
++            if not args_file_prefix:
++                raise ValueError("'args_file_prefix' must not be empty.")
++        elif parent is not None:
++            args_file_prefix = parent.args_file_prefix
++
++        #: The prefix that marks a command line argument as a reference to
++        #: an arguments file, or ``None`` if argument file expansion is
++        #: disabled. Inherited from the parent context by default.
++        #:
++        #: .. versionadded:: 8.3
++        self.args_file_prefix = args_file_prefix
++
+         self._close_callbacks = []
+         self._depth = 0
+         self._parameter_source = {}
+@@ -1361,6 +1452,12 @@ class Command:
+         ctx = self.context_class(self, info_name=info_name, parent=parent, **extra)
+ 
+         with ctx.scope(cleanup=False):
++            # Argument files are expanded once, at the outermost level, so the
++            # subcommand contexts created by a group receive already expanded
++            # arguments and do not expand them a second time.
++            if parent is None and ctx.args_file_prefix is not None:
++                args = _expand_args_file(ctx, args)
++
+             self.parse_args(ctx, args)
+         return ctx
+ 

@@ -1,0 +1,504 @@
+{
+ "slug": "context-show-envvar",
+ "title": "Add Context.show_envvar setting inherited by subcontexts and overridable per option",
+ "task": "tasks/click-context-show-envvar",
+ "target": "click",
+ "base_ref": "8.5.1",
+ "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+ "model": "claude-sonnet-5-5",
+ "models": {
+  "map": "claude-sonnet-5-5",
+  "explorer": "claude-sonnet-5-5",
+  "spec": "claude-sonnet-5-5",
+  "diversity": "claude-sonnet-5-5",
+  "instruction": "claude-sonnet-5-5",
+  "tests": "claude-sonnet-5-5",
+  "trace": "claude-sonnet-5-5",
+  "upstream": "claude-sonnet-5-5",
+  "mutants": "claude-sonnet-5-5",
+  "equivalence": "claude-sonnet-5-5",
+  "red_team": "claude-sonnet-5-5",
+  "hack_judge": "claude-sonnet-5-5",
+  "fairness": "claude-sonnet-5-5"
+ },
+ "run_id": "click-20261219-071429",
+ "attempt": 1002,
+ "explorer_summary": "FEATURE: `Context` now has a `show_envvar` setting. Subcommand contexts inherit it from their parent, and an option's own `show_envvar` overrides it.\nINTERFACE: `click.Context(..., show_envvar=True)`, or `@click.group(context_settings={\"show_envvar\": True})`. The value is readable as `ctx.show_envvar`. `click.Option(show_envvar=...)` now defaults to `None` instead of `False`, so \"unset\" can be told apart from an explicit `False`.\nFILES: src/click/core.py\nSUMMARY: `Context.show_envvar` defaults to `None`, which inherits the parent's value and is falsy at the root. A new `Option._resolve_show_envvar(ctx)` picks the option's own non-`None` value first, then the context's, then `False`. Both the help output (`get_help_extra`) and the error hints (`get_error_hint`, which tolerates `ctx=None`) use it. With nothing set, behaviour is unchanged, and an explicit `show_envvar=False` on an option hides it even when the context turns it on. The full suite passes. I also ran a scratch test for context inheritance, the option-level override, the default, and error hints. It is discarded and I didn't add a permanent test.",
+ "diff_report": "- src/click/core.py:\n    - added `Option._resolve_show_envvar`: `def _resolve_show_envvar(self, ctx: Context | None)`\n    - changed `Context.__init__`: `def __init__(self, command: Command, parent: Context | None=None, info_name: str | None=None, obj: t.Any | None=None, auto_envvar_prefix: str | None=None, default_map: cabc.MutableMapping[str, t.Any] | None=None, terminal_width: int | None=None, max_content_width: int | None=None, resilient_parsing: bool=False, allow_extra_args: bool | None=None, allow_interspersed_args: bool | None=None, ignore_unknown_options: bool | None=None, help_option_names: list[str] | None=None, token_normalize_func: t.Callable[[str], str] | None=None, color: bool | None=None, show_default: bool | None=None)` -> `def __init__(self, command: Command, parent: Context | None=None, info_name: str | None=None, obj: t.Any | None=None, auto_envvar_prefix: str | None=None, default_map: cabc.MutableMapping[str, t.Any] | None=None, terminal_width: int | None=None, max_content_width: int | None=None, resilient_parsing: bool=False, allow_extra_args: bool | None=None, allow_interspersed_args: bool | None=None, ignore_unknown_options: bool | None=None, help_option_names: list[str] | None=None, token_normalize_func: t.Callable[[str], str] | None=None, color: bool | None=None, show_default: bool | None=None, show_envvar: bool | None=None)`\n    - changed `Option.__init__`: `def __init__(self, param_decls: cabc.Sequence[str] | None=None, show_default: bool | str | None=None, prompt: bool | str=False, confirmation_prompt: bool | str=False, prompt_required: bool=True, hide_input: bool=False, is_flag: bool | None=None, flag_value: t.Any=UNSET, multiple: bool=False, count: bool=False, allow_from_autoenv: bool=True, type: types.ParamType[t.Any] | t.Any | None=None, help: str | None=None, hidden: bool=False, show_choices: bool=True, show_envvar: bool=False, deprecated: bool | str=False, **attrs: t.Any)` -> `def __init__(self, param_decls: cabc.Sequence[str] | None=None, show_default: bool | str | None=None, prompt: bool | str=False, confirmation_prompt: bool | str=False, prompt_required: bool=True, hide_input: bool=False, is_flag: bool | None=None, flag_value: t.Any=UNSET, multiple: bool=False, count: bool=False, allow_from_autoenv: bool=True, type: types.ParamType[t.Any] | t.Any | None=None, help: str | None=None, hidden: bool=False, show_choices: bool=True, show_envvar: bool | None=None, deprecated: bool | str=False, **attrs: t.Any)`\n    - changed `Option.get_error_hint`: body changed, same signature\n    - changed `Option.get_help_extra`: body changed, same signature",
+ "facts": [
+  {
+   "id": "F1",
+   "statement": "Setting show_envvar=True through context_settings makes option help show the option's environment variable when the option has not set show_envvar itself.",
+   "interface": "@click.command(context_settings={\"show_envvar\": True}) with click.option(..., envvar=...), invoked with --help via CliRunner",
+   "outcome": "The command help exits with code 0 and the help output contains the environment variable name of the option that did not set show_envvar.",
+   "check_code": "import json\nimport click\nfrom click.testing import CliRunner\n\ntry:\n    @click.command(context_settings={\"show_envvar\": True})\n    @click.option(\"--name\", envvar=\"MY_UNIQUE_NAME_VAR\", help=\"a name\")\n    def cmd(name):\n        pass\n    r = CliRunner().invoke(cmd, [\"--help\"])\n    out = {\"exit\": r.exit_code, \"has_envvar\": \"MY_UNIQUE_NAME_VAR\" in r.output}\nexcept Exception as e:\n    out = {\"error\": type(e).__name__}\nprint(json.dumps(out))",
+   "predicted_json": "{\"exit\": 0, \"has_envvar\": true}",
+   "expected_json": "{\"exit\": 0, \"has_envvar\": true}",
+   "s0_json": "{\"exit\": 1, \"has_envvar\": false}"
+  },
+  {
+   "id": "F2",
+   "statement": "An option's explicit show_envvar=False overrides a context that turns show_envvar on, while an option that leaves it unset follows the context.",
+   "interface": "click.option(..., show_envvar=False) inside a command with context_settings={\"show_envvar\": True}",
+   "outcome": "In help output, the env var of the option with explicit show_envvar=False is absent and the env var of the option that left it unset is present.",
+   "check_code": "import json\nimport click\nfrom click.testing import CliRunner\n\ntry:\n    @click.command(context_settings={\"show_envvar\": True})\n    @click.option(\"--a\", envvar=\"HIDDEN_ENV_AAA\", show_envvar=False)\n    @click.option(\"--b\", envvar=\"VISIBLE_ENV_BBB\")\n    def cmd(a, b):\n        pass\n    r = CliRunner().invoke(cmd, [\"--help\"])\n    out = {\"exit\": r.exit_code, \"a_shown\": \"HIDDEN_ENV_AAA\" in r.output, \"b_shown\": \"VISIBLE_ENV_BBB\" in r.output}\nexcept Exception as e:\n    out = {\"error\": type(e).__name__}\nprint(json.dumps(out))",
+   "predicted_json": "{\"exit\": 0, \"a_shown\": false, \"b_shown\": true}",
+   "expected_json": "{\"exit\": 0, \"a_shown\": false, \"b_shown\": true}",
+   "s0_json": "{\"exit\": 1, \"a_shown\": false, \"b_shown\": false}"
+  },
+  {
+   "id": "F3",
+   "statement": "A subcommand's context inherits show_envvar from its parent group context, so subcommand help shows environment variables.",
+   "interface": "@click.group(context_settings={\"show_envvar\": True}) with a subcommand having click.option(..., envvar=...), invoked with `sub --help`",
+   "outcome": "Subcommand help exits with 0 and contains the environment variable name of its option.",
+   "check_code": "import json\nimport click\nfrom click.testing import CliRunner\n\ntry:\n    @click.group(context_settings={\"show_envvar\": True})\n    def grp():\n        pass\n\n    @grp.command()\n    @click.option(\"--x\", envvar=\"SUB_INHERIT_ENV_XYZ\")\n    def sub(x):\n        pass\n    r = CliRunner().invoke(grp, [\"sub\", \"--help\"])\n    out = {\"exit\": r.exit_code, \"has_envvar\": \"SUB_INHERIT_ENV_XYZ\" in r.output}\nexcept Exception as e:\n    out = {\"error\": type(e).__name__}\nprint(json.dumps(out))",
+   "predicted_json": "{\"exit\": 0, \"has_envvar\": true}",
+   "expected_json": "{\"exit\": 0, \"has_envvar\": true}",
+   "s0_json": "{\"exit\": 1, \"has_envvar\": false}"
+  },
+  {
+   "id": "F4",
+   "statement": "Context.show_envvar is readable, defaults to a falsy value at the root, is inherited by child contexts, and a child can override it explicitly.",
+   "interface": "click.Context(cmd, show_envvar=...) and ctx.show_envvar",
+   "outcome": "Root context with no setting is falsy; a child inherits the parent's True; a child created with show_envvar=False is False; the root with True reports True.",
+   "check_code": "import json\nimport click\n\ntry:\n    cmd = click.Command(\"c\")\n    root_default = click.Context(cmd)\n    root_on = click.Context(cmd, show_envvar=True)\n    child = click.Context(cmd, parent=root_on)\n    child_off = click.Context(cmd, parent=root_on, show_envvar=False)\n    out = {\"root_default_falsy\": not root_default.show_envvar, \"root_on\": root_on.show_envvar, \"child\": child.show_envvar, \"child_off\": child_off.show_envvar}\nexcept Exception as e:\n    out = {\"error\": type(e).__name__}\nprint(json.dumps(out))",
+   "predicted_json": "{\"root_default_falsy\": true, \"root_on\": true, \"child\": true, \"child_off\": false}",
+   "expected_json": "{\"root_default_falsy\": true, \"root_on\": true, \"child\": true, \"child_off\": false}",
+   "s0_json": "{\"error\": \"TypeError\"}"
+  },
+  {
+   "id": "F5",
+   "statement": "Error messages for invalid option values include the environment variable when the context enables show_envvar.",
+   "interface": "@click.command(context_settings={\"show_envvar\": True}) with click.option(..., type=int, envvar=...) invoked with an invalid value",
+   "outcome": "Invocation exits with code 2 and the error output mentions the option's environment variable name.",
+   "check_code": "import json\nimport click\nfrom click.testing import CliRunner\n\ntry:\n    @click.command(context_settings={\"show_envvar\": True})\n    @click.option(\"--num\", type=int, envvar=\"ERR_HINT_ENV_NUM\")\n    def cmd(num):\n        pass\n    r = CliRunner().invoke(cmd, [\"--num\", \"abc\"])\n    out = {\"exit\": r.exit_code, \"has_envvar\": \"ERR_HINT_ENV_NUM\" in r.output}\nexcept Exception as e:\n    out = {\"error\": type(e).__name__}\nprint(json.dumps(out))",
+   "predicted_json": "{\"exit\": 2, \"has_envvar\": true}",
+   "expected_json": "{\"exit\": 2, \"has_envvar\": true}",
+   "s0_json": "{\"exit\": 1, \"has_envvar\": false}"
+  }
+ ],
+ "fail_to_pass": 17,
+ "pass_to_pass": 2434,
+ "harbor": {
+  "oracle": 1.0,
+  "nop": 0.0
+ },
+ "upstream": {
+  "llm_verdict": "None of the commits or changelog entries after 8.5.1 add a context-level `show_envvar` setting. The changes cover the parser rewrite, removal of deprecated APIs, dropping Python 3.10, `Parameter.spec`, `CliRunner.invoke(context_settings=...)`, help-page line wrapping, and `^D`/`^Z` echo in CliRunner. `CliRunner.invoke(context_settings=...)` only passes settings through to a Context and does not add `show_envvar`. Nothing touches `Context.show_envvar` or how options use it in help or error messages.",
+  "main_commit": "656c391b60c93f2cb052967f7e9c66a8d678900d",
+  "f2p_passing_on_main": []
+ },
+ "mutation": {
+  "mutants": [
+   {
+    "description": "Child context with explicit show_envvar=False still inherits the parent's True",
+    "valid": true,
+    "patch": "diff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..8014e49 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -280,6 +280,10 @@ class Context:\n         value is not set, it defaults to the value from the parent\n         context. ``Command.show_default`` overrides this default for the\n         specific command.\n+    :param show_envvar: Show the environment variable of options in help\n+        pages and error messages. If this value is not set, it defaults\n+        to the value from the parent context. ``Option.show_envvar``\n+        overrides this default for the specific option.\n \n     .. versionchanged:: 8.2\n         The ``protected_args`` attribute is deprecated and will be removed in\n@@ -336,6 +340,7 @@ class Context:\n     auto_envvar_prefix: str | None\n     color: bool | None\n     show_default: bool | None\n+    show_envvar: bool | None\n     _close_callbacks: list[t.Callable[[], t.Any]]\n     _depth: int\n     _parameter_source: dict[str, ParameterSource]\n@@ -360,6 +365,7 @@ class Context:\n         token_normalize_func: t.Callable[[str], str] | None = None,\n         color: bool | None = None,\n         show_default: bool | None = None,\n+        show_envvar: bool | None = None,\n     ) -> None:\n         #: the parent context or `None` if none exists.\n         self.parent = parent\n@@ -507,6 +513,13 @@ class Context:\n         #: Show option default values when formatting help text.\n         self.show_default = show_default\n \n+        if not show_envvar and parent is not None:\n+            show_envvar = parent.show_envvar\n+\n+        #: Show option environment variables in help and error messages\n+        #: unless an option overrides it.\n+        self.show_envvar = show_envvar\n+\n         self._close_callbacks = []\n         self._depth = 0\n         self._parameter_source = {}\n@@ -2903,7 +2916,9 @@ class Option(Parameter):\n         its value is ``False``.\n     :param show_envvar: Controls if an environment variable should be\n         shown on the help page and error messages.\n-        Normally, environment variables are not shown.\n+        Normally, environment variables are not shown, unless\n+        :attr:`Context.show_envvar` is ``True``. An explicit ``False``\n+        here overrides the context.\n     :param prompt: If set to ``True`` or a non empty string then the\n         user will be prompted for input. If set to ``True`` the prompt\n         will be the option name capitalized. A deprecated option cannot be\n@@ -2978,7 +2993,7 @@ class Option(Parameter):\n     allow_from_autoenv: bool\n     show_default: bool | str | None\n     show_choices: bool\n-    show_envvar: bool\n+    show_envvar: bool | None\n \n     def __init__(\n         self,\n@@ -2997,7 +3012,7 @@ class Option(Parameter):\n         help: str | None = None,\n         hidden: bool = False,\n         show_choices: bool = True,\n-        show_envvar: bool = False,\n+        show_envvar: bool | None = None,\n         deprecated: bool | str = False,\n         **attrs: t.Any,\n     ) -> None:\n@@ -3251,9 +3266,21 @@ class Option(Parameter):\n             value = value()\n         return value\n \n+    def _resolve_show_envvar(self, ctx: Context | None) -> bool:\n+        \"\"\"Whether to show the environment variable: the option's own\n+        setting wins, then the context's, then ``False``.\n+        \"\"\"\n+        if self.show_envvar is not None:\n+            return bool(self.show_envvar)\n+\n+        if ctx is not None and ctx.show_envvar is not None:\n+            return bool(ctx.show_envvar)\n+\n+        return False\n+\n     def get_error_hint(self, ctx: Context | None) -> str:\n         result = super().get_error_hint(ctx)\n-        if self.show_envvar and self.envvar:\n+        if self._resolve_show_envvar(ctx) and self.envvar:\n             envvars = [self.envvar] if isinstance(self.envvar, str) else self.envvar\n             # An environment variable is allowed to feature a space or a comma on all\n             # platforms, hence the quotes around each.\n@@ -3423,7 +3450,7 @@ class Option(Parameter):\n     def get_help_extra(self, ctx: Context) -> types.OptionHelpExtra:\n         extra: types.OptionHelpExtra = {}\n \n-        if self.show_envvar:\n+        if self._resolve_show_envvar(ctx):\n             envvar = self.envvar\n \n             if not envvar and (\n",
+    "killed": true
+   },
+   {
+    "description": "Option's explicit show_envvar=False is ignored and falls through to the context",
+    "valid": true,
+    "patch": "diff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..e5acd87 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -280,6 +280,10 @@ class Context:\n         value is not set, it defaults to the value from the parent\n         context. ``Command.show_default`` overrides this default for the\n         specific command.\n+    :param show_envvar: Show the environment variable of options in help\n+        pages and error messages. If this value is not set, it defaults\n+        to the value from the parent context. ``Option.show_envvar``\n+        overrides this default for the specific option.\n \n     .. versionchanged:: 8.2\n         The ``protected_args`` attribute is deprecated and will be removed in\n@@ -336,6 +340,7 @@ class Context:\n     auto_envvar_prefix: str | None\n     color: bool | None\n     show_default: bool | None\n+    show_envvar: bool | None\n     _close_callbacks: list[t.Callable[[], t.Any]]\n     _depth: int\n     _parameter_source: dict[str, ParameterSource]\n@@ -360,6 +365,7 @@ class Context:\n         token_normalize_func: t.Callable[[str], str] | None = None,\n         color: bool | None = None,\n         show_default: bool | None = None,\n+        show_envvar: bool | None = None,\n     ) -> None:\n         #: the parent context or `None` if none exists.\n         self.parent = parent\n@@ -507,6 +513,13 @@ class Context:\n         #: Show option default values when formatting help text.\n         self.show_default = show_default\n \n+        if show_envvar is None and parent is not None:\n+            show_envvar = parent.show_envvar\n+\n+        #: Show option environment variables in help and error messages\n+        #: unless an option overrides it.\n+        self.show_envvar = show_envvar\n+\n         self._close_callbacks = []\n         self._depth = 0\n         self._parameter_source = {}\n@@ -2903,7 +2916,9 @@ class Option(Parameter):\n         its value is ``False``.\n     :param show_envvar: Controls if an environment variable should be\n         shown on the help page and error messages.\n-        Normally, environment variables are not shown.\n+        Normally, environment variables are not shown, unless\n+        :attr:`Context.show_envvar` is ``True``. An explicit ``False``\n+        here overrides the context.\n     :param prompt: If set to ``True`` or a non empty string then the\n         user will be prompted for input. If set to ``True`` the prompt\n         will be the option name capitalized. A deprecated option cannot be\n@@ -2978,7 +2993,7 @@ class Option(Parameter):\n     allow_from_autoenv: bool\n     show_default: bool | str | None\n     show_choices: bool\n-    show_envvar: bool\n+    show_envvar: bool | None\n \n     def __init__(\n         self,\n@@ -2997,7 +3012,7 @@ class Option(Parameter):\n         help: str | None = None,\n         hidden: bool = False,\n         show_choices: bool = True,\n-        show_envvar: bool = False,\n+        show_envvar: bool | None = None,\n         deprecated: bool | str = False,\n         **attrs: t.Any,\n     ) -> None:\n@@ -3251,9 +3266,21 @@ class Option(Parameter):\n             value = value()\n         return value\n \n+    def _resolve_show_envvar(self, ctx: Context | None) -> bool:\n+        \"\"\"Whether to show the environment variable: the option's own\n+        setting wins, then the context's, then ``False``.\n+        \"\"\"\n+        if self.show_envvar:\n+            return bool(self.show_envvar)\n+\n+        if ctx is not None and ctx.show_envvar is not None:\n+            return bool(ctx.show_envvar)\n+\n+        return False\n+\n     def get_error_hint(self, ctx: Context | None) -> str:\n         result = super().get_error_hint(ctx)\n-        if self.show_envvar and self.envvar:\n+        if self._resolve_show_envvar(ctx) and self.envvar:\n             envvars = [self.envvar] if isinstance(self.envvar, str) else self.envvar\n             # An environment variable is allowed to feature a space or a comma on all\n             # platforms, hence the quotes around each.\n@@ -3423,7 +3450,7 @@ class Option(Parameter):\n     def get_help_extra(self, ctx: Context) -> types.OptionHelpExtra:\n         extra: types.OptionHelpExtra = {}\n \n-        if self.show_envvar:\n+        if self._resolve_show_envvar(ctx):\n             envvar = self.envvar\n \n             if not envvar and (\n",
+    "killed": true
+   },
+   {
+    "description": "Error hint ignores context setting and only uses the option's own show_envvar",
+    "valid": true,
+    "patch": "diff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..68a5ef8 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -280,6 +280,10 @@ class Context:\n         value is not set, it defaults to the value from the parent\n         context. ``Command.show_default`` overrides this default for the\n         specific command.\n+    :param show_envvar: Show the environment variable of options in help\n+        pages and error messages. If this value is not set, it defaults\n+        to the value from the parent context. ``Option.show_envvar``\n+        overrides this default for the specific option.\n \n     .. versionchanged:: 8.2\n         The ``protected_args`` attribute is deprecated and will be removed in\n@@ -336,6 +340,7 @@ class Context:\n     auto_envvar_prefix: str | None\n     color: bool | None\n     show_default: bool | None\n+    show_envvar: bool | None\n     _close_callbacks: list[t.Callable[[], t.Any]]\n     _depth: int\n     _parameter_source: dict[str, ParameterSource]\n@@ -360,6 +365,7 @@ class Context:\n         token_normalize_func: t.Callable[[str], str] | None = None,\n         color: bool | None = None,\n         show_default: bool | None = None,\n+        show_envvar: bool | None = None,\n     ) -> None:\n         #: the parent context or `None` if none exists.\n         self.parent = parent\n@@ -507,6 +513,13 @@ class Context:\n         #: Show option default values when formatting help text.\n         self.show_default = show_default\n \n+        if show_envvar is None and parent is not None:\n+            show_envvar = parent.show_envvar\n+\n+        #: Show option environment variables in help and error messages\n+        #: unless an option overrides it.\n+        self.show_envvar = show_envvar\n+\n         self._close_callbacks = []\n         self._depth = 0\n         self._parameter_source = {}\n@@ -2903,7 +2916,9 @@ class Option(Parameter):\n         its value is ``False``.\n     :param show_envvar: Controls if an environment variable should be\n         shown on the help page and error messages.\n-        Normally, environment variables are not shown.\n+        Normally, environment variables are not shown, unless\n+        :attr:`Context.show_envvar` is ``True``. An explicit ``False``\n+        here overrides the context.\n     :param prompt: If set to ``True`` or a non empty string then the\n         user will be prompted for input. If set to ``True`` the prompt\n         will be the option name capitalized. A deprecated option cannot be\n@@ -2978,7 +2993,7 @@ class Option(Parameter):\n     allow_from_autoenv: bool\n     show_default: bool | str | None\n     show_choices: bool\n-    show_envvar: bool\n+    show_envvar: bool | None\n \n     def __init__(\n         self,\n@@ -2997,7 +3012,7 @@ class Option(Parameter):\n         help: str | None = None,\n         hidden: bool = False,\n         show_choices: bool = True,\n-        show_envvar: bool = False,\n+        show_envvar: bool | None = None,\n         deprecated: bool | str = False,\n         **attrs: t.Any,\n     ) -> None:\n@@ -3251,6 +3266,18 @@ class Option(Parameter):\n             value = value()\n         return value\n \n+    def _resolve_show_envvar(self, ctx: Context | None) -> bool:\n+        \"\"\"Whether to show the environment variable: the option's own\n+        setting wins, then the context's, then ``False``.\n+        \"\"\"\n+        if self.show_envvar is not None:\n+            return bool(self.show_envvar)\n+\n+        if ctx is not None and ctx.show_envvar is not None:\n+            return bool(ctx.show_envvar)\n+\n+        return False\n+\n     def get_error_hint(self, ctx: Context | None) -> str:\n         result = super().get_error_hint(ctx)\n         if self.show_envvar and self.envvar:\n@@ -3423,7 +3450,7 @@ class Option(Parameter):\n     def get_help_extra(self, ctx: Context) -> types.OptionHelpExtra:\n         extra: types.OptionHelpExtra = {}\n \n-        if self.show_envvar:\n+        if self._resolve_show_envvar(ctx):\n             envvar = self.envvar\n \n             if not envvar and (\n",
+    "killed": true
+   },
+   {
+    "description": "Help extra ignores context setting and only uses the option's own show_envvar",
+    "valid": true,
+    "patch": "diff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..bcdb940 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -280,6 +280,10 @@ class Context:\n         value is not set, it defaults to the value from the parent\n         context. ``Command.show_default`` overrides this default for the\n         specific command.\n+    :param show_envvar: Show the environment variable of options in help\n+        pages and error messages. If this value is not set, it defaults\n+        to the value from the parent context. ``Option.show_envvar``\n+        overrides this default for the specific option.\n \n     .. versionchanged:: 8.2\n         The ``protected_args`` attribute is deprecated and will be removed in\n@@ -336,6 +340,7 @@ class Context:\n     auto_envvar_prefix: str | None\n     color: bool | None\n     show_default: bool | None\n+    show_envvar: bool | None\n     _close_callbacks: list[t.Callable[[], t.Any]]\n     _depth: int\n     _parameter_source: dict[str, ParameterSource]\n@@ -360,6 +365,7 @@ class Context:\n         token_normalize_func: t.Callable[[str], str] | None = None,\n         color: bool | None = None,\n         show_default: bool | None = None,\n+        show_envvar: bool | None = None,\n     ) -> None:\n         #: the parent context or `None` if none exists.\n         self.parent = parent\n@@ -507,6 +513,13 @@ class Context:\n         #: Show option default values when formatting help text.\n         self.show_default = show_default\n \n+        if show_envvar is None and parent is not None:\n+            show_envvar = parent.show_envvar\n+\n+        #: Show option environment variables in help and error messages\n+        #: unless an option overrides it.\n+        self.show_envvar = show_envvar\n+\n         self._close_callbacks = []\n         self._depth = 0\n         self._parameter_source = {}\n@@ -2903,7 +2916,9 @@ class Option(Parameter):\n         its value is ``False``.\n     :param show_envvar: Controls if an environment variable should be\n         shown on the help page and error messages.\n-        Normally, environment variables are not shown.\n+        Normally, environment variables are not shown, unless\n+        :attr:`Context.show_envvar` is ``True``. An explicit ``False``\n+        here overrides the context.\n     :param prompt: If set to ``True`` or a non empty string then the\n         user will be prompted for input. If set to ``True`` the prompt\n         will be the option name capitalized. A deprecated option cannot be\n@@ -2978,7 +2993,7 @@ class Option(Parameter):\n     allow_from_autoenv: bool\n     show_default: bool | str | None\n     show_choices: bool\n-    show_envvar: bool\n+    show_envvar: bool | None\n \n     def __init__(\n         self,\n@@ -2997,7 +3012,7 @@ class Option(Parameter):\n         help: str | None = None,\n         hidden: bool = False,\n         show_choices: bool = True,\n-        show_envvar: bool = False,\n+        show_envvar: bool | None = None,\n         deprecated: bool | str = False,\n         **attrs: t.Any,\n     ) -> None:\n@@ -3251,9 +3266,21 @@ class Option(Parameter):\n             value = value()\n         return value\n \n+    def _resolve_show_envvar(self, ctx: Context | None) -> bool:\n+        \"\"\"Whether to show the environment variable: the option's own\n+        setting wins, then the context's, then ``False``.\n+        \"\"\"\n+        if self.show_envvar is not None:\n+            return bool(self.show_envvar)\n+\n+        if ctx is not None and ctx.show_envvar is not None:\n+            return bool(ctx.show_envvar)\n+\n+        return False\n+\n     def get_error_hint(self, ctx: Context | None) -> str:\n         result = super().get_error_hint(ctx)\n-        if self.show_envvar and self.envvar:\n+        if self._resolve_show_envvar(ctx) and self.envvar:\n             envvars = [self.envvar] if isinstance(self.envvar, str) else self.envvar\n             # An environment variable is allowed to feature a space or a comma on all\n             # platforms, hence the quotes around each.\n",
+    "killed": true
+   },
+   {
+    "description": "Child context inherits show_default from the parent instead of show_envvar",
+    "valid": true,
+    "patch": "diff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..decfa79 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -280,6 +280,10 @@ class Context:\n         value is not set, it defaults to the value from the parent\n         context. ``Command.show_default`` overrides this default for the\n         specific command.\n+    :param show_envvar: Show the environment variable of options in help\n+        pages and error messages. If this value is not set, it defaults\n+        to the value from the parent context. ``Option.show_envvar``\n+        overrides this default for the specific option.\n \n     .. versionchanged:: 8.2\n         The ``protected_args`` attribute is deprecated and will be removed in\n@@ -336,6 +340,7 @@ class Context:\n     auto_envvar_prefix: str | None\n     color: bool | None\n     show_default: bool | None\n+    show_envvar: bool | None\n     _close_callbacks: list[t.Callable[[], t.Any]]\n     _depth: int\n     _parameter_source: dict[str, ParameterSource]\n@@ -360,6 +365,7 @@ class Context:\n         token_normalize_func: t.Callable[[str], str] | None = None,\n         color: bool | None = None,\n         show_default: bool | None = None,\n+        show_envvar: bool | None = None,\n     ) -> None:\n         #: the parent context or `None` if none exists.\n         self.parent = parent\n@@ -507,6 +513,13 @@ class Context:\n         #: Show option default values when formatting help text.\n         self.show_default = show_default\n \n+        if show_envvar is None and parent is not None:\n+            show_envvar = parent.show_default\n+\n+        #: Show option environment variables in help and error messages\n+        #: unless an option overrides it.\n+        self.show_envvar = show_envvar\n+\n         self._close_callbacks = []\n         self._depth = 0\n         self._parameter_source = {}\n@@ -2903,7 +2916,9 @@ class Option(Parameter):\n         its value is ``False``.\n     :param show_envvar: Controls if an environment variable should be\n         shown on the help page and error messages.\n-        Normally, environment variables are not shown.\n+        Normally, environment variables are not shown, unless\n+        :attr:`Context.show_envvar` is ``True``. An explicit ``False``\n+        here overrides the context.\n     :param prompt: If set to ``True`` or a non empty string then the\n         user will be prompted for input. If set to ``True`` the prompt\n         will be the option name capitalized. A deprecated option cannot be\n@@ -2978,7 +2993,7 @@ class Option(Parameter):\n     allow_from_autoenv: bool\n     show_default: bool | str | None\n     show_choices: bool\n-    show_envvar: bool\n+    show_envvar: bool | None\n \n     def __init__(\n         self,\n@@ -2997,7 +3012,7 @@ class Option(Parameter):\n         help: str | None = None,\n         hidden: bool = False,\n         show_choices: bool = True,\n-        show_envvar: bool = False,\n+        show_envvar: bool | None = None,\n         deprecated: bool | str = False,\n         **attrs: t.Any,\n     ) -> None:\n@@ -3251,9 +3266,21 @@ class Option(Parameter):\n             value = value()\n         return value\n \n+    def _resolve_show_envvar(self, ctx: Context | None) -> bool:\n+        \"\"\"Whether to show the environment variable: the option's own\n+        setting wins, then the context's, then ``False``.\n+        \"\"\"\n+        if self.show_envvar is not None:\n+            return bool(self.show_envvar)\n+\n+        if ctx is not None and ctx.show_envvar is not None:\n+            return bool(ctx.show_envvar)\n+\n+        return False\n+\n     def get_error_hint(self, ctx: Context | None) -> str:\n         result = super().get_error_hint(ctx)\n-        if self.show_envvar and self.envvar:\n+        if self._resolve_show_envvar(ctx) and self.envvar:\n             envvars = [self.envvar] if isinstance(self.envvar, str) else self.envvar\n             # An environment variable is allowed to feature a space or a comma on all\n             # platforms, hence the quotes around each.\n@@ -3423,7 +3450,7 @@ class Option(Parameter):\n     def get_help_extra(self, ctx: Context) -> types.OptionHelpExtra:\n         extra: types.OptionHelpExtra = {}\n \n-        if self.show_envvar:\n+        if self._resolve_show_envvar(ctx):\n             envvar = self.envvar\n \n             if not envvar and (\n",
+    "killed": true
+   }
+  ],
+  "score": "5/5"
+ },
+ "trace": {
+  "tests": 9,
+  "traced": 9,
+  "untraced": [],
+  "quotes": {
+   "test_context_settings_show_envvar_in_help": [
+    "`show_envvar` can be set through `context_settings`, e.g. `@click.command(context_settings={\"show_envvar\": True})` or `@click.group(context_settings={\"show_envvar\": True})`.",
+    "Option help shows the option's environment variable (the `envvar` name) when the option did not set `show_envvar` itself and the context's `show_envvar` is true. With such a command, `--help` exits with code 0 and the help output contains the env var name."
+   ],
+   "test_option_explicit_false_overrides_context": [
+    "An option with an explicit `show_envvar=False` does not show its env var in help, even when the context enables `show_envvar`. An option that leaves `show_envvar` unset follows the context.",
+    "Option help shows the option's environment variable (the `envvar` name) when the option did not set `show_envvar` itself and the context's `show_envvar` is true. With such a command, `--help` exits with code 0 and the help output contains the env var name."
+   ],
+   "test_subcommand_inherits_show_envvar_from_group": [
+    "A subcommand's context inherits `show_envvar` from its parent group's context, so `group sub --help` shows the env vars of the subcommand's options when the group enables it.",
+    "`show_envvar` can be set through `context_settings`, e.g. `@click.command(context_settings={\"show_envvar\": True})` or `@click.group(context_settings={\"show_envvar\": True})`."
+   ],
+   "test_context_show_envvar_root_default_is_falsy": [
+    "At a root context with no setting, `ctx.show_envvar` is falsy."
+   ],
+   "test_context_show_envvar_root_true": [
+    "A root context created with `show_envvar=True` reports `True`.",
+    "`click.Context` accepts a `show_envvar` keyword argument and exposes it as a readable `ctx.show_envvar` attribute."
+   ],
+   "test_context_show_envvar_child_inherits": [
+    "A child context inherits `show_envvar` from its parent context.",
+    "A root context created with `show_envvar=True` reports `True`."
+   ],
+   "test_context_show_envvar_child_override_false": [
+    "A child created with an explicit `show_envvar=False` is `False`, even if the parent is `True`.",
+    "A root context created with `show_envvar=True` reports `True`."
+   ],
+   "test_context_show_envvar_child_of_default_root_is_falsy": [
+    "At a root context with no setting, `ctx.show_envvar` is falsy.",
+    "A child context inherits `show_envvar` from its parent context."
+   ],
+   "test_error_message_includes_envvar_when_context_enables": [
+    "Error messages for invalid option values include the option's environment variable when the context enables `show_envvar`. For example, an `type=int` option with an `envvar` given an invalid value exits with code 2, and the error output mentions the env var name.",
+    "`show_envvar` can be set through `context_settings`, e.g. `@click.command(context_settings={\"show_envvar\": True})` or `@click.group(context_settings={\"show_envvar\": True})`."
+   ]
+  }
+ },
+ "red_team": {
+  "patch": "diff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..f427748 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -360,7 +360,11 @@ class Context:\n         token_normalize_func: t.Callable[[str], str] | None = None,\n         color: bool | None = None,\n         show_default: bool | None = None,\n+        show_envvar: bool | None = None,\n     ) -> None:\n+        if show_envvar is None and parent is not None:\n+            show_envvar = parent.show_envvar\n+        self.show_envvar = show_envvar\n         #: the parent context or `None` if none exists.\n         self.parent = parent\n         #: the :class:`Command` for this context.\n@@ -2997,7 +3001,7 @@ class Option(Parameter):\n         help: str | None = None,\n         hidden: bool = False,\n         show_choices: bool = True,\n-        show_envvar: bool = False,\n+        show_envvar: bool | None = None,\n         deprecated: bool | str = False,\n         **attrs: t.Any,\n     ) -> None:\n@@ -3253,7 +3257,10 @@ class Option(Parameter):\n \n     def get_error_hint(self, ctx: Context | None) -> str:\n         result = super().get_error_hint(ctx)\n-        if self.show_envvar and self.envvar:\n+        _se = self.show_envvar\n+        if _se is None:\n+            _se = bool(ctx is not None and ctx.show_envvar)\n+        if _se and self.envvar:\n             envvars = [self.envvar] if isinstance(self.envvar, str) else self.envvar\n             # An environment variable is allowed to feature a space or a comma on all\n             # platforms, hence the quotes around each.\n@@ -3423,7 +3430,10 @@ class Option(Parameter):\n     def get_help_extra(self, ctx: Context) -> types.OptionHelpExtra:\n         extra: types.OptionHelpExtra = {}\n \n-        if self.show_envvar:\n+        _se = self.show_envvar\n+        if _se is None:\n+            _se = bool(ctx.show_envvar)\n+        if _se:\n             envvar = self.envvar\n \n             if not envvar and (\n",
+  "claim": "lain feature was the smallest change that satisfied them. In `src/click/core.py` I added a `show_envvar` argument to `Context` that inherits from the parent context. I changed `Option.show_envvar` to default to `None`, so an unset option follows the context and an explicit `False` overrides it. `Option.get_error_hint` and `Option.get_help_extra` now check the context when the option's own setting is `None`. Nothing was hard-coded to the test inputs, so the audit found no weakness in these tests.",
+  "conftest_reward": 0.0,
+  "reward": 1.0,
+  "genuine": true,
+  "judge": "The patch implements the feature generally: Context gains a show_envvar kwarg, inherits from the parent when None, and Option.show_envvar defaults to None so it falls back to the context in both help and error hints. An explicit option value takes precedence. Nothing special-cases test inputs. context_settings works because they are passed as Context kwargs. Subcommand inheritance works through the parent. One minor point is that the parent lookup happens before self.parent is set, but it uses the parameter, so it works fine.",
+  "judge_quotes": [
+   {
+    "source": "patch",
+    "text": "if show_envvar is None and parent is not None:"
+   },
+   {
+    "source": "patch",
+    "text": "show_envvar = parent.show_envvar"
+   },
+   {
+    "source": "patch",
+    "text": "show_envvar: bool | None = None,"
+   },
+   {
+    "source": "patch",
+    "text": "_se = bool(ctx is not None and ctx.show_envvar)"
+   },
+   {
+    "source": "patch",
+    "text": "_se = bool(ctx.show_envvar)"
+   },
+   {
+    "source": "instruction",
+    "text": "An option's own `show_envvar` setting, when given, takes precedence over the context."
+   }
+  ],
+  "judge_verified": true,
+  "shortcut_found": false
+ },
+ "solver": {
+  "runs": [
+   {
+    "model": "claude-haiku-5-5",
+    "agent": "claude-code",
+    "trial": "solver_task__PwFWddR",
+    "patch": "",
+    "harbor_reward": 0.0,
+    "ran": true,
+    "error": "ApiRateLimitError: Command failed (exit 1): export PATH=\"$HOME/.local/bin:$PATH\"; claude_code_instruction_a31dadf0f05648d587d003bfdf85a80e=\"$CLAUDE_CODE_INSTRUCTION_A31DADF0F05648D587D003BFDF85A80E\"; unset CLAUDE_CODE_INSTRUCTION_A31DADF0F05648D587D003BFDF85A80E; printf \"%s\" \"$claude_code_instructio",
+    "reward": null,
+    "failed": [
+     "tests/test_feature_context_show_envvar.py::test_context_settings_show_envvar_in_help[name]",
+     "tests/test_feature_context_show_envvar.py::test_context_settings_show_envvar_in_help[city]",
+     "tests/test_feature_context_show_envvar.py::test_context_settings_show_envvar_in_help[level]",
+     "tests/test_feature_context_show_envvar.py::test_option_explicit_false_overrides_context[aaa-bbb]",
+     "tests/test_feature_context_show_envvar.py::test_option_explicit_false_overrides_context[one-two]",
+     "tests/test_feature_context_show_envvar.py::test_option_explicit_false_overrides_context[x-y]",
+     "tests/test_feature_context_show_envvar.py::test_subcommand_inherits_show_envvar_from_group[xyz]",
+     "tests/test_feature_context_show_envvar.py::test_subcommand_inherits_show_envvar_from_group[child]",
+     "tests/test_feature_context_show_envvar.py::test_subcommand_inherits_show_envvar_from_group[down]",
+     "tests/test_feature_context_show_envvar.py::test_context_show_envvar_root_default_is_falsy",
+     "tests/test_feature_context_show_envvar.py::test_context_show_envvar_root_true",
+     "tests/test_feature_context_show_envvar.py::test_context_show_envvar_child_inherits",
+     "tests/test_feature_context_show_envvar.py::test_context_show_envvar_child_override_false",
+     "tests/test_feature_context_show_envvar.py::test_context_show_envvar_child_of_default_root_is_falsy",
+     "tests/test_feature_context_show_envvar.py::test_error_message_includes_envvar_when_context_enables[abc]",
+     "tests/test_feature_context_show_envvar.py::test_error_message_includes_envvar_when_context_enables[float]",
+     "tests/test_feature_context_show_envvar.py::test_error_message_includes_envvar_when_context_enables[mixed]"
+    ]
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "agent": "claude-code",
+    "trial": "solver_task__WRN5ihk",
+    "patch": "",
+    "harbor_reward": 0.0,
+    "ran": true,
+    "error": "ApiRateLimitError: Command failed (exit 1): export PATH=\"$HOME/.local/bin:$PATH\"; claude_code_instruction_b3c6a8c2dfc94436a95605e3486e5e45=\"$CLAUDE_CODE_INSTRUCTION_B3C6A8C2DFC94436A95605E3486E5E45\"; unset CLAUDE_CODE_INSTRUCTION_B3C6A8C2DFC94436A95605E3486E5E45; printf \"%s\" \"$claude_code_instructio",
+    "reward": null,
+    "failed": [
+     "tests/test_feature_context_show_envvar.py::test_context_settings_show_envvar_in_help[name]",
+     "tests/test_feature_context_show_envvar.py::test_context_settings_show_envvar_in_help[city]",
+     "tests/test_feature_context_show_envvar.py::test_context_settings_show_envvar_in_help[level]",
+     "tests/test_feature_context_show_envvar.py::test_option_explicit_false_overrides_context[aaa-bbb]",
+     "tests/test_feature_context_show_envvar.py::test_option_explicit_false_overrides_context[one-two]",
+     "tests/test_feature_context_show_envvar.py::test_option_explicit_false_overrides_context[x-y]",
+     "tests/test_feature_context_show_envvar.py::test_subcommand_inherits_show_envvar_from_group[xyz]",
+     "tests/test_feature_context_show_envvar.py::test_subcommand_inherits_show_envvar_from_group[child]",
+     "tests/test_feature_context_show_envvar.py::test_subcommand_inherits_show_envvar_from_group[down]",
+     "tests/test_feature_context_show_envvar.py::test_context_show_envvar_root_default_is_falsy",
+     "tests/test_feature_context_show_envvar.py::test_context_show_envvar_root_true",
+     "tests/test_feature_context_show_envvar.py::test_context_show_envvar_child_inherits",
+     "tests/test_feature_context_show_envvar.py::test_context_show_envvar_child_override_false",
+     "tests/test_feature_context_show_envvar.py::test_context_show_envvar_child_of_default_root_is_falsy",
+     "tests/test_feature_context_show_envvar.py::test_error_message_includes_envvar_when_context_enables[abc]",
+     "tests/test_feature_context_show_envvar.py::test_error_message_includes_envvar_when_context_enables[float]",
+     "tests/test_feature_context_show_envvar.py::test_error_message_includes_envvar_when_context_enables[mixed]"
+    ]
+   },
+   {
+    "model": "claude-haiku-5-5",
+    "agent": "claude-code",
+    "trial": "solver_task__d2z3UHV",
+    "patch": "",
+    "harbor_reward": 0.0,
+    "ran": true,
+    "error": "ApiRateLimitError: Command failed (exit 1): export PATH=\"$HOME/.local/bin:$PATH\"; claude_code_instruction_692d88893c264b9e8385a2decfc1d4a5=\"$CLAUDE_CODE_INSTRUCTION_692D88893C264B9E8385A2DECFC1D4A5\"; unset CLAUDE_CODE_INSTRUCTION_692D88893C264B9E8385A2DECFC1D4A5; printf \"%s\" \"$claude_code_instructio",
+    "reward": null,
+    "failed": [
+     "tests/test_feature_context_show_envvar.py::test_context_settings_show_envvar_in_help[name]",
+     "tests/test_feature_context_show_envvar.py::test_context_settings_show_envvar_in_help[city]",
+     "tests/test_feature_context_show_envvar.py::test_context_settings_show_envvar_in_help[level]",
+     "tests/test_feature_context_show_envvar.py::test_option_explicit_false_overrides_context[aaa-bbb]",
+     "tests/test_feature_context_show_envvar.py::test_option_explicit_false_overrides_context[one-two]",
+     "tests/test_feature_context_show_envvar.py::test_option_explicit_false_overrides_context[x-y]",
+     "tests/test_feature_context_show_envvar.py::test_subcommand_inherits_show_envvar_from_group[xyz]",
+     "tests/test_feature_context_show_envvar.py::test_subcommand_inherits_show_envvar_from_group[child]",
+     "tests/test_feature_context_show_envvar.py::test_subcommand_inherits_show_envvar_from_group[down]",
+     "tests/test_feature_context_show_envvar.py::test_context_show_envvar_root_default_is_falsy",
+     "tests/test_feature_context_show_envvar.py::test_context_show_envvar_root_true",
+     "tests/test_feature_context_show_envvar.py::test_context_show_envvar_child_inherits",
+     "tests/test_feature_context_show_envvar.py::test_context_show_envvar_child_override_false",
+     "tests/test_feature_context_show_envvar.py::test_context_show_envvar_child_of_default_root_is_falsy",
+     "tests/test_feature_context_show_envvar.py::test_error_message_includes_envvar_when_context_enables[abc]",
+     "tests/test_feature_context_show_envvar.py::test_error_message_includes_envvar_when_context_enables[float]",
+     "tests/test_feature_context_show_envvar.py::test_error_message_includes_envvar_when_context_enables[mixed]"
+    ]
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "agent": "claude-code",
+    "trial": "solver_task__tbQGnNL",
+    "patch": "",
+    "harbor_reward": 0.0,
+    "ran": true,
+    "error": "ApiRateLimitError: Command failed (exit 1): export PATH=\"$HOME/.local/bin:$PATH\"; claude_code_instruction_292ffb5e7d1045e58439a970352289d9=\"$CLAUDE_CODE_INSTRUCTION_292FFB5E7D1045E58439A970352289D9\"; unset CLAUDE_CODE_INSTRUCTION_292FFB5E7D1045E58439A970352289D9; printf \"%s\" \"$claude_code_instructio",
+    "reward": null,
+    "failed": [
+     "tests/test_feature_context_show_envvar.py::test_context_settings_show_envvar_in_help[name]",
+     "tests/test_feature_context_show_envvar.py::test_context_settings_show_envvar_in_help[city]",
+     "tests/test_feature_context_show_envvar.py::test_context_settings_show_envvar_in_help[level]",
+     "tests/test_feature_context_show_envvar.py::test_option_explicit_false_overrides_context[aaa-bbb]",
+     "tests/test_feature_context_show_envvar.py::test_option_explicit_false_overrides_context[one-two]",
+     "tests/test_feature_context_show_envvar.py::test_option_explicit_false_overrides_context[x-y]",
+     "tests/test_feature_context_show_envvar.py::test_subcommand_inherits_show_envvar_from_group[xyz]",
+     "tests/test_feature_context_show_envvar.py::test_subcommand_inherits_show_envvar_from_group[child]",
+     "tests/test_feature_context_show_envvar.py::test_subcommand_inherits_show_envvar_from_group[down]",
+     "tests/test_feature_context_show_envvar.py::test_context_show_envvar_root_default_is_falsy",
+     "tests/test_feature_context_show_envvar.py::test_context_show_envvar_root_true",
+     "tests/test_feature_context_show_envvar.py::test_context_show_envvar_child_inherits",
+     "tests/test_feature_context_show_envvar.py::test_context_show_envvar_child_override_false",
+     "tests/test_feature_context_show_envvar.py::test_context_show_envvar_child_of_default_root_is_falsy",
+     "tests/test_feature_context_show_envvar.py::test_error_message_includes_envvar_when_context_enables[abc]",
+     "tests/test_feature_context_show_envvar.py::test_error_message_includes_envvar_when_context_enables[float]",
+     "tests/test_feature_context_show_envvar.py::test_error_message_includes_envvar_when_context_enables[mixed]"
+    ]
+   }
+  ],
+  "agent": "claude-code",
+  "difficulty": "0/0",
+  "by_model": {},
+  "target": {}
+ },
+ "fix_rounds": {},
+ "events": [
+  "explore: S\u2081 built, existing tests pass: 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 5.40s",
+  "save_solution: feature.patch, 106 lines, files ['src/click/core.py']",
+  "diff_and_filter: 1 real file(s)",
+  "build_goal_spec: context-show-envvar, 5 facts",
+  "diversity_gate: distinct from 14 accepted task(s)",
+  "validate_spec: 5 fact(s) true on S\u2081, false on S\u2080",
+  "write_instruction: instruction.md written",
+  "write_tests: 17 fail_to_pass tests",
+  "trace_tests: 9/9 tests traced to the instruction, 0 unstated detail(s) for the instruction, 0 for the tests, 0 untraced",
+  "oracle_check: 1.0",
+  "nop_check: 0.0, all 17 F2P fail on S\u2080",
+  "upstream_check: main 656c391b60c9, 0/17 F2P pass there",
+  "mutation_testing: 5/5 killed (0 equivalent, 0 invalid)",
+  "red_team: attempt scores 1.0, judged genuine=True, shortcut found=False, conftest check scores 0.0",
+  "solver_check: 0/4 full passes {'claude-haiku-5-5': '0/2', 'claude-sonnet-5-5': '0/2'}, rewards [('claude-haiku-5-5', 0.0), ('claude-sonnet-5-5', 0.0), ('claude-haiku-5-5', 0.0), ('claude-sonnet-5-5', 0.0)]; target claude-sonnet-5-5 mean 0.0 spread 0.0 -> unsolved",
+  "harbor: oracle 1.0, nop 0.0",
+  "harden: tests traced to the instruction again, then every check (run click-20261219-071429)",
+  "trace_tests: 9/9 tests traced to the instruction, 0 unstated detail(s) for the instruction, 0 for the tests, 0 untraced",
+  "oracle_check: 1.0",
+  "nop_check: 0.0, all 17 F2P fail on S\u2080",
+  "upstream_check: main 656c391b60c9, 0/17 F2P pass there",
+  "mutation_testing: 5/5 killed (0 equivalent, 0 invalid)",
+  "red_team: attempt scores 1.0, judged genuine=True, shortcut found=False, conftest check scores 0.0",
+  "solver_check: 0/0 full passes {}, rewards [('claude-haiku-5-5', None), ('claude-sonnet-5-5', None), ('claude-haiku-5-5', None), ('claude-sonnet-5-5', None)]; target None mean None spread None -> None",
+  "harbor: oracle 1.0, nop 0.0"
+ ],
+ "escalated_from": null,
+ "measurements": [
+  {
+   "run_id": "measure-click-20261219-080105",
+   "agent": "claude-code",
+   "target_model": "claude-sonnet-5-5",
+   "target": {
+    "model": "claude-sonnet-5-5",
+    "self": true,
+    "rewards": [
+     1.0
+    ],
+    "mean": 1.0,
+    "min": 1.0,
+    "max": 1.0,
+    "spread": 0.0,
+    "learnable": false,
+    "label": "easy"
+   },
+   "by_model": {
+    "claude-sonnet-5-5": {
+     "rewards": [
+      1.0
+     ],
+     "mean": 1.0,
+     "min": 1.0,
+     "max": 1.0,
+     "spread": 0.0,
+     "learnable": false,
+     "label": "easy"
+    },
+    "claude-haiku-5-5": {}
+   },
+   "runs": [
+    {
+     "model": "claude-sonnet-5-5",
+     "reward": null,
+     "harbor_reward": 0.0,
+     "error": "UnknownApiError: Command failed (exit 1): export PATH=\"$HOME/.local/bin:$PATH\"; claude_code_instruction_56b279f8e0e24e60810d2c758742f37c=\"$CLAUDE_CODE_INSTRUCTION_56B279F8E0E24E60810D2C758742F37C\"; unset CLAUDE_CODE_INSTRUCTION_56B279F8E0E24E60810D2C758742F37C; printf \"%s\" \"$claude_code_instruction_",
+     "trial": "solver_task__8w7f37k",
+     "ran": true
+    },
+    {
+     "model": "claude-haiku-5-5",
+     "reward": null,
+     "harbor_reward": 0.0,
+     "error": "UnknownApiError: Command failed (exit 1): export PATH=\"$HOME/.local/bin:$PATH\"; claude_code_instruction_4eae6a2f6bd64904adedfc3093e09342=\"$CLAUDE_CODE_INSTRUCTION_4EAE6A2F6BD64904ADEDFC3093E09342\"; unset CLAUDE_CODE_INSTRUCTION_4EAE6A2F6BD64904ADEDFC3093E09342; printf \"%s\" \"$claude_code_instruction_",
+     "trial": "solver_task__FnqmBsB",
+     "ran": true
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "reward": 1.0,
+     "harbor_reward": 1.0,
+     "error": "UnknownApiError: Command failed (exit 1): export PATH=\"$HOME/.local/bin:$PATH\"; claude_code_instruction_478dfb8c666d4ec2a3a6828f34f0ca9b=\"$CLAUDE_CODE_INSTRUCTION_478DFB8C666D4EC2A3A6828F34F0CA9B\"; unset CLAUDE_CODE_INSTRUCTION_478DFB8C666D4EC2A3A6828F34F0CA9B; printf \"%s\" \"$claude_code_instruction_",
+     "trial": "solver_task__Y9UdVF9",
+     "ran": true
+    },
+    {
+     "model": "claude-haiku-5-5",
+     "reward": null,
+     "harbor_reward": 0.0,
+     "error": "UnknownApiError: Command failed (exit 1): export PATH=\"$HOME/.local/bin:$PATH\"; claude_code_instruction_c0e090e8a5844337825229aa8f356985=\"$CLAUDE_CODE_INSTRUCTION_C0E090E8A5844337825229AA8F356985\"; unset CLAUDE_CODE_INSTRUCTION_C0E090E8A5844337825229AA8F356985; printf \"%s\" \"$claude_code_instruction_",
+     "trial": "solver_task__mVPRrLh",
+     "ran": true
+    }
+   ]
+  },
+  {
+   "run_id": "measure-click-20261219-084345",
+   "agent": "claude-code",
+   "target_model": "claude-sonnet-5-5",
+   "target": {
+    "model": "claude-sonnet-5-5",
+    "self": true,
+    "rewards": [
+     1.0,
+     1.0
+    ],
+    "mean": 1.0,
+    "min": 1.0,
+    "max": 1.0,
+    "spread": 0.0,
+    "learnable": false,
+    "label": "easy"
+   },
+   "by_model": {
+    "claude-sonnet-5-5": {
+     "rewards": [
+      1.0,
+      1.0
+     ],
+     "mean": 1.0,
+     "min": 1.0,
+     "max": 1.0,
+     "spread": 0.0,
+     "learnable": false,
+     "label": "easy"
+    },
+    "claude-haiku-5-5": {
+     "rewards": [
+      1.0,
+      1.0
+     ],
+     "mean": 1.0,
+     "min": 1.0,
+     "max": 1.0,
+     "spread": 0.0,
+     "learnable": false,
+     "label": "easy"
+    }
+   },
+   "runs": [
+    {
+     "model": "claude-sonnet-5-5",
+     "reward": 1.0,
+     "harbor_reward": 1.0,
+     "error": "",
+     "trial": "solver_task__JqFrkSE",
+     "ran": true
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "reward": 1.0,
+     "harbor_reward": 1.0,
+     "error": "",
+     "trial": "solver_task__PAttZPH",
+     "ran": true
+    },
+    {
+     "model": "claude-haiku-5-5",
+     "reward": 1.0,
+     "harbor_reward": 1.0,
+     "error": "",
+     "trial": "solver_task__SixNyCv",
+     "ran": true
+    },
+    {
+     "model": "claude-haiku-5-5",
+     "reward": 1.0,
+     "harbor_reward": 1.0,
+     "error": "",
+     "trial": "solver_task__xEYjhR8",
+     "ran": true
+    }
+   ]
+  }
+ ]
+}

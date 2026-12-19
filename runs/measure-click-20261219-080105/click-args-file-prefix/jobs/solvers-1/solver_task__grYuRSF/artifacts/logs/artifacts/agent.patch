@@ -1,0 +1,90 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..04a46d4 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -210,6 +210,47 @@ class ParameterSource(enum.IntEnum):
+     """Used the default specified by the parameter."""
+ 
+ 
++def _expand_args_files(ctx: Context, args: list[str]) -> list[str]:
++    prefix = ctx.args_file_prefix
++    assert prefix is not None
++    out: list[str] = []
++
++    def expand(items: list[str], base: str, stack: tuple[str, ...]) -> bool:
++        """Returns True if a literal ``--`` was met."""
++        it = iter(items)
++        for item in it:
++            if item == "--":
++                out.append(item)
++                out.extend(it)
++                return True
++            if item.startswith(prefix * 2):
++                out.append(item[len(prefix) :])
++            elif item.startswith(prefix) and len(item) > len(prefix):
++                path = os.path.join(base, os.path.expanduser(item[len(prefix) :]))
++                real = os.path.realpath(path)
++                if real in stack:
++                    ctx.fail(f"Recursive argument file include: {path!r}.")
++                try:
++                    with open(path, encoding="utf-8") as f:
++                        lines = f.read().splitlines()
++                except OSError as e:
++                    ctx.fail(f"Could not read argument file {path!r}: {e.strerror}.")
++                lines = [
++                    ln.strip()
++                    for ln in lines
++                    if ln.strip() and not ln.lstrip().startswith("#")
++                ]
++                if expand(lines, os.path.dirname(path), stack + (real,)):
++                    out.extend(it)
++                    return True
++            else:
++                out.append(item)
++        return False
++
++    expand(list(args), os.getcwd(), ())
++    return out
++
++
+ class Context:
+     """The context is a special internal object that holds state relevant
+     for the script execution at every single level.  It's normally invisible
+@@ -349,6 +390,7 @@ class Context:
+         info_name: str | None = None,
+         obj: t.Any | None = None,
+         auto_envvar_prefix: str | None = None,
++        args_file_prefix: str | None = None,
+         default_map: cabc.MutableMapping[str, t.Any] | None = None,
+         terminal_width: int | None = None,
+         max_content_width: int | None = None,
+@@ -495,6 +537,18 @@ class Context:
+ 
+         self.auto_envvar_prefix = auto_envvar_prefix
+ 
++        if args_file_prefix is None:
++            if parent is not None:
++                args_file_prefix = parent.args_file_prefix
++        elif not isinstance(args_file_prefix, str):
++            raise TypeError("args_file_prefix must be a string or None.")
++        elif not args_file_prefix:
++            raise ValueError("args_file_prefix must not be empty.")
++
++        #: Prefix marking arguments that reference argument files.
++        self.args_file_prefix: str | None = args_file_prefix
++        self._args_expanded: bool = parent is not None and parent._args_expanded
++
+         if color is None and parent is not None:
+             color = parent.color
+ 
+@@ -1368,6 +1422,10 @@ class Command:
+         if not args and self.no_args_is_help and not ctx.resilient_parsing:
+             raise NoArgsIsHelpError(ctx)
+ 
++        if ctx.args_file_prefix is not None and not ctx._args_expanded:
++            args = _expand_args_files(ctx, args)
++            ctx._args_expanded = True
++
+         parser = self.make_parser(ctx)
+         opts, args, param_order = parser.parse_args(args=args)
+ 

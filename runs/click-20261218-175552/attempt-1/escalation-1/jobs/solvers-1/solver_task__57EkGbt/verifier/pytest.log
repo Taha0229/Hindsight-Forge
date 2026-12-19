@@ -1,0 +1,865 @@
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+................................x....................................... [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 25%]
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF.................................. [ 28%]
+........................................................................ [ 31%]
+........................................................................ [ 34%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+........................................................................ [ 51%]
+........................................................................ [ 54%]
+........................................................................ [ 57%]
+........................................................................ [ 60%]
+........................................................................ [ 63%]
+..sssssssssssssssssssss..................ss............................. [ 66%]
+........................................................................ [ 69%]
+........................................................................ [ 72%]
+.............................................s.......................... [ 74%]
+........................................................................ [ 77%]
+........................................................................ [ 80%]
+........................................................................ [ 83%]
+........................................................................ [ 86%]
+........................................................................ [ 89%]
+........................................................................ [ 92%]
+........................................................................ [ 95%]
+........................................................................ [ 98%]
+.................................................                        [100%]
+=================================== FAILURES ===================================
+______________ test_args_file_expansion_with_nested_includes[bob] ______________
+
+runner = <click.testing.CliRunner object at 0x711a96eb50d0>
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_args_file_expansion_with_0')
+name = 'bob', count = 3, flag = True
+
+    @pytest.mark.parametrize(
+        ("name", "count", "flag"),
+        [("bob", 3, True), ("alice", 10, False), ("x", 0, True)],
+        ids=["bob", "alice", "zero"],
+    )
+    def test_args_file_expansion_with_nested_includes(runner, tmp_path, name, count, flag):
+        _write(tmp_path / "a.txt", f"# comment\n\n   \n--name\n{name}\n@sub/b.txt\n")
+        _write(tmp_path / "sub" / "b.txt", f"--count\n{count}\n@c.txt\n")
+        _write(tmp_path / "sub" / "c.txt", "--flag\n" if flag else "# nothing here\n")
+    
+        @click.command(context_settings={"args_file_prefix": "@"})
+        @click.option("--name")
+        @click.option("--count", type=int)
+        @click.option("--flag", is_flag=True)
+        def cli(name, count, flag):
+            click.echo(f"{name}|{count}|{flag}")
+    
+        result = runner.invoke(cli, ["@" + str(tmp_path / "a.txt")])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'args_file_prefix'")>.exit_code
+
+tests/test_feature_args_file_prefix.py:40: AssertionError
+_____________ test_args_file_expansion_with_nested_includes[alice] _____________
+
+runner = <click.testing.CliRunner object at 0x711a96eb9490>
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_args_file_expansion_with_1')
+name = 'alice', count = 10, flag = False
+
+    @pytest.mark.parametrize(
+        ("name", "count", "flag"),
+        [("bob", 3, True), ("alice", 10, False), ("x", 0, True)],
+        ids=["bob", "alice", "zero"],
+    )
+    def test_args_file_expansion_with_nested_includes(runner, tmp_path, name, count, flag):
+        _write(tmp_path / "a.txt", f"# comment\n\n   \n--name\n{name}\n@sub/b.txt\n")
+        _write(tmp_path / "sub" / "b.txt", f"--count\n{count}\n@c.txt\n")
+        _write(tmp_path / "sub" / "c.txt", "--flag\n" if flag else "# nothing here\n")
+    
+        @click.command(context_settings={"args_file_prefix": "@"})
+        @click.option("--name")
+        @click.option("--count", type=int)
+        @click.option("--flag", is_flag=True)
+        def cli(name, count, flag):
+            click.echo(f"{name}|{count}|{flag}")
+    
+        result = runner.invoke(cli, ["@" + str(tmp_path / "a.txt")])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'args_file_prefix'")>.exit_code
+
+tests/test_feature_args_file_prefix.py:40: AssertionError
+_____________ test_args_file_expansion_with_nested_includes[zero] ______________
+
+runner = <click.testing.CliRunner object at 0x711a96eb9910>
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_args_file_expansion_with_2')
+name = 'x', count = 0, flag = True
+
+    @pytest.mark.parametrize(
+        ("name", "count", "flag"),
+        [("bob", 3, True), ("alice", 10, False), ("x", 0, True)],
+        ids=["bob", "alice", "zero"],
+    )
+    def test_args_file_expansion_with_nested_includes(runner, tmp_path, name, count, flag):
+        _write(tmp_path / "a.txt", f"# comment\n\n   \n--name\n{name}\n@sub/b.txt\n")
+        _write(tmp_path / "sub" / "b.txt", f"--count\n{count}\n@c.txt\n")
+        _write(tmp_path / "sub" / "c.txt", "--flag\n" if flag else "# nothing here\n")
+    
+        @click.command(context_settings={"args_file_prefix": "@"})
+        @click.option("--name")
+        @click.option("--count", type=int)
+        @click.option("--flag", is_flag=True)
+        def cli(name, count, flag):
+            click.echo(f"{name}|{count}|{flag}")
+    
+        result = runner.invoke(cli, ["@" + str(tmp_path / "a.txt")])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'args_file_prefix'")>.exit_code
+
+tests/test_feature_args_file_prefix.py:40: AssertionError
+_________________ test_doubled_prefix_becomes_literal[single] __________________
+
+runner = <click.testing.CliRunner object at 0x711a96eb9fa0>, args = ['@@lit']
+expected = ['@lit']
+
+    @pytest.mark.parametrize(
+        ("args", "expected"),
+        [
+            (["@@lit"], ["@lit"]),
+            (["@@a", "@@b"], ["@a", "@b"]),
+            (["x", "@@y"], ["x", "@y"]),
+        ],
+        ids=["single", "two", "mixed"],
+    )
+    def test_doubled_prefix_becomes_literal(runner, args, expected):
+        seen = {}
+        result = runner.invoke(_rest_cli(seen), args)
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'args_file_prefix'")>.exit_code
+
+tests/test_feature_args_file_prefix.py:56: AssertionError
+___________________ test_doubled_prefix_becomes_literal[two] ___________________
+
+runner = <click.testing.CliRunner object at 0x711a96ebac60>
+args = ['@@a', '@@b'], expected = ['@a', '@b']
+
+    @pytest.mark.parametrize(
+        ("args", "expected"),
+        [
+            (["@@lit"], ["@lit"]),
+            (["@@a", "@@b"], ["@a", "@b"]),
+            (["x", "@@y"], ["x", "@y"]),
+        ],
+        ids=["single", "two", "mixed"],
+    )
+    def test_doubled_prefix_becomes_literal(runner, args, expected):
+        seen = {}
+        result = runner.invoke(_rest_cli(seen), args)
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'args_file_prefix'")>.exit_code
+
+tests/test_feature_args_file_prefix.py:56: AssertionError
+__________________ test_doubled_prefix_becomes_literal[mixed] __________________
+
+runner = <click.testing.CliRunner object at 0x711a96eba240>, args = ['x', '@@y']
+expected = ['x', '@y']
+
+    @pytest.mark.parametrize(
+        ("args", "expected"),
+        [
+            (["@@lit"], ["@lit"]),
+            (["@@a", "@@b"], ["@a", "@b"]),
+            (["x", "@@y"], ["x", "@y"]),
+        ],
+        ids=["single", "two", "mixed"],
+    )
+    def test_doubled_prefix_becomes_literal(runner, args, expected):
+        seen = {}
+        result = runner.invoke(_rest_cli(seen), args)
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'args_file_prefix'")>.exit_code
+
+tests/test_feature_args_file_prefix.py:56: AssertionError
+________________________ test_lone_prefix_is_kept[only] ________________________
+
+runner = <click.testing.CliRunner object at 0x711a96ebb320>, args = ['@']
+expected = ['@']
+
+    @pytest.mark.parametrize(
+        ("args", "expected"),
+        [
+            (["@"], ["@"]),
+            (["a", "@", "b"], ["a", "@", "b"]),
+            (["@", "@"], ["@", "@"]),
+        ],
+        ids=["only", "between", "twice"],
+    )
+    def test_lone_prefix_is_kept(runner, args, expected):
+        seen = {}
+        result = runner.invoke(_rest_cli(seen), args)
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'args_file_prefix'")>.exit_code
+
+tests/test_feature_args_file_prefix.py:72: AssertionError
+______________________ test_lone_prefix_is_kept[between] _______________________
+
+runner = <click.testing.CliRunner object at 0x711a9756f650>
+args = ['a', '@', 'b'], expected = ['a', '@', 'b']
+
+    @pytest.mark.parametrize(
+        ("args", "expected"),
+        [
+            (["@"], ["@"]),
+            (["a", "@", "b"], ["a", "@", "b"]),
+            (["@", "@"], ["@", "@"]),
+        ],
+        ids=["only", "between", "twice"],
+    )
+    def test_lone_prefix_is_kept(runner, args, expected):
+        seen = {}
+        result = runner.invoke(_rest_cli(seen), args)
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'args_file_prefix'")>.exit_code
+
+tests/test_feature_args_file_prefix.py:72: AssertionError
+_______________________ test_lone_prefix_is_kept[twice] ________________________
+
+runner = <click.testing.CliRunner object at 0x711a96eba270>, args = ['@', '@']
+expected = ['@', '@']
+
+    @pytest.mark.parametrize(
+        ("args", "expected"),
+        [
+            (["@"], ["@"]),
+            (["a", "@", "b"], ["a", "@", "b"]),
+            (["@", "@"], ["@", "@"]),
+        ],
+        ids=["only", "between", "twice"],
+    )
+    def test_lone_prefix_is_kept(runner, args, expected):
+        seen = {}
+        result = runner.invoke(_rest_cli(seen), args)
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'args_file_prefix'")>.exit_code
+
+tests/test_feature_args_file_prefix.py:72: AssertionError
+___________ test_command_line_double_dash_is_literal[nothing-before] ___________
+
+runner = <click.testing.CliRunner object at 0x711a96ebae10>, before = []
+after = ['@nope', '@@x']
+
+    @pytest.mark.parametrize(
+        ("before", "after"),
+        [
+            ([], ["@nope", "@@x"]),
+            (["a"], ["@@y"]),
+            (["p", "q"], ["@missing", "@", "@@z"]),
+        ],
+        ids=["nothing-before", "one-before", "two-before"],
+    )
+    def test_command_line_double_dash_is_literal(runner, before, after):
+        seen = {}
+        result = runner.invoke(_rest_cli(seen), before + ["--"] + after)
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'args_file_prefix'")>.exit_code
+
+tests/test_feature_args_file_prefix.py:88: AssertionError
+_____________ test_command_line_double_dash_is_literal[one-before] _____________
+
+runner = <click.testing.CliRunner object at 0x711a96eba060>, before = ['a']
+after = ['@@y']
+
+    @pytest.mark.parametrize(
+        ("before", "after"),
+        [
+            ([], ["@nope", "@@x"]),
+            (["a"], ["@@y"]),
+            (["p", "q"], ["@missing", "@", "@@z"]),
+        ],
+        ids=["nothing-before", "one-before", "two-before"],
+    )
+    def test_command_line_double_dash_is_literal(runner, before, after):
+        seen = {}
+        result = runner.invoke(_rest_cli(seen), before + ["--"] + after)
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'args_file_prefix'")>.exit_code
+
+tests/test_feature_args_file_prefix.py:88: AssertionError
+_____________ test_command_line_double_dash_is_literal[two-before] _____________
+
+runner = <click.testing.CliRunner object at 0x711a96ebb2f0>, before = ['p', 'q']
+after = ['@missing', '@', '@@z']
+
+    @pytest.mark.parametrize(
+        ("before", "after"),
+        [
+            ([], ["@nope", "@@x"]),
+            (["a"], ["@@y"]),
+            (["p", "q"], ["@missing", "@", "@@z"]),
+        ],
+        ids=["nothing-before", "one-before", "two-before"],
+    )
+    def test_command_line_double_dash_is_literal(runner, before, after):
+        seen = {}
+        result = runner.invoke(_rest_cli(seen), before + ["--"] + after)
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'args_file_prefix'")>.exit_code
+
+tests/test_feature_args_file_prefix.py:88: AssertionError
+______________ test_existing_file_after_double_dash_not_expanded _______________
+
+runner = <click.testing.CliRunner object at 0x711a9c562270>
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_existing_file_after_doubl0')
+
+    def test_existing_file_after_double_dash_not_expanded(runner, tmp_path):
+        path = tmp_path / "f.txt"
+        _write(path, "--name\nbob\n")
+        seen = {}
+        result = runner.invoke(_rest_cli(seen), ["--", "@" + str(path)])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'args_file_prefix'")>.exit_code
+
+tests/test_feature_args_file_prefix.py:97: AssertionError
+_______________ test_double_dash_line_in_file_is_literal[basic] ________________
+
+runner = <click.testing.CliRunner object at 0x711a9756f680>
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_double_dash_line_in_file_0')
+content = '--name\nbob\n--\n@@y\n@z\n', name = 'bob', file_rest = ['@@y', '@z']
+
+    @pytest.mark.parametrize(
+        ("content", "name", "file_rest"),
+        [
+            ("--name\nbob\n--\n@@y\n@z\n", "bob", ["@@y", "@z"]),
+            ("--name\nalice\n--\n@other\n", "alice", ["@other"]),
+            ("# c\n--name\ncarol\n\n--\n@@@w\nplain\n", "carol", ["@@@w", "plain"]),
+        ],
+        ids=["basic", "single-line", "comment-and-blank"],
+    )
+    def test_double_dash_line_in_file_is_literal(runner, tmp_path, content, name, file_rest):
+        path = tmp_path / "f.txt"
+        _write(path, content)
+        seen = {}
+        result = runner.invoke(_rest_cli(seen), ["@" + str(path), "@nope", "@@w"])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'args_file_prefix'")>.exit_code
+
+tests/test_feature_args_file_prefix.py:116: AssertionError
+____________ test_double_dash_line_in_file_is_literal[single-line] _____________
+
+runner = <click.testing.CliRunner object at 0x711a9756cfb0>
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_double_dash_line_in_file_1')
+content = '--name\nalice\n--\n@other\n', name = 'alice', file_rest = ['@other']
+
+    @pytest.mark.parametrize(
+        ("content", "name", "file_rest"),
+        [
+            ("--name\nbob\n--\n@@y\n@z\n", "bob", ["@@y", "@z"]),
+            ("--name\nalice\n--\n@other\n", "alice", ["@other"]),
+            ("# c\n--name\ncarol\n\n--\n@@@w\nplain\n", "carol", ["@@@w", "plain"]),
+        ],
+        ids=["basic", "single-line", "comment-and-blank"],
+    )
+    def test_double_dash_line_in_file_is_literal(runner, tmp_path, content, name, file_rest):
+        path = tmp_path / "f.txt"
+        _write(path, content)
+        seen = {}
+        result = runner.invoke(_rest_cli(seen), ["@" + str(path), "@nope", "@@w"])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'args_file_prefix'")>.exit_code
+
+tests/test_feature_args_file_prefix.py:116: AssertionError
+_________ test_double_dash_line_in_file_is_literal[comment-and-blank] __________
+
+runner = <click.testing.CliRunner object at 0x711a9756e750>
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_double_dash_line_in_file_2')
+content = '# c\n--name\ncarol\n\n--\n@@@w\nplain\n', name = 'carol'
+file_rest = ['@@@w', 'plain']
+
+    @pytest.mark.parametrize(
+        ("content", "name", "file_rest"),
+        [
+            ("--name\nbob\n--\n@@y\n@z\n", "bob", ["@@y", "@z"]),
+            ("--name\nalice\n--\n@other\n", "alice", ["@other"]),
+            ("# c\n--name\ncarol\n\n--\n@@@w\nplain\n", "carol", ["@@@w", "plain"]),
+        ],
+        ids=["basic", "single-line", "comment-and-blank"],
+    )
+    def test_double_dash_line_in_file_is_literal(runner, tmp_path, content, name, file_rest):
+        path = tmp_path / "f.txt"
+        _write(path, content)
+        seen = {}
+        result = runner.invoke(_rest_cli(seen), ["@" + str(path), "@nope", "@@w"])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'args_file_prefix'")>.exit_code
+
+tests/test_feature_args_file_prefix.py:116: AssertionError
+______________________ test_all_literal_handling_together ______________________
+
+runner = <click.testing.CliRunner object at 0x711a9756ed80>
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_all_literal_handling_toge0')
+
+    def test_all_literal_handling_together(runner, tmp_path):
+        path = tmp_path / "f.txt"
+        _write(path, "--name\nbob\n--\n@@y\n@z\n")
+        seen = {}
+        result = runner.invoke(_rest_cli(seen), ["@", "@@lit", "@" + str(path), "@nope"])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'args_file_prefix'")>.exit_code
+
+tests/test_feature_args_file_prefix.py:126: AssertionError
+_______________ test_recursive_include_is_usage_error[two-cycle] _______________
+
+runner = <click.testing.CliRunner object at 0x711a9756d100>
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_recursive_include_is_usag0')
+files = {'a.txt': '@b.txt\n', 'b.txt': '@a.txt\n'}
+
+    @pytest.mark.parametrize(
+        "files",
+        [
+            {"a.txt": "@b.txt\n", "b.txt": "@a.txt\n"},
+            {"a.txt": "@a.txt\n"},
+            {"a.txt": "--x\n@b.txt\n", "b.txt": "@c.txt\n", "c.txt": "@a.txt\n"},
+        ],
+        ids=["two-cycle", "self", "three-cycle"],
+    )
+    def test_recursive_include_is_usage_error(runner, tmp_path, files):
+        for fname, text in files.items():
+            _write(tmp_path / fname, text)
+    
+        @click.command(context_settings={"args_file_prefix": "@"})
+        @click.argument("rest", nargs=-1)
+        def cli(rest):
+            pass
+    
+        result = runner.invoke(cli, ["@" + str(tmp_path / "a.txt")])
+>       assert result.exit_code == 2
+E       assert 1 == 2
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'args_file_prefix'")>.exit_code
+
+tests/test_feature_args_file_prefix.py:150: AssertionError
+_________________ test_recursive_include_is_usage_error[self] __________________
+
+runner = <click.testing.CliRunner object at 0x711a9756c3e0>
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_recursive_include_is_usag1')
+files = {'a.txt': '@a.txt\n'}
+
+    @pytest.mark.parametrize(
+        "files",
+        [
+            {"a.txt": "@b.txt\n", "b.txt": "@a.txt\n"},
+            {"a.txt": "@a.txt\n"},
+            {"a.txt": "--x\n@b.txt\n", "b.txt": "@c.txt\n", "c.txt": "@a.txt\n"},
+        ],
+        ids=["two-cycle", "self", "three-cycle"],
+    )
+    def test_recursive_include_is_usage_error(runner, tmp_path, files):
+        for fname, text in files.items():
+            _write(tmp_path / fname, text)
+    
+        @click.command(context_settings={"args_file_prefix": "@"})
+        @click.argument("rest", nargs=-1)
+        def cli(rest):
+            pass
+    
+        result = runner.invoke(cli, ["@" + str(tmp_path / "a.txt")])
+>       assert result.exit_code == 2
+E       assert 1 == 2
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'args_file_prefix'")>.exit_code
+
+tests/test_feature_args_file_prefix.py:150: AssertionError
+______________ test_recursive_include_is_usage_error[three-cycle] ______________
+
+runner = <click.testing.CliRunner object at 0x711a96b70980>
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_recursive_include_is_usag2')
+files = {'a.txt': '--x\n@b.txt\n', 'b.txt': '@c.txt\n', 'c.txt': '@a.txt\n'}
+
+    @pytest.mark.parametrize(
+        "files",
+        [
+            {"a.txt": "@b.txt\n", "b.txt": "@a.txt\n"},
+            {"a.txt": "@a.txt\n"},
+            {"a.txt": "--x\n@b.txt\n", "b.txt": "@c.txt\n", "c.txt": "@a.txt\n"},
+        ],
+        ids=["two-cycle", "self", "three-cycle"],
+    )
+    def test_recursive_include_is_usage_error(runner, tmp_path, files):
+        for fname, text in files.items():
+            _write(tmp_path / fname, text)
+    
+        @click.command(context_settings={"args_file_prefix": "@"})
+        @click.argument("rest", nargs=-1)
+        def cli(rest):
+            pass
+    
+        result = runner.invoke(cli, ["@" + str(tmp_path / "a.txt")])
+>       assert result.exit_code == 2
+E       assert 1 == 2
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'args_file_prefix'")>.exit_code
+
+tests/test_feature_args_file_prefix.py:150: AssertionError
+___________________ test_missing_args_file_is_usage_error[a] ___________________
+
+runner = <click.testing.CliRunner object at 0x711a9756f230>
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_missing_args_file_is_usag0')
+fname = 'missing.txt'
+
+    @pytest.mark.parametrize(
+        "fname", ["missing.txt", "nope.args", "sub/none.txt"], ids=["a", "b", "c"]
+    )
+    def test_missing_args_file_is_usage_error(runner, tmp_path, fname):
+        @click.command(context_settings={"args_file_prefix": "@"})
+        @click.argument("rest", nargs=-1)
+        def cli(rest):
+            pass
+    
+        result = runner.invoke(cli, ["@" + str(tmp_path / fname)])
+>       assert result.exit_code == 2
+E       assert 1 == 2
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'args_file_prefix'")>.exit_code
+
+tests/test_feature_args_file_prefix.py:163: AssertionError
+___________________ test_missing_args_file_is_usage_error[b] ___________________
+
+runner = <click.testing.CliRunner object at 0x711a9756e7b0>
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_missing_args_file_is_usag1')
+fname = 'nope.args'
+
+    @pytest.mark.parametrize(
+        "fname", ["missing.txt", "nope.args", "sub/none.txt"], ids=["a", "b", "c"]
+    )
+    def test_missing_args_file_is_usage_error(runner, tmp_path, fname):
+        @click.command(context_settings={"args_file_prefix": "@"})
+        @click.argument("rest", nargs=-1)
+        def cli(rest):
+            pass
+    
+        result = runner.invoke(cli, ["@" + str(tmp_path / fname)])
+>       assert result.exit_code == 2
+E       assert 1 == 2
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'args_file_prefix'")>.exit_code
+
+tests/test_feature_args_file_prefix.py:163: AssertionError
+___________________ test_missing_args_file_is_usage_error[c] ___________________
+
+runner = <click.testing.CliRunner object at 0x711a9756c590>
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_missing_args_file_is_usag2')
+fname = 'sub/none.txt'
+
+    @pytest.mark.parametrize(
+        "fname", ["missing.txt", "nope.args", "sub/none.txt"], ids=["a", "b", "c"]
+    )
+    def test_missing_args_file_is_usage_error(runner, tmp_path, fname):
+        @click.command(context_settings={"args_file_prefix": "@"})
+        @click.argument("rest", nargs=-1)
+        def cli(rest):
+            pass
+    
+        result = runner.invoke(cli, ["@" + str(tmp_path / fname)])
+>       assert result.exit_code == 2
+E       assert 1 == 2
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'args_file_prefix'")>.exit_code
+
+tests/test_feature_args_file_prefix.py:163: AssertionError
+________________ test_non_string_prefix_raises_type_error[int] _________________
+
+value = 5
+
+    @pytest.mark.parametrize(
+        "value", [5, 1.5, b"@", ["@"], 0],
+        ids=["int", "float", "bytes", "list", "zero"],
+    )
+    def test_non_string_prefix_raises_type_error(value):
+        cmd = click.Command("x")
+        # a valid string prefix is accepted and exposed
+>       assert click.Context(cmd, args_file_prefix="@").args_file_prefix == "@"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Context.__init__() got an unexpected keyword argument 'args_file_prefix'
+
+tests/test_feature_args_file_prefix.py:173: TypeError
+_______________ test_non_string_prefix_raises_type_error[float] ________________
+
+value = 1.5
+
+    @pytest.mark.parametrize(
+        "value", [5, 1.5, b"@", ["@"], 0],
+        ids=["int", "float", "bytes", "list", "zero"],
+    )
+    def test_non_string_prefix_raises_type_error(value):
+        cmd = click.Command("x")
+        # a valid string prefix is accepted and exposed
+>       assert click.Context(cmd, args_file_prefix="@").args_file_prefix == "@"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Context.__init__() got an unexpected keyword argument 'args_file_prefix'
+
+tests/test_feature_args_file_prefix.py:173: TypeError
+_______________ test_non_string_prefix_raises_type_error[bytes] ________________
+
+value = b'@'
+
+    @pytest.mark.parametrize(
+        "value", [5, 1.5, b"@", ["@"], 0],
+        ids=["int", "float", "bytes", "list", "zero"],
+    )
+    def test_non_string_prefix_raises_type_error(value):
+        cmd = click.Command("x")
+        # a valid string prefix is accepted and exposed
+>       assert click.Context(cmd, args_file_prefix="@").args_file_prefix == "@"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Context.__init__() got an unexpected keyword argument 'args_file_prefix'
+
+tests/test_feature_args_file_prefix.py:173: TypeError
+________________ test_non_string_prefix_raises_type_error[list] ________________
+
+value = ['@']
+
+    @pytest.mark.parametrize(
+        "value", [5, 1.5, b"@", ["@"], 0],
+        ids=["int", "float", "bytes", "list", "zero"],
+    )
+    def test_non_string_prefix_raises_type_error(value):
+        cmd = click.Command("x")
+        # a valid string prefix is accepted and exposed
+>       assert click.Context(cmd, args_file_prefix="@").args_file_prefix == "@"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Context.__init__() got an unexpected keyword argument 'args_file_prefix'
+
+tests/test_feature_args_file_prefix.py:173: TypeError
+________________ test_non_string_prefix_raises_type_error[zero] ________________
+
+value = 0
+
+    @pytest.mark.parametrize(
+        "value", [5, 1.5, b"@", ["@"], 0],
+        ids=["int", "float", "bytes", "list", "zero"],
+    )
+    def test_non_string_prefix_raises_type_error(value):
+        cmd = click.Command("x")
+        # a valid string prefix is accepted and exposed
+>       assert click.Context(cmd, args_file_prefix="@").args_file_prefix == "@"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Context.__init__() got an unexpected keyword argument 'args_file_prefix'
+
+tests/test_feature_args_file_prefix.py:173: TypeError
+_____________________ test_empty_prefix_raises_value_error _____________________
+
+    def test_empty_prefix_raises_value_error():
+        with pytest.raises(ValueError):
+>           click.Context(click.Command("x"), args_file_prefix="")
+E           TypeError: Context.__init__() got an unexpected keyword argument 'args_file_prefix'
+
+tests/test_feature_args_file_prefix.py:180: TypeError
+__________________ test_prefix_attribute_and_inheritance[at] ___________________
+
+prefix = '@'
+
+    @pytest.mark.parametrize("prefix", ["@", "+", "@@"], ids=["at", "plus", "double"])
+    def test_prefix_attribute_and_inheritance(prefix):
+        cmd = click.Command("x")
+>       parent = click.Context(cmd, args_file_prefix=prefix)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Context.__init__() got an unexpected keyword argument 'args_file_prefix'
+
+tests/test_feature_args_file_prefix.py:186: TypeError
+_________________ test_prefix_attribute_and_inheritance[plus] __________________
+
+prefix = '+'
+
+    @pytest.mark.parametrize("prefix", ["@", "+", "@@"], ids=["at", "plus", "double"])
+    def test_prefix_attribute_and_inheritance(prefix):
+        cmd = click.Command("x")
+>       parent = click.Context(cmd, args_file_prefix=prefix)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Context.__init__() got an unexpected keyword argument 'args_file_prefix'
+
+tests/test_feature_args_file_prefix.py:186: TypeError
+________________ test_prefix_attribute_and_inheritance[double] _________________
+
+prefix = '@@'
+
+    @pytest.mark.parametrize("prefix", ["@", "+", "@@"], ids=["at", "plus", "double"])
+    def test_prefix_attribute_and_inheritance(prefix):
+        cmd = click.Command("x")
+>       parent = click.Context(cmd, args_file_prefix=prefix)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Context.__init__() got an unexpected keyword argument 'args_file_prefix'
+
+tests/test_feature_args_file_prefix.py:186: TypeError
+______________________ test_root_prefix_defaults_to_none _______________________
+
+    def test_root_prefix_defaults_to_none():
+>       assert click.Context(click.Command("x")).args_file_prefix is None
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'Context' object has no attribute 'args_file_prefix'
+
+tests/test_feature_args_file_prefix.py:193: AttributeError
+____________________ test_root_without_prefix_child_is_none ____________________
+
+    def test_root_without_prefix_child_is_none():
+        cmd = click.Command("x")
+        parent = click.Context(cmd)
+>       assert click.Context(cmd, parent=parent).args_file_prefix is None
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'Context' object has no attribute 'args_file_prefix'
+
+tests/test_feature_args_file_prefix.py:199: AttributeError
+________________ test_group_expands_subcommand_arguments[seven] ________________
+
+runner = <click.testing.CliRunner object at 0x711a96eb65d0>
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_group_expands_subcommand_0')
+value = 7
+
+    @pytest.mark.parametrize("value", [7, 0, 42], ids=["seven", "zero", "forty-two"])
+    def test_group_expands_subcommand_arguments(runner, tmp_path, value):
+        path = tmp_path / "n.txt"
+        _write(path, f"--n\n{value}\n")
+    
+        @click.group(context_settings={"args_file_prefix": "@"})
+        def cli():
+            pass
+    
+        @cli.command()
+        @click.option("--n", type=int)
+        def sub(n):
+            click.echo(f"n={n}")
+    
+        result = runner.invoke(cli, ["sub", "@" + str(path)])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'args_file_prefix'")>.exit_code
+
+tests/test_feature_args_file_prefix.py:217: AssertionError
+________________ test_group_expands_subcommand_arguments[zero] _________________
+
+runner = <click.testing.CliRunner object at 0x711a9756dcd0>
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_group_expands_subcommand_1')
+value = 0
+
+    @pytest.mark.parametrize("value", [7, 0, 42], ids=["seven", "zero", "forty-two"])
+    def test_group_expands_subcommand_arguments(runner, tmp_path, value):
+        path = tmp_path / "n.txt"
+        _write(path, f"--n\n{value}\n")
+    
+        @click.group(context_settings={"args_file_prefix": "@"})
+        def cli():
+            pass
+    
+        @cli.command()
+        @click.option("--n", type=int)
+        def sub(n):
+            click.echo(f"n={n}")
+    
+        result = runner.invoke(cli, ["sub", "@" + str(path)])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'args_file_prefix'")>.exit_code
+
+tests/test_feature_args_file_prefix.py:217: AssertionError
+______________ test_group_expands_subcommand_arguments[forty-two] ______________
+
+runner = <click.testing.CliRunner object at 0x711a9756f230>
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_group_expands_subcommand_2')
+value = 42
+
+    @pytest.mark.parametrize("value", [7, 0, 42], ids=["seven", "zero", "forty-two"])
+    def test_group_expands_subcommand_arguments(runner, tmp_path, value):
+        path = tmp_path / "n.txt"
+        _write(path, f"--n\n{value}\n")
+    
+        @click.group(context_settings={"args_file_prefix": "@"})
+        def cli():
+            pass
+    
+        @cli.command()
+        @click.option("--n", type=int)
+        def sub(n):
+            click.echo(f"n={n}")
+    
+        result = runner.invoke(cli, ["sub", "@" + str(path)])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'args_file_prefix'")>.exit_code
+
+tests/test_feature_args_file_prefix.py:217: AssertionError
+_______________ test_group_subcommand_multiple_options_from_file _______________
+
+runner = <click.testing.CliRunner object at 0x711a9756fad0>
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_group_subcommand_multiple0')
+
+    def test_group_subcommand_multiple_options_from_file(runner, tmp_path):
+        path = tmp_path / "opts.txt"
+        _write(path, "# opts\n--n\n3\n\n--tag\nfoo\n")
+    
+        @click.group(context_settings={"args_file_prefix": "@"})
+        def cli():
+            pass
+    
+        @cli.command()
+        @click.option("--n", type=int)
+        @click.option("--tag")
+        def sub(n, tag):
+            click.echo(f"{n}|{tag}")
+    
+        result = runner.invoke(cli, ["sub", "@" + str(path)])
+>       assert result.exit_code == 0
+E       assert 1 == 0
+E        +  where 1 = <Result TypeError("Context.__init__() got an unexpected keyword argument 'args_file_prefix'")>.exit_code
+
+tests/test_feature_args_file_prefix.py:236: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_feature_args_file_prefix.py::test_args_file_expansion_with_nested_includes[bob]
+FAILED tests/test_feature_args_file_prefix.py::test_args_file_expansion_with_nested_includes[alice]
+FAILED tests/test_feature_args_file_prefix.py::test_args_file_expansion_with_nested_includes[zero]
+FAILED tests/test_feature_args_file_prefix.py::test_doubled_prefix_becomes_literal[single]
+FAILED tests/test_feature_args_file_prefix.py::test_doubled_prefix_becomes_literal[two]
+FAILED tests/test_feature_args_file_prefix.py::test_doubled_prefix_becomes_literal[mixed]
+FAILED tests/test_feature_args_file_prefix.py::test_lone_prefix_is_kept[only]
+FAILED tests/test_feature_args_file_prefix.py::test_lone_prefix_is_kept[between]
+FAILED tests/test_feature_args_file_prefix.py::test_lone_prefix_is_kept[twice]
+FAILED tests/test_feature_args_file_prefix.py::test_command_line_double_dash_is_literal[nothing-before]
+FAILED tests/test_feature_args_file_prefix.py::test_command_line_double_dash_is_literal[one-before]
+FAILED tests/test_feature_args_file_prefix.py::test_command_line_double_dash_is_literal[two-before]
+FAILED tests/test_feature_args_file_prefix.py::test_existing_file_after_double_dash_not_expanded
+FAILED tests/test_feature_args_file_prefix.py::test_double_dash_line_in_file_is_literal[basic]
+FAILED tests/test_feature_args_file_prefix.py::test_double_dash_line_in_file_is_literal[single-line]
+FAILED tests/test_feature_args_file_prefix.py::test_double_dash_line_in_file_is_literal[comment-and-blank]
+FAILED tests/test_feature_args_file_prefix.py::test_all_literal_handling_together
+FAILED tests/test_feature_args_file_prefix.py::test_recursive_include_is_usage_error[two-cycle]
+FAILED tests/test_feature_args_file_prefix.py::test_recursive_include_is_usage_error[self]
+FAILED tests/test_feature_args_file_prefix.py::test_recursive_include_is_usage_error[three-cycle]
+FAILED tests/test_feature_args_file_prefix.py::test_missing_args_file_is_usage_error[a]
+FAILED tests/test_feature_args_file_prefix.py::test_missing_args_file_is_usage_error[b]
+FAILED tests/test_feature_args_file_prefix.py::test_missing_args_file_is_usage_error[c]
+FAILED tests/test_feature_args_file_prefix.py::test_non_string_prefix_raises_type_error[int]
+FAILED tests/test_feature_args_file_prefix.py::test_non_string_prefix_raises_type_error[float]
+FAILED tests/test_feature_args_file_prefix.py::test_non_string_prefix_raises_type_error[bytes]
+FAILED tests/test_feature_args_file_prefix.py::test_non_string_prefix_raises_type_error[list]
+FAILED tests/test_feature_args_file_prefix.py::test_non_string_prefix_raises_type_error[zero]
+FAILED tests/test_feature_args_file_prefix.py::test_empty_prefix_raises_value_error
+FAILED tests/test_feature_args_file_prefix.py::test_prefix_attribute_and_inheritance[at]
+FAILED tests/test_feature_args_file_prefix.py::test_prefix_attribute_and_inheritance[plus]
+FAILED tests/test_feature_args_file_prefix.py::test_prefix_attribute_and_inheritance[double]
+FAILED tests/test_feature_args_file_prefix.py::test_root_prefix_defaults_to_none
+FAILED tests/test_feature_args_file_prefix.py::test_root_without_prefix_child_is_none
+FAILED tests/test_feature_args_file_prefix.py::test_group_expands_subcommand_arguments[seven]
+FAILED tests/test_feature_args_file_prefix.py::test_group_expands_subcommand_arguments[zero]
+FAILED tests/test_feature_args_file_prefix.py::test_group_expands_subcommand_arguments[forty-two]
+FAILED tests/test_feature_args_file_prefix.py::test_group_subcommand_multiple_options_from_file
+38 failed, 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 9.03s

@@ -1,0 +1,117 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..42a549f 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -171,6 +171,62 @@ def iter_params_for_processing(
+     return sorted(declaration_order, key=sort_key)
+ 
+ 
++def _expand_args_file_prefix(
++    ctx: Context, args: list[str], prefix: str, resilient: bool
++) -> list[str]:
++    """Replace ``<prefix><path>`` arguments with the lines of the file.
++
++    - ``<prefix><prefix>x`` is an escape for the literal ``<prefix>x``.
++    - A bare prefix is passed through unchanged.
++    - Arguments after a ``--`` separator are passed through unchanged.
++    - Blank lines and lines starting with ``#`` in the file are skipped.
++    - Each file is read once; its contents are not expanded again.
++
++    With ``resilient_parsing`` (e.g. during shell completion), unreadable
++    files are left as literal arguments instead of raising a usage error.
++    """
++    result: list[str] = []
++    escaped = prefix * 2
++    seen_separator = False
++
++    for arg in args:
++        if arg == "--":
++            seen_separator = True
++
++        if seen_separator or arg == "--" or not arg.startswith(prefix):
++            result.append(arg)
++        elif arg.startswith(escaped):
++            result.append(arg[len(prefix) :])
++        elif len(arg) == len(prefix):
++            result.append(arg)
++        else:
++            path = arg[len(prefix) :]
++
++            try:
++                with open(path, encoding="utf-8") as f:
++                    lines = f.read().splitlines()
++            except (OSError, UnicodeError) as e:
++                if resilient:
++                    result.append(arg)
++                    continue
++
++                reason = getattr(e, "strerror", None) or str(e)
++                raise UsageError(
++                    f"Could not read arguments file {path!r}: {reason}.",
++                    ctx=ctx,
++                ) from e
++
++            for line in lines:
++                stripped = line.strip()
++
++                if not stripped or stripped.startswith("#"):
++                    continue
++
++                result.append(stripped)
++
++    return result
++
++
+ class ParameterSource(enum.IntEnum):
+     """This is an :class:`~enum.IntEnum` that indicates the source of a
+     parameter's value.
+@@ -360,6 +416,7 @@ class Context:
+         token_normalize_func: t.Callable[[str], str] | None = None,
+         color: bool | None = None,
+         show_default: bool | None = None,
++        args_file_prefix: str | None = None,
+     ) -> None:
+         #: the parent context or `None` if none exists.
+         self.parent = parent
+@@ -507,6 +564,24 @@ class Context:
+         #: Show option default values when formatting help text.
+         self.show_default = show_default
+ 
++        if args_file_prefix is None and parent is not None:
++            args_file_prefix = parent.args_file_prefix
++
++        if args_file_prefix is not None:
++            if not isinstance(args_file_prefix, str):
++                raise TypeError(
++                    "'args_file_prefix' must be a string or None, not"
++                    f" {type(args_file_prefix).__name__}."
++                )
++
++            if not args_file_prefix:
++                raise ValueError("'args_file_prefix' must not be empty.")
++
++        #: If set, command-line arguments starting with this prefix are
++        #: replaced by the lines of the file named after the prefix. ``None``
++        #: disables the feature.
++        self.args_file_prefix: str | None = args_file_prefix
++
+         self._close_callbacks = []
+         self._depth = 0
+         self._parameter_source = {}
+@@ -1360,6 +1435,16 @@ class Command:
+ 
+         ctx = self.context_class(self, info_name=info_name, parent=parent, **extra)
+ 
++        # A parent with the same prefix has already expanded the arguments
++        # it passed down, so expanding them again would apply the escaping
++        # and file reading twice.
++        if ctx.args_file_prefix is not None and not (
++            parent is not None and parent.args_file_prefix == ctx.args_file_prefix
++        ):
++            args = _expand_args_file_prefix(
++                ctx, args, ctx.args_file_prefix, ctx.resilient_parsing
++            )
++
+         with ctx.scope(cleanup=False):
+             self.parse_args(ctx, args)
+         return ctx

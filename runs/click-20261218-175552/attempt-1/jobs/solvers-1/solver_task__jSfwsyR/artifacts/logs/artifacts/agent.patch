@@ -1,0 +1,63 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..5c3fca9 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -360,7 +360,17 @@ class Context:
+         token_normalize_func: t.Callable[[str], str] | None = None,
+         color: bool | None = None,
+         show_default: bool | None = None,
++        args_file_prefix: str | None = None,
+     ) -> None:
++        if args_file_prefix is None and parent is not None:
++            args_file_prefix = parent.args_file_prefix
++        if args_file_prefix is not None:
++            if not isinstance(args_file_prefix, str):
++                raise TypeError("'args_file_prefix' must be a string or None.")
++            if not args_file_prefix:
++                raise ValueError("'args_file_prefix' must not be empty.")
++        #: prefix marking arguments that are expanded from a file.
++        self.args_file_prefix = args_file_prefix
+         #: the parent context or `None` if none exists.
+         self.parent = parent
+         #: the :class:`Command` for this context.
+@@ -1364,7 +1374,40 @@ class Command:
+             self.parse_args(ctx, args)
+         return ctx
+ 
++    def _expand_args_files(self, ctx: Context, args: list[str]) -> list[str]:
++        prefix = ctx.args_file_prefix
++        if prefix is None:
++            return args
++        # Parent already expanded (children inherit the prefix).
++        if ctx.parent is not None and ctx.parent.args_file_prefix is not None:
++            return args
++        out: list[str] = []
++        it = iter(enumerate(args))
++        for i, arg in it:
++            if arg == "--":
++                out.extend(args[i:])
++                break
++            if arg == prefix or not arg.startswith(prefix):
++                out.append(arg)
++            elif arg.startswith(prefix * 2):
++                out.append(arg[len(prefix) :])
++            else:
++                path = arg[len(prefix) :]
++                try:
++                    with open(path, encoding="utf-8") as f:
++                        lines = f.read().splitlines()
++                except (OSError, UnicodeError) as e:
++                    raise UsageError(
++                        f"Could not read arguments file {path!r}: {e}", ctx
++                    ) from e
++                for line in lines:
++                    if not line.strip() or line.startswith("#"):
++                        continue
++                    out.append(line)
++        return out
++
+     def parse_args(self, ctx: Context, args: list[str]) -> list[str]:
++        args = self._expand_args_files(ctx, args)
+         if not args and self.no_args_is_help and not ctx.resilient_parsing:
+             raise NoArgsIsHelpError(ctx)
+ 
