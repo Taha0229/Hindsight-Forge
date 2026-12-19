@@ -34,6 +34,9 @@ probe_command = "nub --conditions @zod/source {probe}"
 [scope]
 max_files = 6
 max_lines = 400
+# Translations of error messages: zod requires every locale to translate a new message, so they grow
+# with any feature, but they are not code. They still count for depth.
+breadth_exclude = ["packages/zod/src/v4/locales/*"]
 
 [scope.interface]
 hint = "The two public APIs users call: classic (`z.string().min(3)`, methods on the schema classes) and mini (`z.string().check(z.minLength(3))`). A feature usually needs both."

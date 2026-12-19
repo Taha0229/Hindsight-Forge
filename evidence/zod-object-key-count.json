@@ -290,7 +290,8 @@
  "scope": {
   "files": 9,
   "files_touched": 40,
-  "lines": 405,
+  "lines": 373,
+  "lines_excluded": 32,
   "lines_by_file": {
    "packages/zod/src/v4/classic/checks.ts": 6,
    "packages/zod/src/v4/classic/schemas.ts": 36,

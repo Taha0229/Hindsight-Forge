@@ -129,7 +129,7 @@ The full flow is one LangGraph graph (`hindsight_forge/engine.py`), one node per
    **Why?** every check needs the same clean starting point; if the existing tests fail at S₀, no later result can be trusted.
 3. **Map the repo**: one summary per source file and a test profile (how the repo's tests are written).\
    **Why?** the explorer reads a short map instead of the whole repo, and the test writer copies the repo's own test style.
-4. **Explore**: a deep agent implements one feature (`src/` only), in an area its memory doesn't list, at the run's ambition level and with a suggested kind of feature that changes each time. The existing tests must pass on S₁, and with `--breadth` or `--depth` the change must reach the required size and depth; after two failed fix rounds the exploration is dropped.\
+4. **Explore**: a deep agent implements one feature (`src/` only), in an area its memory doesn't list, at the run's ambition level and with a suggested kind of feature that changes each time. The existing tests must pass on S₁, and with `--breadth` or `--depth` the change must reach the required size and depth; each fix round gets a fresh tool budget, and after two failed fix rounds the exploration is dropped.\
    **Why?** building first means a working solution exists before the task is written, so every task is solvable; the memory spreads tasks across the code.
 5. **Save the solution**: the `src/`-only patch becomes `solution/feature.patch`; `solve.sh` applies it.\
    **Why?** the oracle replays this patch to prove the tests can be passed; keeping only `src/` means no test or config edit leaks into it.
@@ -215,7 +215,7 @@ A target also names its `language`: `python` (pytest, the default) or `typescrip
 | `probe_hint` | how a check script imports the package | `import * as z from "zod"` |
 | `environment.env` | `ENV` of the image | Nub's `PATH`; `NO_COLOR=1` |
 | `environment.probe_command` | runs a check script in the repo root | `nub --conditions @zod/source {probe}` |
-| `scope` | the largest feature (`--breadth 3`) and the code layers (`--depth`) | 6 files, 400 lines; classic and mini, then `core/api.ts`, then the core engine |
+| `scope` | the largest feature (`--breadth 3`), files not counted as breadth (`breadth_exclude`), and the code layers (`--depth`) | 6 files, 400 lines; translations excluded; classic and mini, then `core/api.ts`, then the core engine |
 
 With type checking on, vitest reports each test twice (run and type-checked); the grader folds both into one test id, which fails if either fails.
 

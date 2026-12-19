@@ -367,6 +367,7 @@
   "files": 2,
   "files_touched": 2,
   "lines": 54,
+  "lines_excluded": 0,
   "lines_by_file": {
    "packages/zod/src/v4/core/schemas.ts": 33,
    "packages/zod/src/v4/core/util.ts": 21

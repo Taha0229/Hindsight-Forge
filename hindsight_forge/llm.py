@@ -24,11 +24,18 @@ def get_model(model: str = DEFAULT_MODEL, **kwargs) -> ChatAnthropic:
     return ChatAnthropic(model=model, **kwargs)
 
 
+# One-shot calls stream, so they may write long answers (a large feature's goal spec or tests): thinking
+# counts toward max_tokens, and 16k cut a 10-fact spec short. 128k is the most Sonnet, Haiku and Opus 5.5
+# accept; only the tokens produced are billed.
+ONE_SHOT_MAX_TOKENS = 128_000
+
+
 def ask[T: BaseModel](schema: type[T], prompt: str, model: str = DEFAULT_MODEL) -> T:
     """One structured call: the provider's strict JSON schema output."""
-    agent = create_agent(get_model(model), tools=[], response_format=ProviderStrategy(schema, strict=True))
+    agent = create_agent(get_model(model, max_tokens=ONE_SHOT_MAX_TOKENS, streaming=True), tools=[],
+                         response_format=ProviderStrategy(schema, strict=True))
     return agent.invoke({"messages": [HumanMessage(prompt)]})["structured_response"]
 
 
 def ask_text(prompt: str, model: str = DEFAULT_MODEL) -> str:
-    return get_model(model).invoke(prompt).text.strip()
+    return get_model(model, max_tokens=ONE_SHOT_MAX_TOKENS, streaming=True).invoke(prompt).text.strip()

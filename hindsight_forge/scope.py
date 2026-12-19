@@ -114,8 +114,11 @@ def measure(s0_dir: Path, s1_dir: Path, patch: str, target: Target) -> dict:
     by_layer: dict[str, list[str]] = {layer: [] for layer in LAYERS}
     for path, symbol in changed_units(s0_dir, s1_dir, sorted(lines)):  # every file with a changed line of code
         by_layer[layer_of(path, symbol, target)].append(f"{path}::{symbol}" if symbol else path)
-    return {"files": sum(n >= MIN_FILE_LINES for n in lines.values()), "files_touched": len(lines),
-            "lines": sum(lines.values()), "lines_by_file": lines,
+    # Files the target excludes from breadth (e.g. translations) still count for depth.
+    counted = {f: n for f, n in lines.items() if not any(fnmatch(f, g) for g in target.scope.breadth_exclude)}
+    return {"files": sum(n >= MIN_FILE_LINES for n in counted.values()), "files_touched": len(lines),
+            "lines": sum(counted.values()), "lines_excluded": sum(lines.values()) - sum(counted.values()),
+            "lines_by_file": lines,
             "layers": by_layer, "depth": depth_reached({layer for layer, units in by_layer.items() if units})}
 
 
@@ -141,9 +144,11 @@ def describe(measured: dict) -> str:
 
 def report(measured: dict, min_files: int, min_lines: int, depth: int) -> str:
     """The measurement against the requirement, for the explorer."""
+    excluded = (f", not counting {measured['lines_excluded']} lines in files the target leaves out of breadth"
+                if measured.get("lines_excluded") else "")
     lines = [(f"Measured: {measured['files']} source files with at least {MIN_FILE_LINES} changed lines of code "
               f"each ({measured.get('files_touched', measured['files'])} touched), {measured['lines']} lines of code "
-              f"changed "
+              f"changed{excluded} "
               f"(required: at least {min_files} files and {min_lines} lines); depth {measured['depth']} "
               f"(required: {depth}).")]
     for layer in LAYERS:

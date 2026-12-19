@@ -105,7 +105,9 @@ and it falls short of the required size and depth:
 
 Extend the feature so it meets the requirement: build the behaviour out where it belongs (more of the \
 flow it touches, the layers above or below it), not unrelated edits or padding. Every existing test must \
-still pass. Check with `measure_scope`, then finish with the same final message format as before."""
+still pass. Check with `measure_scope`, then finish with the same final message format as before.
+
+{new_round}"""
 
 # One suggestion per exploration, in turn, so the features vary in kind as well as in place.
 EXPLORER_KINDS = [
@@ -146,7 +148,14 @@ EXPLORER_FIX = """The pipeline ran the existing test suite on your change (only 
 {failures}
 
 Fix your change so that every existing test passes, without editing existing tests. Then finish \
-with the same final message format as before."""
+with the same final message format as before.
+
+{new_round}"""
+
+# Appended to both fix messages: the tool limit counts per round, but a round that ran out leaves a
+# "limit exceeded" message in the history, and without this the explorer takes it as final.
+EXPLORER_NEW_ROUND = """This is a new round with a fresh budget of {budget} tool calls. Any earlier \
+message saying the tool-call limit was reached applies to the previous round only: use your tools again."""
 
 ## Step 7: goal spec
 

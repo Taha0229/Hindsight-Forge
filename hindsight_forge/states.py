@@ -29,6 +29,7 @@ class Scope(BaseModel):
 
     max_files: int = 5  # breadth level 3: source files changed
     max_lines: int = 300  # breadth level 3: lines changed
+    breadth_exclude: list[str] = Field(default_factory=list)  # globs not counted as breadth (e.g. translations)
     interface: Layer = Field(default_factory=Layer)  # what users call
     middle: Layer = Field(default_factory=Layer)
     core: Layer = Field(default_factory=Layer)  # the engine underneath

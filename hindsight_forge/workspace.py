@@ -103,12 +103,19 @@ def run_tests(image: str, target: Target, workdir: Path | None = None, path: str
 
 
 VITEST_FAIL = re.compile(r"^\s*FAIL\s+(\S.*?)\s*$")
+# Errors outside any test, such as vitest's type check of the source ("TypeCheckError: ...").
+RUN_ERROR = re.compile(r"^\s*(\w*Error: .+?)\s*$")
 
 
 def failed_tests(output: str, runner: str = "pytest") -> list[str]:
     if runner == "vitest":
         return list(dict.fromkeys(m.group(1) for line in output.splitlines() if (m := VITEST_FAIL.match(line))))
     return [line.split()[1] for line in output.splitlines() if line.startswith(("FAILED ", "ERROR "))]
+
+
+def run_errors(output: str) -> list[str]:
+    """The error lines of a run that failed with every test passing (vitest's unhandled errors)."""
+    return list(dict.fromkeys(m.group(1) for line in output.splitlines() if (m := RUN_ERROR.match(line))))
 
 
 def _vitest_outcomes(image: str, target: Target, mounts: dict[str, str], path: str, out_dir: Path,

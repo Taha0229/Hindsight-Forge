@@ -88,6 +88,7 @@ from hindsight_forge.workspace import (
     fresh_copy,
     grade,
     make_version,
+    run_errors,
     run_probe,
     run_tests,
     s0_passing_tests,
@@ -542,6 +543,7 @@ class ForgeEngine:
             workdir, writable=[f"/{d}/**" for d in target.src_dirs] + [f"/{target.test_dir}/**"],
             tool_limit=budget, model=state.models["explorer"], extra_tools=extra)
         messages = [HumanMessage(task)]
+        new_round = prompts.EXPLORER_NEW_ROUND.format(budget=budget)
         for fix_round in range(EXPLORER_FIX_ROUNDS + 1):
             result = agent.invoke({"messages": messages}, {"recursion_limit": max(300, budget * 5)})
             messages = result["messages"]
@@ -568,15 +570,19 @@ class ForgeEngine:
                     return self._drop(attempt, f"too small or shallow after {EXPLORER_FIX_ROUNDS} rounds: "
                                                f"{'; '.join(missing)}")
                 messages.append(HumanMessage(prompts.EXPLORER_SCOPE_FIX.format(
-                    src_dirs=src_dirs, report=report(attempt.scope, state.min_files, state.min_lines, state.depth))))
+                    src_dirs=src_dirs, report=report(attempt.scope, state.min_files, state.min_lines, state.depth),
+                    new_round=new_round)))
                 continue
-            failures = failed_tests(tests.stdout + tests.stderr, language_of(target).runner) or [test_summary(tests.stdout)]
+            output = tests.stdout + tests.stderr
+            failures = failed_tests(output, language_of(target).runner) or run_errors(output) or \
+                [test_summary(tests.stdout)]
             self._log(attempt, f"explore: existing tests fail on S₁ (round {fix_round}): {failures[:10]}")
             if fix_round == EXPLORER_FIX_ROUNDS:
                 self._remember(state, attempt, "dropped: broke existing tests")
                 return self._drop(attempt, f"existing tests still fail after {EXPLORER_FIX_ROUNDS} fix rounds")
             messages.append(HumanMessage(prompts.EXPLORER_FIX.format(
-                src_dirs=src_dirs, failures="\n".join(map(str, failures[:30])) + "\n\n" + tests.stdout[-3000:])))
+                src_dirs=src_dirs, failures="\n".join(map(str, failures[:30])) + "\n\n" + tests.stdout[-3000:],
+                new_round=new_round)))
 
         attempt.s1_dir = str(s1)
         self._log(attempt, f"explore: S₁ built, existing tests pass: {test_summary(tests.stdout)}; "

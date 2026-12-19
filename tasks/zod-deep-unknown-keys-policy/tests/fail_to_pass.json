@@ -1,0 +1,17 @@
+[
+"packages/zod/src/v4/classic/tests/feature-deep-unknown-keys-policy.test.ts::allowKeys rules validate allowed key values",
+"packages/zod/src/v4/classic/tests/feature-deep-unknown-keys-policy.test.ts::allowKeys with names, regexes and predicates",
+"packages/zod/src/v4/classic/tests/feature-deep-unknown-keys-policy.test.ts::deepLoose copies undeclared keys on every object",
+"packages/zod/src/v4/classic/tests/feature-deep-unknown-keys-policy.test.ts::deepStrict reaches deeply nested objects and array elements",
+"packages/zod/src/v4/classic/tests/feature-deep-unknown-keys-policy.test.ts::deepStrict reports undeclared keys at root and nested level",
+"packages/zod/src/v4/classic/tests/feature-deep-unknown-keys-policy.test.ts::deepStrict({ allow }) lets allowed nested keys through",
+"packages/zod/src/v4/classic/tests/feature-deep-unknown-keys-policy.test.ts::deepStrip nearest policy wins inside deepStrict",
+"packages/zod/src/v4/classic/tests/feature-deep-unknown-keys-policy.test.ts::object.strip() pins an object under deepStrict",
+"packages/zod/src/v4/classic/tests/feature-deep-unknown-keys-policy.test.ts::parse options unknownKeys and allowedKeys",
+"packages/zod/src/v4/classic/tests/feature-deep-unknown-keys-policy.test.ts::parse options validation throws TypeError",
+"packages/zod/src/v4/classic/tests/feature-deep-unknown-keys-policy.test.ts::unknownKeysPolicy reports the schema's own policy",
+"packages/zod/src/v4/classic/tests/feature-deep-unknown-keys-policy.test.ts::z.config unknownKeys and allowedKeys",
+"packages/zod/src/v4/classic/tests/feature-deep-unknown-keys-policy.test.ts::z.toJSONSchema follows the unknown keys policy",
+"packages/zod/src/v4/classic/tests/feature-deep-unknown-keys-policy.test.ts::zod/mini deepLoose and strip",
+"packages/zod/src/v4/classic/tests/feature-deep-unknown-keys-policy.test.ts::zod/mini deepStrict, allowKeys and unknownKeysPolicy"
+]
