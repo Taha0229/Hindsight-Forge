@@ -23,5 +23,7 @@ system_packages = ["curl", "python3"]
 env = { PATH = "/root/.nub/bin:$PATH", NO_COLOR = "1" }
 install = "curl -fsSL https://raw.githubusercontent.com/nubjs/nub/0ae8783f1f93763c56dfc827892cfb679e8a0a77/install.sh | bash -s -- 0.8.3 && nub install --frozen-lockfile"
 # Runs from the repo root; a test file path is appended for one file, nothing for the whole suite.
-test_command = "nub exec --node vitest run --project zod"
+# vitest's 5-second limit per test fails zod's generative tests when the machine is busy (several
+# graders at once), so tests get a minute.
+test_command = "nub exec --node vitest run --project zod --testTimeout=60000 --hookTimeout=60000"
 probe_command = "nub --conditions @zod/source {probe}"

@@ -166,6 +166,25 @@ def short(model: str | None) -> str:
     return (model or "?").removeprefix("claude-")
 
 
+# Harbor errors that are the agent's own result (it ran out of time or context, or refused); any other
+# error (a rate or usage limit, an overloaded API, a lost connection) cut the attempt short.
+AGENT_LIMITS = {"AgentTimeoutError", "ContextWindowExceededError", "ContextLengthExceededError",
+                "OutputLengthExceededError", "OutputTokenExceededError", "AgentSafetyRefusalError",
+                "VerifierTimeoutError", "VerifierOutputParseError", "RewardFileNotFoundError", "RewardFileEmptyError"}
+
+
+def _cut_off(solver_run: dict) -> bool:
+    """The trial stopped on an API or infrastructure error, not on the agent's own limits."""
+    error = (solver_run.get("error") or "").split(":", 1)[0].strip()
+    return bool(error) and error not in AGENT_LIMITS
+
+
+def solver_reward(solver_run: dict, reward: float) -> float | None:
+    """A graded attempt's reward, or None when it is not a result: cut short by an API or
+    infrastructure error and not already passing (a patch that scores 1.0 is a solve however it ended)."""
+    return None if _cut_off(solver_run) and reward < 1.0 else reward
+
+
 def _never_ran(solver_run: dict) -> bool:
     """A Harbor trial that failed before the agent could work (e.g. its install timed out): not a result.
     Older records have no `ran`: an error and no patch, other than the agent running out of time."""
@@ -972,7 +991,14 @@ class ForgeEngine:
                 solver_run["reward"], solver_run["failed"] = None, []
                 continue
             result = grade(state.base_image, tests_dir, solver_run["patch"])
-            solver_run["reward"], solver_run["failed"] = result.reward, result.f2p_failed
+            solver_run["reward"], solver_run["failed"] = solver_reward(solver_run, result.reward), result.f2p_failed
+            harbor = solver_run.get("harbor_reward")
+            if harbor is not None and abs(harbor - result.reward) > 1e-6:  # e.g. a flaky or slow test there
+                solver_run["harbor_disagrees"] = True
+                logger.warning(f"[attempt {attempt.number}] {solver_run['model']}: Harbor's verifier scored "
+                               f"{harbor}, the pipeline's grader {result.reward}")
+            if solver_run["reward"] is None:
+                continue
             if solver_run["patch"].strip() and result.f2p_failed and "fairness" not in solver_run:
                 failure = failure_excerpt(result.log, 5000)
                 verdict = judge(prompts.FAIRNESS.format(
@@ -997,7 +1023,8 @@ class ForgeEngine:
                 misled.append(solver_run["misled"]["detail"])
         graded = [r for r in attempt.solver["runs"] if r["reward"] is not None]
         if len(graded) < len(attempt.solver["runs"]):
-            logger.warning(f"{len(attempt.solver['runs']) - len(graded)} solver attempt(s) never ran: "
+            logger.warning(f"{len(attempt.solver['runs']) - len(graded)} solver attempt(s) are not results "
+                           f"(never started, or cut short by an API or infrastructure error): "
                            f"{[r.get('error') for r in attempt.solver['runs'] if r['reward'] is None][:2]}")
         passes = sum(r["reward"] == 1.0 for r in graded)
         attempt.solver["difficulty"] = f"{passes}/{len(graded)}"

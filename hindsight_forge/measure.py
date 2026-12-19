@@ -27,6 +27,7 @@ from hindsight_forge.engine import (
     TASKS_DIR,
     ForgeEngine,
     _never_ran,
+    solver_reward,
 )
 from hindsight_forge.environment import build_image, image_tag
 from hindsight_forge.logging_utils import get_logger
@@ -73,7 +74,7 @@ def measure(target_name: str, names: list[str], solver_models: list[str] | None 
             logger.warning(f"measure {name}: no attempt started; running them again")
             results = engine.run_solvers(state, attempt)
         for r in results:
-            r["reward"] = None if _never_ran(r) else grade(tag, task_dir / "tests", r["patch"]).reward
+            r["reward"] = None if _never_ran(r) else solver_reward(r, grade(tag, task_dir / "tests", r["patch"]).reward)
         (run_dir / name / "runs.json").write_text(json.dumps(results, indent=1))
         record = {
             "run_id": run_id, "agent": agent, "target_model": goal,
