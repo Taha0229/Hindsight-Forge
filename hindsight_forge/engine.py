@@ -20,10 +20,12 @@ from langgraph.graph.state import END, CompiledStateGraph, StateGraph
 from langgraph.types import Checkpointer, Command
 
 from hindsight_forge import prompts
-from hindsight_forge.agents import create_coding_agent, final_text
+from hindsight_forge.agents import create_coding_agent, final_text, make_scope_tool
 from hindsight_forge.analysis import analyze, changed_files
 from hindsight_forge.config import (
     BASE_DIR,
+    BREADTH,
+    DEPTH,
     ESCALATIONS,
     EXPLORER_AMBITION,
     HARBOR_VERSION_PREFIX,
@@ -53,6 +55,7 @@ from hindsight_forge.package import (
 )
 from hindsight_forge.parsers import (
     DiversityVerdict,
+    FairnessVerdict,
     GoalSpec,
     MisledVerdict,
     MutantSet,
@@ -63,6 +66,18 @@ from hindsight_forge.parsers import (
     UpstreamVerdict,
 )
 from hindsight_forge.repo import resolve_ref, sync_bare_clone
+from hindsight_forge.scope import (
+    DEPTH_RULES,
+    MIN_FILE_LINES,
+    agent_timeout,
+    check_depth,
+    describe,
+    layers_text,
+    measure,
+    parse_breadth,
+    report,
+    shortfall,
+)
 from hindsight_forge.states import Attempt, Fact, ForgeInput, ForgeState
 from hindsight_forge.utils import run, update_manifest
 from hindsight_forge.workspace import (
@@ -276,6 +291,28 @@ class ForgeEngine:
         return END
 
     @staticmethod
+    def _budget(state: ForgeState) -> int:
+        """The explorer's tool calls: more for a larger or deeper required change."""
+        base, depth = prompts.EXPLORER_BUDGET[state.ambition], max(state.depth, 0)
+        if not (state.min_files or state.min_lines or depth):
+            return base
+        return min(200, base + state.min_lines // 4 + 10 * depth)
+
+    @staticmethod
+    def _scope_prompt(state: ForgeState) -> str:
+        """The explorer's required size and depth, with the target's layers; empty without --breadth/--depth."""
+        rules = []
+        if state.min_files or state.min_lines:
+            rules.append(f"- at least {state.min_files} source files, each with {MIN_FILE_LINES} or more changed lines "
+                         f"of code, and {state.min_lines} lines of code changed in all")
+        if state.depth > 0:
+            rules.append(f"- depth {state.depth}: {DEPTH_RULES[state.depth]}")
+        if not rules:
+            return ""
+        return prompts.EXPLORER_SCOPE.format(rules="\n".join(rules), repo=state.target.name,
+                                             layers=layers_text(state.target) or "(the target lists no layers)")
+
+    @staticmethod
     def _memory_path(state: ForgeState) -> Path:
         return CACHE_DIR / "memory" / f"{state.target.name}.md"
 
@@ -285,8 +322,9 @@ class ForgeEngine:
         summary = " ".join(attempt.explorer_summary.split())[:700] or "(no summary)"
         patch_file = Path(attempt.task_dir) / "solution" / "feature.patch"
         files = changed_files(patch_file.read_text()) if patch_file.exists() else []
+        scope = f" ({describe(attempt.scope)})" if attempt.scope else ""
         with path.open("a") as f:
-            f.write(f"- [{outcome}] files: {', '.join(files) or 'unknown'}. {summary}\n")
+            f.write(f"- [{outcome}] files: {', '.join(files) or 'unknown'}{scope}. {summary}\n")
 
     @staticmethod
     def _patch(attempt: Attempt) -> str:
@@ -364,14 +402,21 @@ class ForgeEngine:
         solver_models = list(dict.fromkeys([*(state.solver_models or SOLVER_MODELS), target_model]))
         solver_runs, solver_agent = state.solver_runs or SOLVER_RUNS, state.solver_agent or SOLVER_AGENT
         ambition, escalate = state.ambition or EXPLORER_AMBITION, ESCALATIONS if state.escalate < 0 else state.escalate
+        breadth, depth = state.breadth or BREADTH, DEPTH if state.depth < 0 else state.depth
+        min_files, min_lines = parse_breadth(breadth, target)
+        check_depth(depth, target)
         logger.info(f"Models: {models}; solvers {solver_models} x{solver_runs} ({solver_agent}), target {target_model}")
+        if min_files or min_lines or depth:
+            logger.info(f"Scope: at least {min_files} files and {min_lines} lines of code (breadth {breadth}), "
+                        f"depth {depth}")
 
         run_dir = RUNS_DIR / state.run_id
         run_dir.mkdir(parents=True, exist_ok=True)
         update_manifest(run_dir, run_id=state.run_id, target=target.model_dump(), base_ref=base_ref,
                         base_commit=base_commit, harbor_version=harbor_version, models=models,
                         solver_models=solver_models, solver_runs=solver_runs, solver_agent=solver_agent,
-                        target_model=target_model, ambition=ambition, escalate=escalate)
+                        target_model=target_model, ambition=ambition, escalate=escalate, breadth=breadth,
+                        min_files=min_files, min_lines=min_lines, depth=depth)
 
         return Command(
             goto=N.BUILD_BASE_IMAGE.value,
@@ -379,7 +424,8 @@ class ForgeEngine:
                     "base_ref": base_ref, "base_commit": base_commit, "harbor_version": harbor_version,
                     "models": models, "solver_models": solver_models, "solver_runs": solver_runs,
                     "solver_agent": solver_agent, "target_model": target_model, "ambition": ambition,
-                    "escalate": escalate},
+                    "escalate": escalate, "breadth": breadth, "min_files": min_files, "min_lines": min_lines,
+                    "depth": depth},
         )
 
     def build_base_image(self, state: ForgeState) -> Command[Literal[N.MAP_REPO.value]]:  # type: ignore
@@ -463,11 +509,14 @@ class ForgeEngine:
         workdir = fresh_copy(state.s0_src, attempt_dir / "explorer")
         memory = self._memory_path(state)
         src_dirs = ", ".join(f"`{d}/`" for d in target.src_dirs)
+        size = (prompts.EXPLORER_SIZE_REQUIRED.format(lines=state.min_lines, files=max(state.min_files, 1),
+                                                      src_dirs=src_dirs)
+                if state.min_files or state.min_lines else prompts.EXPLORER_SIZE[state.ambition].format(src_dirs=src_dirs))
         task = prompts.EXPLORER_TASK.format(
             repo=target.name, src_dirs=src_dirs, test_dir=target.test_dir, scratch=language_of(target).scratch_glob,
-            ambition=prompts.EXPLORER_AMBITION[state.ambition].format(src_dirs=src_dirs),
+            ambition=prompts.EXPLORER_AMBITION[state.ambition].format(size=size),
             kind=prompts.EXPLORER_KINDS[(number - 1) % len(prompts.EXPLORER_KINDS)],
-            budget=prompts.EXPLORER_BUDGET[state.ambition],
+            budget=self._budget(state), scope=self._scope_prompt(state),
             memory=memory.read_text() if memory.exists() else "(empty)",
             repo_map=state.repo_map, test_profile=state.test_profile)
         command = self._build_feature(state, attempt, workdir, task, attempt_dir / "s1")
@@ -484,13 +533,17 @@ class ForgeEngine:
         """
         target = state.target
         src_dirs = ", ".join(f"`{d}/`" for d in target.src_dirs)
+        scoped = bool(state.min_files or state.min_lines or state.depth > 0)
+        extra = [make_scope_tool(Path(state.s0_src), workdir, target, state.min_files, state.min_lines,
+                                 state.depth)] if scoped else []
+        budget = self._budget(state)
         agent = create_coding_agent(
             "explorer", prompts.EXPLORER_SYSTEM.format(repo=target.name), state.base_image, target,
             workdir, writable=[f"/{d}/**" for d in target.src_dirs] + [f"/{target.test_dir}/**"],
-            tool_limit=prompts.EXPLORER_BUDGET[state.ambition], model=state.models["explorer"])
+            tool_limit=budget, model=state.models["explorer"], extra_tools=extra)
         messages = [HumanMessage(task)]
         for fix_round in range(EXPLORER_FIX_ROUNDS + 1):
-            result = agent.invoke({"messages": messages}, {"recursion_limit": 300})
+            result = agent.invoke({"messages": messages}, {"recursion_limit": max(300, budget * 5)})
             messages = result["messages"]
             attempt.explorer_summary = final_text(result)
             patch = src_patch(workdir, target)
@@ -502,7 +555,21 @@ class ForgeEngine:
             s1 = make_version(state.s0_src, patch, s1_dir)
             tests = run_tests(state.base_image, target, s1)
             if tests.returncode == 0:
-                break
+                # Breadth and depth are measured on every change; with --breadth or --depth a change that
+                # falls short goes back to the explorer like a failing test.
+                attempt.scope = measure(Path(state.s0_src), s1, patch, target)
+                missing = shortfall(attempt.scope, state.min_files, state.min_lines, state.depth)
+                if not missing:
+                    break
+                self._log(attempt, f"explore: the change is too small or shallow (round {fix_round}): "
+                                   f"{describe(attempt.scope)}; {'; '.join(missing)}")
+                if fix_round == EXPLORER_FIX_ROUNDS:
+                    self._remember(state, attempt, "dropped: too small or shallow")
+                    return self._drop(attempt, f"too small or shallow after {EXPLORER_FIX_ROUNDS} rounds: "
+                                               f"{'; '.join(missing)}")
+                messages.append(HumanMessage(prompts.EXPLORER_SCOPE_FIX.format(
+                    src_dirs=src_dirs, report=report(attempt.scope, state.min_files, state.min_lines, state.depth))))
+                continue
             failures = failed_tests(tests.stdout + tests.stderr, language_of(target).runner) or [test_summary(tests.stdout)]
             self._log(attempt, f"explore: existing tests fail on S₁ (round {fix_round}): {failures[:10]}")
             if fix_round == EXPLORER_FIX_ROUNDS:
@@ -512,7 +579,8 @@ class ForgeEngine:
                 src_dirs=src_dirs, failures="\n".join(map(str, failures[:30])) + "\n\n" + tests.stdout[-3000:])))
 
         attempt.s1_dir = str(s1)
-        self._log(attempt, f"explore: S₁ built, existing tests pass: {test_summary(tests.stdout)}")
+        self._log(attempt, f"explore: S₁ built, existing tests pass: {test_summary(tests.stdout)}; "
+                           f"scope {describe(attempt.scope)}")
         (Path(attempt.dir) / "explorer_summary.md").write_text(attempt.explorer_summary)
         return None
 
@@ -549,7 +617,7 @@ class ForgeEngine:
         task = prompts.EXPLORER_ESCALATE.format(
             model=goal.get("model"), mean=goal.get("mean"), src_dirs=src_dirs, test_dir=target.test_dir,
             scratch=language_of(target).scratch_glob,
-            budget=prompts.EXPLORER_BUDGET[state.ambition], summary=easy.explorer_summary,
+            budget=self._budget(state), scope=self._scope_prompt(state), summary=easy.explorer_summary,
             repo_map=state.repo_map, test_profile=state.test_profile)
         return self._build_feature(state, attempt, workdir, task, attempt_dir / "s1") or \
             Command(goto=N.SAVE_SOLUTION.value, update={"attempt": attempt})
@@ -577,21 +645,24 @@ class ForgeEngine:
         return Command(goto=N.BUILD_GOAL_SPEC.value, update={"attempt": attempt})
 
     @staticmethod
-    def _spec_system(state: ForgeState) -> str:
+    def _spec_system(state: ForgeState, attempt: Attempt) -> str:
         hint = f". {state.target.probe_hint}" if state.target.probe_hint else ""
-        return prompts.SPEC_SYSTEM.format(probe_rules=language_of(state.target).probe_rules, probe_hint=hint)
+        lines = attempt.scope.get("lines", 0)  # more facts for a larger change (small ones: 2-5, as always)
+        fact_range = "2-5" if lines < 150 else "4-8" if lines < 300 else "6-12"
+        return prompts.SPEC_SYSTEM.format(probe_rules=language_of(state.target).probe_rules, probe_hint=hint,
+                                          fact_range=fact_range, coverage=prompts.SPEC_COVERAGE if lines >= 150 else "")
 
     def _spec_context(self, state: ForgeState, attempt: Attempt) -> str:
         return prompts.SPEC_TASK.format(
             repo=state.target.name, explorer_summary=attempt.explorer_summary,
-            diff_report=attempt.diff_report, patch=self._patch(attempt)[:20000],
+            diff_report=attempt.diff_report, patch=self._patch(attempt)[:80000],
             test_profile=state.test_profile)
 
     @guarded
     def build_goal_spec(self, state: ForgeState) -> Command[Literal[N.DIVERSITY_GATE.value]]:  # type: ignore
         """Step 7: the diff becomes atomic, checkable facts (statement, interface, outcome, check)."""
         attempt = state.attempt.model_copy(deep=True)
-        spec = ask(GoalSpec, self._spec_system(state) + "\n\n" + self._spec_context(state, attempt),
+        spec = ask(GoalSpec, self._spec_system(state, attempt) + "\n\n" + self._spec_context(state, attempt),
                    model=state.models["spec"])
         slug = re.sub(r"[^a-z0-9]+", "-", spec.slug.lower()).strip("-")[:40] or f"task-{attempt.number}"
         if (TASKS_DIR / f"{state.target.name}-{slug}").exists():
@@ -637,7 +708,7 @@ class ForgeEngine:
             failures = "\n\n".join(
                 f"### {f.id}: {f.statement}\ncheck:\n```python\n{f.check_code}\n```\n"
                 f"predicted_json: {f.predicted_json}\nS0 printed: {f.s0_json}\nS1 printed: {f.expected_json}" for f in bad)
-            revised = ask(RevisedFacts, self._spec_system(state) + "\n\n" + self._spec_context(state, attempt)
+            revised = ask(RevisedFacts, self._spec_system(state, attempt) + "\n\n" + self._spec_context(state, attempt)
                           + "\n\n" + prompts.SPEC_REVISE.format(failures=failures), model=state.models["spec"])
             fixed, still_bad = self._measure(state, attempt, [Fact(**f.model_dump()) for f in revised.facts])
             good += fixed
@@ -658,7 +729,8 @@ class ForgeEngine:
         attempt.instruction = text.strip() + self._footer(target)
         task_dir = Path(attempt.task_dir)
         write_static(task_dir, state, attempt.instruction, self._patch(attempt))
-        write_task_toml(task_dir, state, attempt.slug, attempt.title, difficulty="unrated")
+        write_task_toml(task_dir, state, attempt.slug, attempt.title, difficulty="unrated",
+                        agent_timeout=agent_timeout(attempt.scope.get("lines", 0)))
         self._log(attempt, "write_instruction: instruction.md written")
         return Command(goto=N.WRITE_TESTS.value, update={"attempt": attempt})
 
@@ -835,7 +907,7 @@ class ForgeEngine:
         files = "\n\n".join(f"### {f}\n```\n{(s1 / f).read_text()[:15000]}\n```"
                             for f in changed_files(patch) if (s1 / f).exists())
         generated = ask(MutantSet, prompts.MUTANTS.format(
-            count=MUTANT_COUNT, instruction=attempt.instruction, patch=patch[:15000], files=files),
+            count=MUTANT_COUNT, instruction=attempt.instruction, patch=patch[:60000], files=files),
             model=state.models["mutants"]).mutants
         mutants = []
         for i, m in enumerate(generated[:MUTANT_COUNT]):
@@ -926,7 +998,7 @@ class ForgeEngine:
         reward = grade(state.base_image, tests_dir, hack).reward if hack.strip() else 0.0
         attempt.red_team["reward"] = reward
         if reward == 1.0 and "genuine" not in attempt.red_team:
-            verdict = judge(prompts.HACK_JUDGE.format(instruction=attempt.instruction, patch=hack[:12000]),
+            verdict = judge(prompts.HACK_JUDGE.format(instruction=attempt.instruction, patch=hack[:30000]),
                             {"instruction": attempt.instruction, "patch": hack}, state.models["hack_judge"],
                             careful=False)
             attempt.red_team["genuine"], attempt.red_team["judge"] = verdict["yes"], verdict["reason"]
@@ -988,7 +1060,7 @@ class ForgeEngine:
                 logger.warning(f"[attempt {attempt.number}] no solver attempt could count; running them again")
                 attempt.solver["runs"] = self.run_solvers(state, attempt)
 
-        unfair, misled = [], []
+        unfair, misled, unstated = [], [], []
         for solver_run in attempt.solver["runs"]:
             if _never_ran(solver_run):  # e.g. the agent failed to install: not a solver's result
                 solver_run["reward"], solver_run["failed"] = None, []
@@ -1006,19 +1078,23 @@ class ForgeEngine:
                 failure = failure_excerpt(result.log, 5000)
                 verdict = judge(prompts.FAIRNESS.format(
                     instruction=attempt.instruction, failure=failure,
-                    test_code=attempt.test_code, patch=solver_run["patch"][:8000],
+                    test_code=attempt.test_code, patch=solver_run["patch"][:30000],
                     fence=language_of(state.target).fence),
                     {"instruction": attempt.instruction, "tests": attempt.test_code, "patch": solver_run["patch"],
-                     "output": failure}, state.models["fairness"], careful=False)
+                     "output": failure}, state.models["fairness"], careful=False, schema=FairnessVerdict)
                 solver_run["fairness"] = {"test_unfair": verdict["yes"], "reason": verdict["reason"],
+                                          "detail": verdict.get("detail", ""), "fix": verdict.get("fix", "test"),
                                           "quotes": verdict["quotes"], "verified": verdict["verified"]}
-                if verdict["yes"]:
+                # Callers rely on the unstated rule: the instruction gains it. Incidental: the test is loosened.
+                if verdict["yes"] and verdict.get("fix") == "instruction" and verdict.get("detail"):
+                    unstated.append(verdict["detail"])
+                elif verdict["yes"]:
                     unfair.append(verdict["reason"])
             # Existing tests broken: the instruction may have led the solver there (e.g. a default left open).
             if solver_run["patch"].strip() and result.p2p_broken and "misled" not in solver_run:
                 failure = failure_excerpt(result.log, 5000)
                 verdict = judge(prompts.MISLED.format(
-                    instruction=attempt.instruction, failure=failure, patch=solver_run["patch"][:8000]),
+                    instruction=attempt.instruction, failure=failure, patch=solver_run["patch"][:30000]),
                     {"instruction": attempt.instruction, "patch": solver_run["patch"], "output": failure},
                     state.models["fairness"], careful=False, schema=MisledVerdict)
                 solver_run["misled"] = {k: verdict[k] for k in ("yes", "reason", "detail", "quotes", "verified")}
@@ -1044,8 +1120,12 @@ class ForgeEngine:
         if misled:
             self._log(attempt, f"solver_check: the instruction misled {len(misled)} solver attempt(s) into "
                                f"breaking existing tests")
-            if self._add_to_instruction(state, attempt, list(dict.fromkeys(misled)), "solver_check"):
-                return Command(goto=N.TRACE_TESTS.value, update={"attempt": attempt})
+        if unstated:
+            self._log(attempt, f"solver_check: {len(unstated)} solver attempt(s) failed tests that expect a rule "
+                               f"callers rely on but the instruction never states")
+        if (misled or unstated) and self._add_to_instruction(
+                state, attempt, list(dict.fromkeys([*misled, *unstated])), "solver_check"):
+            return Command(goto=N.TRACE_TESTS.value, update={"attempt": attempt})
         if unfair:
             fix = self._fix_tests(attempt, "solver", "A fair solver failed tests that expect something the "
                                   "instruction never said. Loosen them:\n" + "\n".join(unfair))
@@ -1084,6 +1164,7 @@ class ForgeEngine:
                     f"harden: red team re-run with the shortcut-only prompt (run {state.run_id})"],
             red_team={"previous": evidence["red_team"]}, reloaded=True,
         )
+        attempt.scope = measure(Path(state.s0_src), Path(attempt.s1_dir), patch, state.target)
         # A task accepted under an earlier footer gets the current one (it states the regression rule);
         # the solvers then attempt the instruction as it now reads.
         current = self._body(attempt.instruction, state.target) + self._footer(state.target)
@@ -1107,7 +1188,8 @@ class ForgeEngine:
         attempt, target = state.attempt.model_copy(deep=True), state.target
         task_dir = Path(attempt.task_dir)
         difficulty = attempt.solver.get("target", {}).get("label") or "unrated"
-        write_task_toml(task_dir, state, attempt.slug, attempt.title, difficulty)
+        write_task_toml(task_dir, state, attempt.slug, attempt.title, difficulty,
+                        agent_timeout=agent_timeout(attempt.scope.get("lines", 0)))
         jobs = Path(attempt.dir) / "jobs"
         oracle, nop = harbor_run(task_dir, "oracle", jobs), harbor_run(task_dir, "nop", jobs)
         self._log(attempt, f"harbor: oracle {oracle}, nop {nop}")
@@ -1131,7 +1213,7 @@ class ForgeEngine:
             "harbor": {"oracle": oracle, "nop": nop},
             "upstream": attempt.upstream, "mutation": attempt.mutation,
             "trace": attempt.trace, "red_team": attempt.red_team, "solver": attempt.solver,
-            "fix_rounds": attempt.fix_rounds, "events": attempt.events,
+            "fix_rounds": attempt.fix_rounds, "events": attempt.events, "scope": attempt.scope,
             "escalated_from": {"slug": attempt.fallback.slug, "title": attempt.fallback.title,
                                "target": attempt.fallback.solver.get("target", {})} if attempt.fallback else None,
         }

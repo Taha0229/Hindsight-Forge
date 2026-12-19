@@ -14,6 +14,26 @@ class EnvironmentSpec(BaseModel):
     env: dict[str, str] = Field(default_factory=dict)  # ENV lines of the image (e.g. a tool's PATH)
 
 
+class Layer(BaseModel):
+    """One layer of a target's code, for `--depth`."""
+
+    paths: list[str] = Field(default_factory=list)  # file globs from the repo root, or `file::Name` (Python)
+    hint: str = ""  # what lives here, for the explorer
+
+
+class Scope(BaseModel):
+    """How big a feature can be in this target, and its code layers (`[scope]` in the target file).
+
+    Code no layer lists is in the middle. The most specific (longest) matching entry wins.
+    """
+
+    max_files: int = 5  # breadth level 3: source files changed
+    max_lines: int = 300  # breadth level 3: lines changed
+    interface: Layer = Field(default_factory=Layer)  # what users call
+    middle: Layer = Field(default_factory=Layer)
+    core: Layer = Field(default_factory=Layer)  # the engine underneath
+
+
 class Target(BaseModel):
     """One repository to generate tasks from (`targets/<name>.toml`)."""
 
@@ -27,6 +47,7 @@ class Target(BaseModel):
     map_exclude: list[str] = Field(default_factory=list)  # globs under src_dirs the repo map leaves out
     probe_hint: str = ""  # how a check script imports the package, for the spec writer
     environment: EnvironmentSpec
+    scope: Scope = Field(default_factory=Scope)
 
 
 class Fact(BaseModel):
@@ -68,6 +89,7 @@ class Attempt(BaseModel):
     trace: dict[str, Any] = Field(default_factory=dict)  # each test's instruction quotes, and the fixes
     solver: dict[str, Any] = Field(default_factory=dict)
     events: list[str] = Field(default_factory=list)  # validation evidence, in order
+    scope: dict[str, Any] = Field(default_factory=dict)  # breadth and depth of the change (scope.measure)
     drop_reason: str = ""
 
 
@@ -88,11 +110,15 @@ class ForgeInput(BaseModel):
     target_model: str = ""  # whose difficulty is measured; empty: the explorer's model
     ambition: str = ""  # standard or hard; empty: config.EXPLORER_AMBITION
     escalate: int = -1  # times an easy task goes back to the explorer; -1: config.ESCALATIONS
+    breadth: str = ""  # how much code a feature must span: a level 0-3 or "files=N,lines=M"; empty: config.BREADTH
+    depth: int = -1  # how far down the code's layers it must go, 0-3; -1: config.DEPTH
 
 
 class ForgeState(ForgeInput):
     run_dir: str | None = None
     target: Target | None = None
+    min_files: int = 0  # the breadth, resolved: source files and lines a feature must change
+    min_lines: int = 0
 
     ## Step 1: pin the commit
     repo_cache: str | None = None  # bare clone used for all git lookups

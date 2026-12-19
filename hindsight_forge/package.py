@@ -4,6 +4,7 @@ import json
 import os
 import shutil
 import sys
+import tomllib
 from pathlib import Path
 
 from hindsight_forge.languages import PYTHON, Language, language_of
@@ -19,7 +20,9 @@ def test_file_name(slug: str, language: Language = PYTHON) -> str:
     return language.test_file_name(slug)
 
 
-def write_task_toml(task_dir: Path, state: ForgeState, slug: str, title: str, difficulty: str) -> None:
+def write_task_toml(task_dir: Path, state: ForgeState, slug: str, title: str, difficulty: str,
+                    agent_timeout: float = 1800.0) -> None:
+    """task.toml; `agent_timeout`: seconds a solver gets (more for a larger solution, see scope.agent_timeout)."""
     target, q, language = state.target, json.dumps, language_of(state.target)
     # Python tasks keep the original hook; other languages also drop test files inside the source folders.
     excludes = "" if language.name == "python" else " " + " ".join(f"'{e}'" for e in language.patch_excludes)
@@ -53,7 +56,7 @@ environment_mode = "separate"
 command = {q(collect)}
 
 [agent]
-timeout_sec = 1800.0
+timeout_sec = {agent_timeout:.1f}
 
 [environment]
 build_timeout_sec = 900.0
@@ -126,10 +129,13 @@ def harbor_solve(task_dir: Path, models: list[str], runs: int, jobs_dir: Path, j
         env["CLAUDE_FORCE_OAUTH"] = "1"
     model_args = [arg for model in models for arg in ("-m", f"anthropic/{model}")]
     task = solver_copy(task_dir, jobs_dir.parent / "solver_task")
+    # The trials run at once; the job gets their time limit, plus setup and grading.
+    agent_timeout = tomllib.loads((task_dir / "task.toml").read_text()).get("agent", {}).get("timeout_sec", 1800)
     run([str(HARBOR), "run", "-p", str(task), "-a", "claude-code", *model_args, "-k", str(runs),
          "-n", str(len(models) * runs), "-o", str(jobs_dir), "--job-name", job_name,
          "--agent-setup-timeout-multiplier", "3",  # in case the preinstalled Claude Code is not found
-         "--ak", "disable_web_search=true", "-q", "-y"], timeout=7200, check=False, env=env)
+         "--ak", "disable_web_search=true", "-q", "-y"], timeout=max(7200, int(agent_timeout) + 3600),
+        check=False, env=env)
 
     records = []
     for result_file in sorted((jobs_dir / job_name).glob("*/result.json")):

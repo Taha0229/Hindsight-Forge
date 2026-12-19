@@ -500,5 +500,26 @@
     }
    ]
   }
- ]
+ ],
+ "scope": {
+  "files": 1,
+  "files_touched": 1,
+  "lines": 30,
+  "lines_by_file": {
+   "src/click/core.py": 30
+  },
+  "layers": {
+   "interface": [
+    "src/click/core.py::Context.__init__",
+    "src/click/core.py::Option.__init__"
+   ],
+   "middle": [
+    "src/click/core.py::Option._resolve_show_envvar",
+    "src/click/core.py::Option.get_error_hint",
+    "src/click/core.py::Option.get_help_extra"
+   ],
+   "core": []
+  },
+  "depth": 1
+ }
 }

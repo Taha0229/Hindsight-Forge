@@ -286,5 +286,25 @@
   "solver_check: 4/4 full passes {'claude-haiku-5-5': '2/2', 'claude-sonnet-5-5': '2/2'}, rewards [('claude-haiku-5-5', 1.0), ('claude-sonnet-5-5', 1.0), ('claude-sonnet-5-5', 1.0), ('claude-haiku-5-5', 1.0)]; target claude-sonnet-5-5 mean 1.0 spread 0.0 -> easy",
   "harbor: oracle 1.0, nop 0.0"
  ],
- "escalated_from": null
+ "escalated_from": null,
+ "scope": {
+  "files": 1,
+  "files_touched": 1,
+  "lines": 32,
+  "lines_by_file": {
+   "src/click/types.py": 32
+  },
+  "layers": {
+   "interface": [],
+   "middle": [
+    "src/click/types.py::DateTime._apply_tz",
+    "src/click/types.py::DateTime.__init__",
+    "src/click/types.py::DateTime.convert",
+    "src/click/types.py::DateTime.to_info_dict",
+    "src/click/types.py"
+   ],
+   "core": []
+  },
+  "depth": 1
+ }
 }

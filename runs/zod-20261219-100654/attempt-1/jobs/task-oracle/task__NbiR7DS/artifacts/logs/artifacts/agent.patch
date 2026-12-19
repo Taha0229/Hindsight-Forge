@@ -1,0 +1,1062 @@
+diff --git a/packages/zod/src/v4/classic/checks.ts b/packages/zod/src/v4/classic/checks.ts
+index fdc7c6b..eeccee4 100644
+--- a/packages/zod/src/v4/classic/checks.ts
++++ b/packages/zod/src/v4/classic/checks.ts
+@@ -11,6 +11,12 @@ export {
+   _maxSize as maxSize,
+   _minSize as minSize,
+   _size as size,
++  _maxKeys as maxKeys,
++  _minKeys as minKeys,
++  _keyCount as keyCount,
++  _atLeastOneOf as atLeastOneOf,
++  _exactlyOneOf as exactlyOneOf,
++  _atMostOneOf as atMostOneOf,
+   _maxLength as maxLength,
+   _minLength as minLength,
+   _length as length,
+diff --git a/packages/zod/src/v4/classic/schemas.ts b/packages/zod/src/v4/classic/schemas.ts
+index 34aca44..05bbdec 100644
+--- a/packages/zod/src/v4/classic/schemas.ts
++++ b/packages/zod/src/v4/classic/schemas.ts
+@@ -1599,6 +1599,21 @@ export interface ZodObject<
+   /** This is the default behavior. This method call is likely unnecessary. */
+   strip(): ZodObject<Shape, core.$strip>;
+ 
++  /** Require at least `minimum` own string keys on the parsed object (after defaults are applied and unknown keys are stripped). */
++  minKeys(minimum: number, params?: string | core.$ZodCheckMinKeysParams): this;
++  /** Allow at most `maximum` own string keys on the parsed object (after defaults are applied and unknown keys are stripped). */
++  maxKeys(maximum: number, params?: string | core.$ZodCheckMaxKeysParams): this;
++  /** Require exactly `keys` own string keys on the parsed object (after defaults are applied and unknown keys are stripped). */
++  keyCount(keys: number, params?: string | core.$ZodCheckKeysEqualsParams): this;
++  /** Require at least one own string key on the parsed object. Same as `.minKeys(1)`. */
++  nonempty(params?: string | core.$ZodCheckMinKeysParams): this;
++  /** Require at least one of the named keys to be present with a value other than `undefined`. */
++  atLeastOneOf(keys: readonly (keyof Shape & string)[], params?: string | core.$ZodCheckKeyGroupParams<"minimum">): this;
++  /** Require exactly one of the named keys to be present with a value other than `undefined`. */
++  exactlyOneOf(keys: readonly (keyof Shape & string)[], params?: string | core.$ZodCheckKeyGroupParams<"keys">): this;
++  /** Allow at most one of the named keys to be present with a value other than `undefined`. */
++  atMostOneOf(keys: readonly (keyof Shape & string)[], params?: string | core.$ZodCheckKeyGroupParams<"maximum">): this;
++
+   extend<U extends core.$ZodLooseShape>(shape: U): ZodObject<util.Extend<Shape, util.Writeable<U>>, Config>;
+ 
+   safeExtend<U extends core.$ZodLooseShape>(
+@@ -1701,6 +1716,27 @@ export const ZodObject: core.$constructor<ZodObject> = /*@__PURE__*/ core.$const
+     strip() {
+       return this.clone(util.mergeDefs(this._zod.def, { catchall: undefined }));
+     },
++    minKeys(minimum, params) {
++      return this.check(core._minKeys(minimum, params));
++    },
++    maxKeys(maximum, params) {
++      return this.check(core._maxKeys(maximum, params));
++    },
++    keyCount(keys, params) {
++      return this.check(core._keyCount(keys, params));
++    },
++    nonempty(params) {
++      return this.check(core._minKeys(1, params));
++    },
++    atLeastOneOf(keys, params) {
++      return this.check(core._atLeastOneOf(keys, params));
++    },
++    exactlyOneOf(keys, params) {
++      return this.check(core._exactlyOneOf(keys, params));
++    },
++    atMostOneOf(keys, params) {
++      return this.check(core._atMostOneOf(keys, params));
++    },
+     extend(incoming) {
+       return util.extend(this, incoming);
+     },
+@@ -1955,6 +1991,14 @@ export interface ZodRecord<
+   "~standard": ZodStandardSchemaWithJSON<this>;
+   keyType: Key;
+   valueType: Value;
++  /** Require at least `minimum` own string keys on the parsed record. */
++  minKeys(minimum: number, params?: string | core.$ZodCheckMinKeysParams): this;
++  /** Allow at most `maximum` own string keys on the parsed record. */
++  maxKeys(maximum: number, params?: string | core.$ZodCheckMaxKeysParams): this;
++  /** Require exactly `keys` own string keys on the parsed record. */
++  keyCount(keys: number, params?: string | core.$ZodCheckKeysEqualsParams): this;
++  /** Require at least one own string key on the parsed record. Same as `.minKeys(1)`. */
++  nonempty(params?: string | core.$ZodCheckMinKeysParams): this;
+ }
+ export const ZodRecord: core.$constructor<ZodRecord> = /*@__PURE__*/ core.$constructor("ZodRecord", (inst, def) => {
+   _ensureDefaultMemoizer();
+@@ -1964,6 +2008,10 @@ export const ZodRecord: core.$constructor<ZodRecord> = /*@__PURE__*/ core.$const
+ 
+   inst.keyType = def.keyType;
+   inst.valueType = def.valueType;
++  inst.minKeys = (...args) => inst.check(core._minKeys(...args));
++  inst.maxKeys = (...args) => inst.check(core._maxKeys(...args));
++  inst.keyCount = (...args) => inst.check(core._keyCount(...args));
++  inst.nonempty = (params) => inst.check(core._minKeys(1, params));
+ });
+ 
+ export function record<Key extends core.$ZodRecordKey, Value extends core.SomeType>(
+diff --git a/packages/zod/src/v4/core/api.ts b/packages/zod/src/v4/core/api.ts
+index 962a04b..83c96c0 100644
+--- a/packages/zod/src/v4/core/api.ts
++++ b/packages/zod/src/v4/core/api.ts
+@@ -1016,6 +1016,103 @@ export function _size(
+   });
+ }
+ 
++// Normalizes the params of a key-count check. `among` is copied, so a list the caller keeps editing cannot change a check already built, and refused up front when it is not a list of names.
++function keyCountParams(params: unknown): any {
++  const normalized: any = util.normalizeParams(params);
++  if (normalized.among !== undefined) {
++    util.assertKeyNames(normalized.among, "among");
++    return { ...normalized, among: [...normalized.among] };
++  }
++  return normalized;
++}
++
++export type $ZodCheckMaxKeysParams = CheckParams<checks.$ZodCheckMaxKeys, "maximum" | "when">;
++/** At most `maximum` own enumerable string keys. Throws a `RangeError` unless `maximum` is a non-negative integer. */
++// @__NO_SIDE_EFFECTS__
++export function _maxKeys(
++  maximum: number,
++  params?: string | $ZodCheckMaxKeysParams
++): checks.$ZodCheckMaxKeys<util.HasKeys> {
++  util.assertKeyBound(maximum, "maxKeys");
++  return new checks.$ZodCheckMaxKeys({
++    check: "max_keys",
++    ...keyCountParams(params),
++    maximum,
++  });
++}
++
++export type $ZodCheckMinKeysParams = CheckParams<checks.$ZodCheckMinKeys, "minimum" | "when">;
++/** At least `minimum` own enumerable string keys. Throws a `RangeError` unless `minimum` is a non-negative integer. */
++// @__NO_SIDE_EFFECTS__
++export function _minKeys(
++  minimum: number,
++  params?: string | $ZodCheckMinKeysParams
++): checks.$ZodCheckMinKeys<util.HasKeys> {
++  util.assertKeyBound(minimum, "minKeys");
++  return new checks.$ZodCheckMinKeys({
++    check: "min_keys",
++    ...keyCountParams(params),
++    minimum,
++  });
++}
++
++export type $ZodCheckKeysEqualsParams = CheckParams<checks.$ZodCheckKeysEquals, "keys" | "when">;
++/** Exactly `keys` own enumerable string keys. Throws a `RangeError` unless `keys` is a non-negative integer. */
++// @__NO_SIDE_EFFECTS__
++export function _keyCount(
++  keys: number,
++  params?: string | $ZodCheckKeysEqualsParams
++): checks.$ZodCheckKeysEquals<util.HasKeys> {
++  util.assertKeyBound(keys, "keyCount");
++  return new checks.$ZodCheckKeysEquals({
++    check: "keys_equals",
++    ...keyCountParams(params),
++    keys,
++  });
++}
++
++/** Params of the "one of these keys" checks. Which keys are counted is fixed by the check, so it is not a param. */
++export type $ZodCheckKeyGroupParams<Bound extends "minimum" | "maximum" | "keys" = "minimum"> = Omit<
++  Bound extends "minimum"
++    ? $ZodCheckMinKeysParams
++    : Bound extends "maximum"
++      ? $ZodCheckMaxKeysParams
++      : $ZodCheckKeysEqualsParams,
++  "among" | "symbols" | "defined"
++>;
++
++// The check params of a "one of these keys" check: the named keys, counted only while they hold a value.
++function keyGroupParams(keys: readonly PropertyKey[], params: unknown): any {
++  return { ...(util.normalizeParams(params) as object), among: keys, defined: true };
++}
++
++/** At least one of the named keys is present with a value other than `undefined`. */
++// @__NO_SIDE_EFFECTS__
++export function _atLeastOneOf(
++  keys: readonly string[],
++  params?: string | $ZodCheckKeyGroupParams<"minimum">
++): checks.$ZodCheckMinKeys<util.HasKeys> {
++  return _minKeys(1, keyGroupParams(keys, params));
++}
++
++/** Exactly one of the named keys is present with a value other than `undefined`. */
++// @__NO_SIDE_EFFECTS__
++export function _exactlyOneOf(
++  keys: readonly string[],
++  params?: string | $ZodCheckKeyGroupParams<"keys">
++): checks.$ZodCheckKeysEquals<util.HasKeys> {
++  return _keyCount(1, keyGroupParams(keys, params));
++}
++
++/** At most one of the named keys is present with a value other than `undefined`. */
++// @__NO_SIDE_EFFECTS__
++export function _atMostOneOf(
++  keys: readonly string[],
++  params?: string | $ZodCheckKeyGroupParams<"maximum">
++): checks.$ZodCheckMaxKeys<util.HasKeys> {
++  return _maxKeys(1, keyGroupParams(keys, params));
++}
++
+ export type $ZodCheckMaxLengthParams = CheckParams<checks.$ZodCheckMaxLength, "maximum" | "when">;
+ // @__NO_SIDE_EFFECTS__
+ export function _maxLength(
+diff --git a/packages/zod/src/v4/core/checks.ts b/packages/zod/src/v4/core/checks.ts
+index 0238379..fa667db 100644
+--- a/packages/zod/src/v4/core/checks.ts
++++ b/packages/zod/src/v4/core/checks.ts
+@@ -44,6 +44,9 @@ const _whenHasSize = (payload: schemas.ParsePayload): boolean => {
+   return !util.nullish(val) && (val as any).size !== undefined;
+ };
+ 
++/** Default `when` for key-count checks: run only on keyed values (objects and records), not on arrays, maps, sets, dates or primitives. */
++const _whenHasKeys = (payload: schemas.ParsePayload): boolean => util.countKeys(payload.value) !== undefined;
++
+ /** Default `when` for length-based checks: run only on non-nullish values with a `length`. */
+ const _whenHasLength = (payload: schemas.ParsePayload): boolean => {
+   const val = payload.value;
+@@ -540,6 +543,136 @@ export const $ZodCheckSizeEquals: core.$constructor<$ZodCheckSizeEquals> = /*@__
+   }
+ );
+ 
++/////////////////////////////////////
++/////    $ZodCheckMaxKeys    /////
++/////////////////////////////////////
++export interface $ZodCheckMaxKeysDef extends $ZodCheckDef, util.KeyCountOptions {
++  check: "max_keys";
++  maximum: number;
++}
++
++export interface $ZodCheckMaxKeysInternals<T extends util.HasKeys = util.HasKeys> extends $ZodCheckInternals<T> {
++  def: $ZodCheckMaxKeysDef;
++  issc: errors.$ZodIssueTooBig<T>;
++}
++
++export interface $ZodCheckMaxKeys<T extends util.HasKeys = util.HasKeys> extends $ZodCheck<T> {
++  _zod: $ZodCheckMaxKeysInternals<T>;
++}
++
++/** Caps the number of own enumerable string keys on the parsed object or record. */
++export const $ZodCheckMaxKeys: core.$constructor<$ZodCheckMaxKeys> = /*@__PURE__*/ core.$constructor(
++  "$ZodCheckMaxKeys",
++  (inst, def) => {
++    $ZodCheck.init(inst, def);
++
++    inst._zod.def.when ??= _whenHasKeys;
++
++    inst._zod.check = (payload) => {
++      const input = payload.value;
++      const count = util.countKeys(input, def)!;
++
++      if (count <= def.maximum) return;
++      payload.issues.push({
++        origin: "object",
++        code: "too_big",
++        maximum: def.maximum,
++        inclusive: true,
++        input,
++        inst,
++        continue: !def.abort,
++      });
++    };
++  }
++);
++
++/////////////////////////////////////
++/////    $ZodCheckMinKeys    /////
++/////////////////////////////////////
++export interface $ZodCheckMinKeysDef extends $ZodCheckDef, util.KeyCountOptions {
++  check: "min_keys";
++  minimum: number;
++}
++
++export interface $ZodCheckMinKeysInternals<T extends util.HasKeys = util.HasKeys> extends $ZodCheckInternals<T> {
++  def: $ZodCheckMinKeysDef;
++  issc: errors.$ZodIssueTooSmall<T>;
++}
++
++export interface $ZodCheckMinKeys<T extends util.HasKeys = util.HasKeys> extends $ZodCheck<T> {
++  _zod: $ZodCheckMinKeysInternals<T>;
++}
++
++/** Requires at least a number of own enumerable string keys on the parsed object or record. */
++export const $ZodCheckMinKeys: core.$constructor<$ZodCheckMinKeys> = /*@__PURE__*/ core.$constructor(
++  "$ZodCheckMinKeys",
++  (inst, def) => {
++    $ZodCheck.init(inst, def);
++
++    inst._zod.def.when ??= _whenHasKeys;
++
++    inst._zod.check = (payload) => {
++      const input = payload.value;
++      const count = util.countKeys(input, def)!;
++
++      if (count >= def.minimum) return;
++      payload.issues.push({
++        origin: "object",
++        code: "too_small",
++        minimum: def.minimum,
++        inclusive: true,
++        input,
++        inst,
++        continue: !def.abort,
++      });
++    };
++  }
++);
++
++/////////////////////////////////////
++/////    $ZodCheckKeysEquals    /////
++/////////////////////////////////////
++export interface $ZodCheckKeysEqualsDef extends $ZodCheckDef, util.KeyCountOptions {
++  check: "keys_equals";
++  keys: number;
++}
++
++export interface $ZodCheckKeysEqualsInternals<T extends util.HasKeys = util.HasKeys> extends $ZodCheckInternals<T> {
++  def: $ZodCheckKeysEqualsDef;
++  issc: errors.$ZodIssueTooBig<T> | errors.$ZodIssueTooSmall<T>;
++}
++
++export interface $ZodCheckKeysEquals<T extends util.HasKeys = util.HasKeys> extends $ZodCheck<T> {
++  _zod: $ZodCheckKeysEqualsInternals<T>;
++}
++
++/** Requires exactly a number of own enumerable string keys on the parsed object or record. */
++export const $ZodCheckKeysEquals: core.$constructor<$ZodCheckKeysEquals> = /*@__PURE__*/ core.$constructor(
++  "$ZodCheckKeysEquals",
++  (inst, def) => {
++    $ZodCheck.init(inst, def);
++
++    inst._zod.def.when ??= _whenHasKeys;
++
++    inst._zod.check = (payload) => {
++      const input = payload.value;
++      const count = util.countKeys(input, def)!;
++      if (count === def.keys) return;
++
++      const tooBig = count > def.keys;
++      payload.issues.push({
++        origin: "object",
++        ...(tooBig ? { code: "too_big", maximum: def.keys } : { code: "too_small", minimum: def.keys }),
++        inclusive: true,
++        exact: true,
++        input,
++        inst,
++        continue: !def.abort,
++      });
++    };
++  }
++);
++
+ //////////////////////////////////
+ /////    $ZodCheckMaxLength    /////
+ //////////////////////////////////
+@@ -1248,6 +1381,9 @@ export type $ZodChecks =
+   | $ZodCheckMaxSize
+   | $ZodCheckMinSize
+   | $ZodCheckSizeEquals
++  | $ZodCheckMaxKeys
++  | $ZodCheckMinKeys
++  | $ZodCheckKeysEquals
+   | $ZodCheckMaxLength
+   | $ZodCheckMinLength
+   | $ZodCheckLengthEquals
+diff --git a/packages/zod/src/v4/core/compile.ts b/packages/zod/src/v4/core/compile.ts
+index 83cee50..0b9ce49 100644
+--- a/packages/zod/src/v4/core/compile.ts
++++ b/packages/zod/src/v4/core/compile.ts
+@@ -84,6 +84,9 @@ type SupportedCheck =
+   | checks.$ZodCheckMaxSize
+   | checks.$ZodCheckMinSize
+   | checks.$ZodCheckSizeEquals
++  | checks.$ZodCheckMaxKeys
++  | checks.$ZodCheckMinKeys
++  | checks.$ZodCheckKeysEquals
+   | checks.$ZodCheckMaxLength
+   | checks.$ZodCheckMinLength
+   | checks.$ZodCheckLengthEquals
+@@ -374,6 +377,9 @@ const WHEN_DEFAULTED_CHECKS = new Set([
+   "max_length",
+   "min_length",
+   "length_equals",
++  "max_keys",
++  "min_keys",
++  "keys_equals",
+ ]);
+ 
+ function generateChecks(doc: Doc, ctx: CompileContext, schema: SomeType, accessor: string): string {
+@@ -439,6 +445,21 @@ function generateChecks(doc: Doc, ctx: CompileContext, schema: SomeType, accesso
+       case "size_equals":
+         doc.write(`if (${currentAccessor}.size !== ${numericOperand(def.size, "size_equals")}) return INVALID;`);
+         break;
++      case "min_keys": {
++        const n = keyCountVar(doc, ctx, currentAccessor, def);
++        doc.write(`if (${n} !== undefined && ${n} < ${numericOperand(def.minimum, "min_keys")}) return INVALID;`);
++        break;
++      }
++      case "max_keys": {
++        const n = keyCountVar(doc, ctx, currentAccessor, def);
++        doc.write(`if (${n} !== undefined && ${n} > ${numericOperand(def.maximum, "max_keys")}) return INVALID;`);
++        break;
++      }
++      case "keys_equals": {
++        const n = keyCountVar(doc, ctx, currentAccessor, def);
++        doc.write(`if (${n} !== undefined && ${n} !== ${numericOperand(def.keys, "keys_equals")}) return INVALID;`);
++        break;
++      }
+       case "string_format":
+         currentAccessor = generateStringFormatCheck(doc, ctx, def, currentAccessor);
+         break;
+@@ -474,6 +495,15 @@ function generateChecks(doc: Doc, ctx: CompileContext, schema: SomeType, accesso
+   return currentAccessor;
+ }
+ 
++// Emit the key count a key-count check compares, through the same `util.countKeys` the runtime check uses. It is `undefined` for a value that has no key count (an array, a map, a primitive), which the runtime check skips through its default `when`, so the emitted comparison is guarded the same way.
++function keyCountVar(doc: Doc, ctx: CompileContext, accessor: string, options: util.KeyCountOptions): string {
++  const count = addConstant(ctx, util.countKeys);
++  const v = newVar(ctx);
++  // the options are the check's own def, hoisted rather than inlined: `among` may hold symbols, which have no source form
++  doc.write(`const ${v} = ${count}(${accessor}, ${addConstant(ctx, options)});`);
++  return v;
++}
++
+ // Emit the length operand for a length check, mirroring `$ZodCheckMinLength` and friends: strings measure in code points, everything else in `.length`. `inDoubt` is the caller's cheap UTF-16 bound test — outside it the unit count already settles the comparison, so the scan is skipped.
+ function codePointLengthVar(doc: Doc, ctx: CompileContext, accessor: string, inDoubt: string): string {
+   const cpLen = addConstant(ctx, util.codePointLength);
+diff --git a/packages/zod/src/v4/core/errors.ts b/packages/zod/src/v4/core/errors.ts
+index 16787cf..2f43fc1 100644
+--- a/packages/zod/src/v4/core/errors.ts
++++ b/packages/zod/src/v4/core/errors.ts
+@@ -49,7 +49,17 @@ export interface $ZodIssueInvalidType<Input = unknown> extends $ZodIssueBase {
+ 
+ export interface $ZodIssueTooBig<Input = unknown> extends $ZodIssueBase {
+   readonly code: "too_big";
+-  readonly origin: "number" | "int" | "bigint" | "date" | "string" | "array" | "set" | "file" | (string & {});
++  readonly origin:
++    | "number"
++    | "int"
++    | "bigint"
++    | "date"
++    | "string"
++    | "array"
++    | "set"
++    | "file"
++    | "object"
++    | (string & {});
+   readonly maximum: number | bigint;
+   readonly inclusive?: boolean;
+   readonly exact?: boolean;
+@@ -58,7 +68,17 @@ export interface $ZodIssueTooBig<Input = unknown> extends $ZodIssueBase {
+ 
+ export interface $ZodIssueTooSmall<Input = unknown> extends $ZodIssueBase {
+   readonly code: "too_small";
+-  readonly origin: "number" | "int" | "bigint" | "date" | "string" | "array" | "set" | "file" | (string & {});
++  readonly origin:
++    | "number"
++    | "int"
++    | "bigint"
++    | "date"
++    | "string"
++    | "array"
++    | "set"
++    | "file"
++    | "object"
++    | (string & {});
+   readonly minimum: number | bigint;
+   /** True if the allowable range includes the minimum */
+   readonly inclusive?: boolean;
+diff --git a/packages/zod/src/v4/core/json-schema-processors.ts b/packages/zod/src/v4/core/json-schema-processors.ts
+index 69ec446..0938084 100644
+--- a/packages/zod/src/v4/core/json-schema-processors.ts
++++ b/packages/zod/src/v4/core/json-schema-processors.ts
+@@ -39,6 +39,14 @@ interface CheckAggregate<N extends Bound = Bound> {
+   contentEncoding?: string;
+   // a datetime that drops the offset or the seconds accepts what `date-time` forbids, so the keyword is withheld
+   laxFormat?: boolean;
++  // key-count checks restricted to named keys: how many of `among` an object may carry
++  keyGroups?: KeyGroup[];
++}
++
++interface KeyGroup {
++  among: readonly PropertyKey[];
++  min?: number;
++  max?: number;
+ }
+ 
+ const narrowMin = (agg: CheckAggregate, key: "minimum" | "exclusiveMinimum", value: Bound): void => {
+@@ -68,6 +76,46 @@ const setFormat = (agg: CheckAggregate, format: string): void => {
+   if (format.includes("int")) agg.isInt = true;
+ };
+ 
++const addKeyGroup = (agg: CheckAggregate, among: readonly PropertyKey[], min?: number, max?: number): void => {
++  agg.keyGroups ??= [];
++  agg.keyGroups.push({ among, ...(min === undefined ? {} : { min }), ...(max === undefined ? {} : { max }) });
++};
++
++/**
++ * The JSON Schema for "between `min` and `max` of these keys are present", as a schema that joins
++ * the object's `allOf`, or `undefined` where no keyword combination states it. Presence is what
++ * `required` tests, so only the shapes that reduce to it are emitted: at least one, exactly one,
++ * none, at most one, and all. A group naming a symbol has no property name to require, so it is skipped.
++ */
++function keyGroupSchema(group: KeyGroup): JSONSchema.BaseSchema | undefined {
++  const names = [...new Set(group.among)];
++  if (names.length === 0 || names.some((name) => typeof name !== "string")) return undefined;
++  const present = (names as string[]).map((name) => ({ required: [name] }));
++  const min = group.min !== undefined && group.min > 0 ? group.min : undefined;
++  const max = group.max !== undefined && group.max < names.length ? group.max : undefined;
++
++  if (min === undefined && max === undefined) return undefined;
++  if (max === 0) return { not: { anyOf: present } };
++  if (min === names.length && max === undefined) return { required: names as string[] };
++  if (min === 1 && max === undefined) return { anyOf: present };
++  if (min === 1 && max === 1) return { oneOf: present };
++  if (min === undefined && max === 1) {
++    // at most one: no two of them are present together
++    const pairs: JSONSchema.BaseSchema[] = [];
++    for (let i = 0; i < names.length; i++) {
++      for (let j = i + 1; j < names.length; j++) pairs.push({ required: [names[i] as string, names[j] as string] });
++    }
++    return { not: { anyOf: pairs } };
++  }
++  return undefined;
++}
++
++/** Folds an object or record's named-key checks into its `allOf`, ahead of whatever the schema already put there. */
++function applyKeyGroups(json: JSONSchema.BaseSchema, groups: KeyGroup[] | undefined): void {
++  const clauses = (groups ?? []).map(keyGroupSchema).filter((clause): clause is JSONSchema.BaseSchema => clause !== undefined);
++  if (clauses.length) json.allOf = [...(json.allOf ?? []), ...clauses];
++}
++
+ type Contributor = (agg: CheckAggregate, def: any) => void;
+ const minContributor: Contributor = (agg, def) => narrowMin(agg, "minimum", def.minimum);
+ const maxContributor: Contributor = (agg, def) => narrowMax(agg, "maximum", def.maximum);
+@@ -92,6 +140,21 @@ const contributors: Record<string, Contributor> = {
+   min_size: minContributor,
+   max_size: maxContributor,
+   size_equals: (agg, def) => narrowBoth(agg, def.size),
++  // key counts bound an object's `properties`, the same slot `minimum` and `maximum` carry for item counts. A count that includes symbol keys is no lower bound on the string keys JSON Schema can see, though it still caps them
++  // A count restricted to named keys says nothing about the object's total, so it is kept apart as a key group instead of bounding `minimum` and `maximum`
++  min_keys: (agg, def) => {
++    if (def.among) addKeyGroup(agg, def.among, def.minimum, undefined);
++    else if (!def.symbols) narrowMin(agg, "minimum", def.minimum);
++  },
++  max_keys: (agg, def) => {
++    if (def.among) addKeyGroup(agg, def.among, undefined, def.maximum);
++    else narrowMax(agg, "maximum", def.maximum);
++  },
++  keys_equals: (agg, def) => {
++    if (def.among) return addKeyGroup(agg, def.among, def.keys, def.keys);
++    if (!def.symbols) narrowMin(agg, "minimum", def.keys);
++    narrowMax(agg, "maximum", def.keys);
++  },
+   string_format: (agg, def) => {
+     setFormat(agg, def.format);
+     if (def.pattern) addPattern(agg, def.pattern);
+@@ -474,6 +537,26 @@ export const objectProcessor: Processor<schemas.$ZodObject> = (schema, ctx, _jso
+       path: [...params.path, "additionalProperties"],
+     });
+   }
++
++  // key-count checks run on the parsed object. The output side is exactly what they count. The input side is only bounded where the parse cannot move the count: a default can add a key the input lacked, so it would break a minimum, and stripping can drop a key the input carried, so it would break a maximum unless a catchall keeps every key.
++  const { minimum, maximum, keyGroups } = aggregateChecks<number>(schema);
++  // an inherited name such as "toString" is not a field, so only own keys of the shape are looked at
++  const defaulted = (key: PropertyKey): boolean =>
++    typeof key === "string" &&
++    Object.prototype.hasOwnProperty.call(shape, key) &&
++    inputOptin(shape[key]!) === "defaulted";
++  const defaultsAddKeys = Object.keys(shape).some(defaulted);
++  if (typeof minimum === "number" && (ctx.io === "output" || !defaultsAddKeys)) json.minProperties = minimum;
++  if (typeof maximum === "number" && (ctx.io === "output" || def.catchall)) json.maxProperties = maximum;
++  // a named-key group is only affected by the keys it names: a minimum over a defaulted key is dropped from the input side, for the same reason as above
++  applyKeyGroups(
++    json,
++    keyGroups?.map((group) => {
++      if (ctx.io !== "input" || !group.among.some(defaulted)) return group;
++      const { min: _min, ...withoutMin } = group;
++      return withoutMin;
++    })
++  );
+ };
+ 
+ export const unionProcessor: Processor<schemas.$ZodUnion> = (schema, ctx, json, params) => {
+@@ -714,6 +797,12 @@ export const recordProcessor: Processor<schemas.$ZodRecord> = (schema, ctx, _jso
+       json.required = validKeyValues.map(String);
+     }
+   }
++
++  // a record keeps every key it accepts, so its input and output carry the same count
++  const { minimum, maximum, keyGroups } = aggregateChecks<number>(schema);
++  if (typeof minimum === "number") json.minProperties = minimum;
++  if (typeof maximum === "number") json.maxProperties = maximum;
++  applyKeyGroups(json, keyGroups);
+ };
+ 
+ export const nullableProcessor: Processor<schemas.$ZodNullable> = (schema, ctx, json, params) => {
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 8835801..f623296 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -238,6 +238,7 @@ export type LiteralArray = Array<Literal>;
+ export type Primitive = string | number | symbol | bigint | boolean | null | undefined;
+ export type PrimitiveArray = Array<Primitive>;
+ export type HasSize = { size: number };
++export type HasKeys = object;
+ export type HasLength = { length: number }; // string | Array<unknown> | Set<unknown> | File;
+ export type Numeric = number | bigint | Date;
+ export type SafeParseResult<T> = SafeParseSuccess<T> | SafeParseError<T>;
+@@ -573,6 +574,58 @@ export function numKeys(data: any): number {
+   return keyCount;
+ }
+ 
++/**
++ * The number of own enumerable string keys of a keyed value, as the key-count checks measure it.
++ * Inherited keys never count, and neither do symbol keys unless `symbols` is set, in which case the
++ * own enumerable symbol keys are added. Returns `undefined` for a value that has no key count at
++ * all: primitives, `null`, arrays, maps, sets and dates. The checks skip those.
++ */
++export function countKeys(value: unknown, options?: KeyCountOptions): number | undefined {
++  if (typeof value !== "object" || value === null) return undefined;
++  if (Array.isArray(value) || value instanceof Map || value instanceof Set || value instanceof Date) return undefined;
++  const obj = value as Record<PropertyKey, unknown>;
++  const counts = (key: PropertyKey): boolean =>
++    Object.prototype.propertyIsEnumerable.call(obj, key) && (!options?.defined || obj[key] !== undefined);
++
++  // no restriction: every own enumerable key counts, so the common case never builds a key list
++  if (!options?.among) {
++    if (!options?.defined && !options?.symbols) return Object.keys(obj).length;
++    let count = 0;
++    for (const key of Object.keys(obj)) if (counts(key)) count++;
++    if (options?.symbols) for (const sym of Object.getOwnPropertySymbols(obj)) if (counts(sym)) count++;
++    return count;
++  }
++
++  // a named set counts each name once, however often it is listed
++  let count = 0;
++  for (const key of new Set(options.among)) if (counts(key)) count++;
++  return count;
++}
++
++/** Which keys a key-count check counts. By default: the own enumerable string keys. */
++export interface KeyCountOptions {
++  /** Also count own enumerable symbol keys. Ignored when `among` names the keys. */
++  symbols?: boolean | undefined;
++  /** Count only these keys, each once. A name the value does not carry as an own enumerable key adds nothing. */
++  among?: readonly PropertyKey[] | undefined;
++  /** Leave out keys whose value is `undefined`. */
++  defined?: boolean | undefined;
++}
++
++/** `among` ends up in a check that runs on every parse, so it has to be a list of strings and symbols. */
++export function assertKeyNames(value: unknown, label: string): void {
++  if (!Array.isArray(value) || value.some((k) => typeof k !== "string" && typeof k !== "symbol")) {
++    throw new TypeError(`${label} must be an array of strings and symbols`);
++  }
++}
++
++/** A key-count bound ends up in generated source and in JSON Schema, so it must be a non-negative integer. */
++export function assertKeyBound(value: unknown, label: string): void {
++  if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
++    throw new RangeError(`${label} must be a non-negative integer, received ${String(value)}`);
++  }
++}
++
+ export const getParsedType = (data: any): ParsedTypes => {
+   const t = typeof data;
+ 
+diff --git a/packages/zod/src/v4/locales/az.ts b/packages/zod/src/v4/locales/az.ts
+index 27873e2..489c68e 100644
+--- a/packages/zod/src/v4/locales/az.ts
++++ b/packages/zod/src/v4/locales/az.ts
+@@ -9,6 +9,7 @@ const error: () => errors.$ZodErrorMap = () => {
+     array: { unit: "element", verb: "olmalıdır" },
+     set: { unit: "element", verb: "olmalıdır" },
+     map: { unit: "element", verb: "olmalıdır" },
++    object: { unit: "açar", verb: "olmalıdır" },
+   };
+ 
+   function getSizing(origin: string): { unit: string; verb: string } | null {
+diff --git a/packages/zod/src/v4/locales/bg.ts b/packages/zod/src/v4/locales/bg.ts
+index 4f6822e..6df6ea6 100644
+--- a/packages/zod/src/v4/locales/bg.ts
++++ b/packages/zod/src/v4/locales/bg.ts
+@@ -9,6 +9,7 @@ const error: () => errors.$ZodErrorMap = () => {
+     array: { unit: "елемента", verb: "да съдържа" },
+     set: { unit: "елемента", verb: "да съдържа" },
+     map: { unit: "елемента", verb: "да съдържа" },
++    object: { unit: "ключа", verb: "да съдържа" },
+   };
+ 
+   function getSizing(origin: string): { unit: string; verb: string } | null {
+diff --git a/packages/zod/src/v4/locales/ca.ts b/packages/zod/src/v4/locales/ca.ts
+index 6f26281..5fe1426 100644
+--- a/packages/zod/src/v4/locales/ca.ts
++++ b/packages/zod/src/v4/locales/ca.ts
+@@ -9,6 +9,7 @@ const error: () => errors.$ZodErrorMap = () => {
+     array: { unit: "elements", verb: "contenir" },
+     set: { unit: "elements", verb: "contenir" },
+     map: { unit: "elements", verb: "contenir" },
++    object: { unit: "claus", verb: "contenir" },
+   };
+ 
+   function getSizing(origin: string): { unit: string; verb: string } | null {
+diff --git a/packages/zod/src/v4/locales/cs.ts b/packages/zod/src/v4/locales/cs.ts
+index a17d38f..438b687 100644
+--- a/packages/zod/src/v4/locales/cs.ts
++++ b/packages/zod/src/v4/locales/cs.ts
+@@ -9,6 +9,7 @@ const error: () => errors.$ZodErrorMap = () => {
+     array: { unit: "prvků", verb: "mít" },
+     set: { unit: "prvků", verb: "mít" },
+     map: { unit: "prvků", verb: "mít" },
++    object: { unit: "klíčů", verb: "mít" },
+   };
+ 
+   function getSizing(origin: string): { unit: string; verb: string } | null {
+diff --git a/packages/zod/src/v4/locales/da.ts b/packages/zod/src/v4/locales/da.ts
+index beae89a..a1c9f1c 100644
+--- a/packages/zod/src/v4/locales/da.ts
++++ b/packages/zod/src/v4/locales/da.ts
+@@ -9,6 +9,7 @@ const error: () => errors.$ZodErrorMap = () => {
+     array: { unit: "elementer", verb: "indeholdt" },
+     set: { unit: "elementer", verb: "indeholdt" },
+     map: { unit: "elementer", verb: "indeholdt" },
++    object: { unit: "nøgler", verb: "indeholdt" },
+   };
+ 
+   function getSizing(origin: string): { unit: string; verb: string } | null {
+diff --git a/packages/zod/src/v4/locales/de.ts b/packages/zod/src/v4/locales/de.ts
+index bde60cd..e52bf85 100644
+--- a/packages/zod/src/v4/locales/de.ts
++++ b/packages/zod/src/v4/locales/de.ts
+@@ -9,6 +9,7 @@ const error: () => errors.$ZodErrorMap = () => {
+     array: { unit: "Elemente", verb: "zu haben" },
+     set: { unit: "Elemente", verb: "zu haben" },
+     map: { unit: "Elemente", verb: "zu haben" },
++    object: { unit: "Schlüssel", verb: "zu haben" },
+   };
+ 
+   function getSizing(origin: string): { unit: string; verb: string } | null {
+diff --git a/packages/zod/src/v4/locales/el.ts b/packages/zod/src/v4/locales/el.ts
+index 59c4ab0..ca90b5c 100644
+--- a/packages/zod/src/v4/locales/el.ts
++++ b/packages/zod/src/v4/locales/el.ts
+@@ -9,6 +9,7 @@ const error: () => errors.$ZodErrorMap = () => {
+     array: { unit: "στοιχεία", verb: "να έχει" },
+     set: { unit: "στοιχεία", verb: "να έχει" },
+     map: { unit: "καταχωρήσεις", verb: "να έχει" },
++    object: { unit: "κλειδιά", verb: "να έχει" },
+   };
+ 
+   function getSizing(origin: string): { unit: string; verb: string } | null {
+diff --git a/packages/zod/src/v4/locales/en.ts b/packages/zod/src/v4/locales/en.ts
+index f318e10..427e5f3 100644
+--- a/packages/zod/src/v4/locales/en.ts
++++ b/packages/zod/src/v4/locales/en.ts
+@@ -11,7 +11,11 @@ const error: () => errors.$ZodErrorMap = () => {
+     map: { unit: "entries", verb: "to have" },
+   };
+ 
++  // What the key-count checks measure on an object or record. Kept apart from `Sizable`, which every locale must translate in full; a locale without this entry falls back to the plain "to be" wording.
++  const KeyCountable: { unit: string; verb: string } = { unit: "keys", verb: "to have" };
++
+   function getSizing(origin: string): { unit: string; verb: string } | null {
++    if (origin === "object") return KeyCountable;
+     return Sizable[origin] ?? null;
+   }
+ 
+diff --git a/packages/zod/src/v4/locales/eo.ts b/packages/zod/src/v4/locales/eo.ts
+index 1ca6929..3004ef3 100644
+--- a/packages/zod/src/v4/locales/eo.ts
++++ b/packages/zod/src/v4/locales/eo.ts
+@@ -9,6 +9,7 @@ const error: () => errors.$ZodErrorMap = () => {
+     array: { unit: "elementojn", verb: "havi" },
+     set: { unit: "elementojn", verb: "havi" },
+     map: { unit: "elementojn", verb: "havi" },
++    object: { unit: "ŝlosilojn", verb: "havi" },
+   };
+ 
+   function getSizing(origin: string): { unit: string; verb: string } | null {
+diff --git a/packages/zod/src/v4/locales/fr-CA.ts b/packages/zod/src/v4/locales/fr-CA.ts
+index 7f12baf..0f2dc41 100644
+--- a/packages/zod/src/v4/locales/fr-CA.ts
++++ b/packages/zod/src/v4/locales/fr-CA.ts
+@@ -9,6 +9,7 @@ const error: () => errors.$ZodErrorMap = () => {
+     array: { unit: "éléments", verb: "avoir" },
+     set: { unit: "éléments", verb: "avoir" },
+     map: { unit: "éléments", verb: "avoir" },
++    object: { unit: "clés", verb: "avoir" },
+   };
+ 
+   function getSizing(origin: string): { unit: string; verb: string } | null {
+diff --git a/packages/zod/src/v4/locales/hu.ts b/packages/zod/src/v4/locales/hu.ts
+index 8022347..08abce8 100644
+--- a/packages/zod/src/v4/locales/hu.ts
++++ b/packages/zod/src/v4/locales/hu.ts
+@@ -9,6 +9,7 @@ const error: () => errors.$ZodErrorMap = () => {
+     array: { unit: "elem", verb: "legyen" },
+     set: { unit: "elem", verb: "legyen" },
+     map: { unit: "elem", verb: "legyen" },
++    object: { unit: "kulcs", verb: "legyen" },
+   };
+ 
+   function getSizing(origin: string): { unit: string; verb: string } | null {
+diff --git a/packages/zod/src/v4/locales/id.ts b/packages/zod/src/v4/locales/id.ts
+index 6587202..0b2364e 100644
+--- a/packages/zod/src/v4/locales/id.ts
++++ b/packages/zod/src/v4/locales/id.ts
+@@ -9,6 +9,7 @@ const error: () => errors.$ZodErrorMap = () => {
+     array: { unit: "item", verb: "memiliki" },
+     set: { unit: "item", verb: "memiliki" },
+     map: { unit: "item", verb: "memiliki" },
++    object: { unit: "kunci", verb: "memiliki" },
+   };
+ 
+   function getSizing(origin: string): { unit: string; verb: string } | null {
+diff --git a/packages/zod/src/v4/locales/is.ts b/packages/zod/src/v4/locales/is.ts
+index 375d2e3..d1aabb2 100644
+--- a/packages/zod/src/v4/locales/is.ts
++++ b/packages/zod/src/v4/locales/is.ts
+@@ -9,6 +9,7 @@ const error: () => errors.$ZodErrorMap = () => {
+     array: { unit: "hluti", verb: "að hafa" },
+     set: { unit: "hluti", verb: "að hafa" },
+     map: { unit: "hluti", verb: "að hafa" },
++    object: { unit: "lykla", verb: "að hafa" },
+   };
+ 
+   function getSizing(origin: string): { unit: string; verb: string } | null {
+diff --git a/packages/zod/src/v4/locales/it.ts b/packages/zod/src/v4/locales/it.ts
+index 8915752..c0e3d41 100644
+--- a/packages/zod/src/v4/locales/it.ts
++++ b/packages/zod/src/v4/locales/it.ts
+@@ -9,6 +9,7 @@ const error: () => errors.$ZodErrorMap = () => {
+     array: { unit: "elementi", verb: "avere" },
+     set: { unit: "elementi", verb: "avere" },
+     map: { unit: "elementi", verb: "avere" },
++    object: { unit: "chiavi", verb: "avere" },
+   };
+ 
+   function getSizing(origin: string): { unit: string; verb: string } | null {
+diff --git a/packages/zod/src/v4/locales/ja.ts b/packages/zod/src/v4/locales/ja.ts
+index 084cd87..cce7be8 100644
+--- a/packages/zod/src/v4/locales/ja.ts
++++ b/packages/zod/src/v4/locales/ja.ts
+@@ -9,6 +9,7 @@ const error: () => errors.$ZodErrorMap = () => {
+     array: { unit: "要素", verb: "である" },
+     set: { unit: "要素", verb: "である" },
+     map: { unit: "要素", verb: "である" },
++    object: { unit: "キー", verb: "である" },
+   };
+ 
+   function getSizing(origin: string): { unit: string; verb: string } | null {
+diff --git a/packages/zod/src/v4/locales/ko.ts b/packages/zod/src/v4/locales/ko.ts
+index 93ee43f..388af6c 100644
+--- a/packages/zod/src/v4/locales/ko.ts
++++ b/packages/zod/src/v4/locales/ko.ts
+@@ -9,6 +9,7 @@ const error: () => errors.$ZodErrorMap = () => {
+     array: { unit: "개", verb: "to have" },
+     set: { unit: "개", verb: "to have" },
+     map: { unit: "개", verb: "to have" },
++    object: { unit: "개의 키", verb: "to have" },
+   };
+ 
+   function getSizing(origin: string): { unit: string; verb: string } | null {
+diff --git a/packages/zod/src/v4/locales/ms.ts b/packages/zod/src/v4/locales/ms.ts
+index cd02ee4..34845ad 100644
+--- a/packages/zod/src/v4/locales/ms.ts
++++ b/packages/zod/src/v4/locales/ms.ts
+@@ -9,6 +9,7 @@ const error: () => errors.$ZodErrorMap = () => {
+     array: { unit: "elemen", verb: "mempunyai" },
+     set: { unit: "elemen", verb: "mempunyai" },
+     map: { unit: "elemen", verb: "mempunyai" },
++    object: { unit: "kunci", verb: "mempunyai" },
+   };
+ 
+   function getSizing(origin: string): { unit: string; verb: string } | null {
+diff --git a/packages/zod/src/v4/locales/nl.ts b/packages/zod/src/v4/locales/nl.ts
+index 678234f..6e8778a 100644
+--- a/packages/zod/src/v4/locales/nl.ts
++++ b/packages/zod/src/v4/locales/nl.ts
+@@ -9,6 +9,7 @@ const error: () => errors.$ZodErrorMap = () => {
+     array: { unit: "elementen", verb: "heeft" },
+     set: { unit: "elementen", verb: "heeft" },
+     map: { unit: "elementen", verb: "heeft" },
++    object: { unit: "sleutels", verb: "heeft" },
+   };
+ 
+   function getSizing(origin: string): { unit: string; verb: string } | null {
+diff --git a/packages/zod/src/v4/locales/nn.ts b/packages/zod/src/v4/locales/nn.ts
+index 2bbd4d9..c3f4e15 100644
+--- a/packages/zod/src/v4/locales/nn.ts
++++ b/packages/zod/src/v4/locales/nn.ts
+@@ -9,6 +9,7 @@ const error: () => errors.$ZodErrorMap = () => {
+     array: { unit: "element", verb: "å innehalde" },
+     set: { unit: "element", verb: "å innehalde" },
+     map: { unit: "element", verb: "å innehalde" },
++    object: { unit: "nøkklar", verb: "å innehalde" },
+   };
+ 
+   function getSizing(origin: string): { unit: string; verb: string } | null {
+diff --git a/packages/zod/src/v4/locales/no.ts b/packages/zod/src/v4/locales/no.ts
+index 9356d47..330bca5 100644
+--- a/packages/zod/src/v4/locales/no.ts
++++ b/packages/zod/src/v4/locales/no.ts
+@@ -9,6 +9,7 @@ const error: () => errors.$ZodErrorMap = () => {
+     array: { unit: "elementer", verb: "å inneholde" },
+     set: { unit: "elementer", verb: "å inneholde" },
+     map: { unit: "elementer", verb: "å inneholde" },
++    object: { unit: "nøkler", verb: "å inneholde" },
+   };
+ 
+   function getSizing(origin: string): { unit: string; verb: string } | null {
+diff --git a/packages/zod/src/v4/locales/pl.ts b/packages/zod/src/v4/locales/pl.ts
+index a9d9740..7a231bc 100644
+--- a/packages/zod/src/v4/locales/pl.ts
++++ b/packages/zod/src/v4/locales/pl.ts
+@@ -9,6 +9,7 @@ const error: () => errors.$ZodErrorMap = () => {
+     array: { unit: "elementów", verb: "mieć" },
+     set: { unit: "elementów", verb: "mieć" },
+     map: { unit: "elementów", verb: "mieć" },
++    object: { unit: "kluczy", verb: "mieć" },
+   };
+ 
+   function getSizing(origin: string): { unit: string; verb: string } | null {
+diff --git a/packages/zod/src/v4/locales/ro.ts b/packages/zod/src/v4/locales/ro.ts
+index d8674f0..4acfbb2 100644
+--- a/packages/zod/src/v4/locales/ro.ts
++++ b/packages/zod/src/v4/locales/ro.ts
+@@ -9,6 +9,7 @@ const error: () => errors.$ZodErrorMap = () => {
+     array: { unit: "elemente", verb: "să aibă" },
+     set: { unit: "elemente", verb: "să aibă" },
+     map: { unit: "intrări", verb: "să aibă" },
++    object: { unit: "chei", verb: "să aibă" },
+   };
+ 
+   function getSizing(origin: string): { unit: string; verb: string } | null {
+diff --git a/packages/zod/src/v4/locales/sk.ts b/packages/zod/src/v4/locales/sk.ts
+index 32c3e08..0e33d38 100644
+--- a/packages/zod/src/v4/locales/sk.ts
++++ b/packages/zod/src/v4/locales/sk.ts
+@@ -9,6 +9,7 @@ const error: () => errors.$ZodErrorMap = () => {
+     array: { unit: "prvkov", verb: "mať" },
+     set: { unit: "prvkov", verb: "mať" },
+     map: { unit: "položiek", verb: "mať" },
++    object: { unit: "kľúčov", verb: "mať" },
+   };
+ 
+   function getSizing(origin: string): { unit: string; verb: string } | null {
+diff --git a/packages/zod/src/v4/locales/sl.ts b/packages/zod/src/v4/locales/sl.ts
+index 238ecbb..9a685c8 100644
+--- a/packages/zod/src/v4/locales/sl.ts
++++ b/packages/zod/src/v4/locales/sl.ts
+@@ -9,6 +9,7 @@ const error: () => errors.$ZodErrorMap = () => {
+     array: { unit: "elementov", verb: "imeti" },
+     set: { unit: "elementov", verb: "imeti" },
+     map: { unit: "elementov", verb: "imeti" },
++    object: { unit: "ključev", verb: "imeti" },
+   };
+ 
+   function getSizing(origin: string): { unit: string; verb: string } | null {
+diff --git a/packages/zod/src/v4/locales/sv.ts b/packages/zod/src/v4/locales/sv.ts
+index bc41240..a3b7891 100644
+--- a/packages/zod/src/v4/locales/sv.ts
++++ b/packages/zod/src/v4/locales/sv.ts
+@@ -9,6 +9,7 @@ const error: () => errors.$ZodErrorMap = () => {
+     array: { unit: "objekt", verb: "att innehålla" },
+     set: { unit: "objekt", verb: "att innehålla" },
+     map: { unit: "objekt", verb: "att innehålla" },
++    object: { unit: "nycklar", verb: "att innehålla" },
+   };
+ 
+   function getSizing(origin: string): { unit: string; verb: string } | null {
+diff --git a/packages/zod/src/v4/locales/th.ts b/packages/zod/src/v4/locales/th.ts
+index add9b11..4a76a3d 100644
+--- a/packages/zod/src/v4/locales/th.ts
++++ b/packages/zod/src/v4/locales/th.ts
+@@ -9,6 +9,7 @@ const error: () => errors.$ZodErrorMap = () => {
+     array: { unit: "รายการ", verb: "ควรมี" },
+     set: { unit: "รายการ", verb: "ควรมี" },
+     map: { unit: "รายการ", verb: "ควรมี" },
++    object: { unit: "คีย์", verb: "ควรมี" },
+   };
+ 
+   function getSizing(origin: string): { unit: string; verb: string } | null {
+diff --git a/packages/zod/src/v4/locales/tr.ts b/packages/zod/src/v4/locales/tr.ts
+index 06c7aa4..d1f7ac0 100644
+--- a/packages/zod/src/v4/locales/tr.ts
++++ b/packages/zod/src/v4/locales/tr.ts
+@@ -9,6 +9,7 @@ const error: () => errors.$ZodErrorMap = () => {
+     array: { unit: "öğe", verb: "olmalı" },
+     set: { unit: "öğe", verb: "olmalı" },
+     map: { unit: "öğe", verb: "olmalı" },
++    object: { unit: "anahtar", verb: "olmalı" },
+   };
+ 
+   function getSizing(origin: string): { unit: string; verb: string } | null {
+diff --git a/packages/zod/src/v4/locales/uk.ts b/packages/zod/src/v4/locales/uk.ts
+index 58dc910..45fa52d 100644
+--- a/packages/zod/src/v4/locales/uk.ts
++++ b/packages/zod/src/v4/locales/uk.ts
+@@ -9,6 +9,7 @@ const error: () => errors.$ZodErrorMap = () => {
+     array: { unit: "елементів", verb: "матиме" },
+     set: { unit: "елементів", verb: "матиме" },
+     map: { unit: "елементів", verb: "матиме" },
++    object: { unit: "ключів", verb: "матиме" },
+   };
+ 
+   function getSizing(origin: string): { unit: string; verb: string } | null {
+diff --git a/packages/zod/src/v4/locales/vi.ts b/packages/zod/src/v4/locales/vi.ts
+index 665f3c8..1a835de 100644
+--- a/packages/zod/src/v4/locales/vi.ts
++++ b/packages/zod/src/v4/locales/vi.ts
+@@ -9,6 +9,7 @@ const error: () => errors.$ZodErrorMap = () => {
+     array: { unit: "phần tử", verb: "có" },
+     set: { unit: "phần tử", verb: "có" },
+     map: { unit: "phần tử", verb: "có" },
++    object: { unit: "khóa", verb: "có" },
+   };
+ 
+   function getSizing(origin: string): { unit: string; verb: string } | null {
+diff --git a/packages/zod/src/v4/locales/zh-CN.ts b/packages/zod/src/v4/locales/zh-CN.ts
+index 10e38b9..b15caac 100644
+--- a/packages/zod/src/v4/locales/zh-CN.ts
++++ b/packages/zod/src/v4/locales/zh-CN.ts
+@@ -9,6 +9,7 @@ const error: () => errors.$ZodErrorMap = () => {
+     array: { unit: "项", verb: "包含" },
+     set: { unit: "项", verb: "包含" },
+     map: { unit: "项", verb: "包含" },
++    object: { unit: "个键", verb: "包含" },
+   };
+ 
+   function getSizing(origin: string): { unit: string; verb: string } | null {
+diff --git a/packages/zod/src/v4/locales/zh-TW.ts b/packages/zod/src/v4/locales/zh-TW.ts
+index 39f2350..d0affb8 100644
+--- a/packages/zod/src/v4/locales/zh-TW.ts
++++ b/packages/zod/src/v4/locales/zh-TW.ts
+@@ -9,6 +9,7 @@ const error: () => errors.$ZodErrorMap = () => {
+     array: { unit: "項目", verb: "擁有" },
+     set: { unit: "項目", verb: "擁有" },
+     map: { unit: "項目", verb: "擁有" },
++    object: { unit: "個鍵", verb: "擁有" },
+   };
+ 
+   function getSizing(origin: string): { unit: string; verb: string } | null {
+diff --git a/packages/zod/src/v4/mini/checks.ts b/packages/zod/src/v4/mini/checks.ts
+index a0353f7..876d0f5 100644
+--- a/packages/zod/src/v4/mini/checks.ts
++++ b/packages/zod/src/v4/mini/checks.ts
+@@ -13,6 +13,12 @@ export {
+   _maxSize as maxSize,
+   _minSize as minSize,
+   _size as size,
++  _maxKeys as maxKeys,
++  _minKeys as minKeys,
++  _keyCount as keyCount,
++  _atLeastOneOf as atLeastOneOf,
++  _exactlyOneOf as exactlyOneOf,
++  _atMostOneOf as atMostOneOf,
+   _maxLength as maxLength,
+   _minLength as minLength,
+   _length as length,

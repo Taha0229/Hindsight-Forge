@@ -3,6 +3,7 @@
 import argparse
 import logging
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -17,6 +18,9 @@ from pydantic import BaseModel
 from hindsight_forge.config import (
     AMBITIONS,
     BASE_DIR,
+    BREADTH,
+    DEPTH,
+    DEPTH_LEVELS,
     ESCALATIONS,
     EXPLORER_AMBITION,
     MODEL_STEPS,
@@ -102,7 +106,8 @@ def run(target: str, tasks: int, max_explorations: int, skip: list[str], harden:
         repo: str | None = None, ref: str | None = None, live: bool = False, events: bool = False,
         models: dict[str, str] | None = None, solver_models: list[str] | None = None,
         solver_runs: int | None = None, solver_agent: str | None = None, target_model: str | None = None,
-        ambition: str | None = None, escalate: int | None = None, harden_from: str = "red_team") -> int:
+        ambition: str | None = None, escalate: int | None = None, harden_from: str = "red_team",
+        breadth: str | None = None, depth: int | None = None) -> int:
     """Run the pipeline on a target from targets/."""
     models, solver_models, solver_runs = _resolve_models(models, solver_models, solver_runs)
     run_id = f"{target}-{datetime.now():%Y%m%d-%H%M%S}"
@@ -123,7 +128,8 @@ def run(target: str, tasks: int, max_explorations: int, skip: list[str], harden:
               "skip": skip, "harden": harden or [], "harden_from": harden_from, "repo": repo, "ref": ref,
               "models": models, "solver_models": solver_models, "solver_runs": solver_runs,
               "solver_agent": solver_agent or "", "target_model": resolve_model(target_model) if target_model else "",
-              "ambition": ambition or "", "escalate": -1 if escalate is None else escalate}
+              "ambition": ambition or "", "escalate": -1 if escalate is None else escalate,
+              "breadth": breadth or "", "depth": -1 if depth is None else depth}
     try:
         if live or events:
             state = {}
@@ -154,6 +160,15 @@ def _step_model(item: str) -> dict[str, str]:
         return parse_step_models([item])
     except ValueError as e:
         raise argparse.ArgumentTypeError(str(e)) from e
+
+
+def _breadth(value: str) -> str:
+    """A breadth level 0-3, or "files=N,lines=M" (either may be left out)."""
+    text = value.strip()
+    pair = r"(files|lines)=\d+"
+    if text in ("0", "1", "2", "3") or re.fullmatch(rf"{pair}(,{pair})?", text):
+        return text
+    raise argparse.ArgumentTypeError(f'expected a level 0-3 or "files=N,lines=M", got {value!r}')
 
 
 def _positive(value: str) -> int:
@@ -198,6 +213,14 @@ def main() -> None:
     run_parser.add_argument("--escalate", type=int, metavar="N",
                             help="times a task the target model always solves goes back to the explorer to build "
                                  f"on (default: {ESCALATIONS}; 0: never)")
+    run_parser.add_argument("--breadth", type=_breadth, metavar="LEVEL|files=N,lines=M",
+                            help="how much code a feature must change: 0 any, 1 two files and 60 lines, 2 three "
+                                 "files and 100 lines, 3 the target's largest ([scope] in its target file), or "
+                                 f"exact numbers (default: {BREADTH})")
+    run_parser.add_argument("--depth", type=int, choices=DEPTH_LEVELS,
+                            help="how far down the target's code layers a feature must go: 0 anywhere, 1 below "
+                                 "the public interface, 2 into the core, 3 from the public interface down to the "
+                                 f"core (default: {DEPTH})")
 
     harden_parser = commands.add_parser("harden", help="send accepted tasks through the checks again",
                                         parents=[model_options])
@@ -226,7 +249,7 @@ def main() -> None:
     if args.command == "run":
         sys.exit(run(args.target, args.tasks, args.max_explorations, args.skip, repo=args.repo, ref=args.ref,
                      live=args.live, events=args.events, ambition=args.ambition, escalate=args.escalate,
-                     **model_args))
+                     breadth=args.breadth, depth=args.depth, **model_args))
     if args.command == "harden":
         names = args.tasks or sorted(p.stem for p in (BASE_DIR / "evidence").glob(f"{args.target}-*.json"))
         sys.exit(run(args.target, 0, 0, [], harden=names, live=args.live, harden_from=args.harden_from,

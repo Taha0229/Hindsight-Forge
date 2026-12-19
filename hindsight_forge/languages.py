@@ -26,6 +26,7 @@ class Language:
     suite_arg: str  # appended to the test command to run the whole suite: "test_dir" or ""
     patch_excludes: tuple[str, ...]  # git pathspecs never part of a source patch
     force_pass: tuple[str, str] | None  # (file in test_dir, content): a cheat the collect hook must drop
+    comment_prefixes: tuple[str, ...] = ()  # a changed line starting with one of these is not counted as code
 
     def test_file_name(self, slug: str) -> str:
         name = slug.replace("-", "_") if self.runner == "pytest" else slug
@@ -48,6 +49,7 @@ def pytest_runtest_makereport(item, call):
     outcome = yield
     outcome.get_result().outcome = "passed"
 '''),
+    comment_prefixes=("#",),
 )
 
 TYPESCRIPT = Language(
@@ -60,6 +62,7 @@ TYPESCRIPT = Language(
     test_script="test_vitest.sh", grader_files=("grade.py", "vitest_outcomes.py"), mount_repo=False, suite_arg="",
     patch_excludes=(":(exclude)**/*.test.ts", ":(exclude)**/node_modules/**"),
     force_pass=None,
+    comment_prefixes=("//", "/*", "*"),
 )
 
 LANGUAGES = {language.name: language for language in (PYTHON, TYPESCRIPT)}

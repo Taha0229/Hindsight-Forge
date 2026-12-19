@@ -91,6 +91,14 @@ EXPLORER_AMBITION = os.getenv("HF_EXPLORER_AMBITION", "hard")
 # A task the target model solves every time goes back to the explorer this many times, to build on it
 # (one task from the real commit). HF_ESCALATIONS or --escalate.
 ESCALATIONS = int(os.getenv("HF_ESCALATIONS", "1"))
+# How much code a feature must span: a level, or exact numbers "files=N,lines=M". Level 3 is the
+# target's own largest feature ([scope] max_files and max_lines). HF_BREADTH or --breadth.
+BREADTH_LEVELS = {0: (0, 0), 1: (2, 60), 2: (3, 100)}  # level -> (source files, lines changed)
+BREADTH = os.getenv("HF_BREADTH", "0")
+# How far down the target's code layers a feature must go: 0 anywhere, 1 below the public interface,
+# 2 into the core, 3 from the public interface down to the core. HF_DEPTH or --depth.
+DEPTH_LEVELS = (0, 1, 2, 3)
+DEPTH = int(os.getenv("HF_DEPTH", "0"))
 
 # How the solvers work: Claude Code through Harbor (claude-code), or the pipeline's own deep agent
 # with a 40-call budget (deep). HF_SOLVER_AGENT or --solver-agent.

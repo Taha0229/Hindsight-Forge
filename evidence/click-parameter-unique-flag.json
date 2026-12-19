@@ -283,5 +283,26 @@
   "solver_check: 4/4 full passes {'claude-haiku-5-5': '2/2', 'claude-sonnet-5-5': '2/2'}, rewards [('claude-haiku-5-5', 1.0), ('claude-sonnet-5-5', 1.0), ('claude-haiku-5-5', 1.0), ('claude-sonnet-5-5', 1.0)]; target claude-sonnet-5-5 mean 1.0 spread 0.0 -> easy",
   "harbor: oracle 1.0, nop 0.0"
  ],
- "escalated_from": null
+ "escalated_from": null,
+ "scope": {
+  "files": 1,
+  "files_touched": 1,
+  "lines": 37,
+  "lines_by_file": {
+   "src/click/core.py": 37
+  },
+  "layers": {
+   "interface": [
+    "src/click/core.py::Parameter.__init__"
+   ],
+   "middle": [
+    "src/click/core.py::Parameter._drop_duplicates",
+    "src/click/core.py::Parameter.to_info_dict"
+   ],
+   "core": [
+    "src/click/core.py::Parameter.type_cast_value"
+   ]
+  },
+  "depth": 3
+ }
 }

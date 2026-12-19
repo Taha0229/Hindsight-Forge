@@ -42,6 +42,22 @@ def _module_level(source: str) -> str:
     return ast.dump(tree, include_attributes=False)
 
 
+def changed_symbols(before: str, after: str) -> tuple[list[str], list[str], list[str], bool]:
+    """Added, removed and changed functions and classes (innermost only), and whether module-level
+    code changed. Raises SyntaxError when either version does not parse."""
+    old, new = _symbols(before), _symbols(after)
+    changed = [name for name in sorted(old.keys() & new.keys())
+               if old[name][0] != new[name][0] and not any(
+                   other.startswith(f"{name}.") and old.get(other, (None,))[0] != new.get(other, (None,))[0]
+                   for other in new)]
+    return sorted(new.keys() - old.keys()), sorted(old.keys() - new.keys()), changed, \
+        _module_level(before) != _module_level(after)
+
+
+def _read(root: Path, path: str) -> str:
+    return (root / path).read_text() if (root / path).exists() else ""
+
+
 def analyze(s0_dir: Path, s1_dir: Path, patch: str) -> tuple[str, list[str]]:
     """A readable report of what changed, and the files whose change is real (not noise)."""
     lines, real = [], []
@@ -49,8 +65,7 @@ def analyze(s0_dir: Path, s1_dir: Path, patch: str) -> tuple[str, list[str]]:
         if NOISE.search(path):
             lines.append(f"- {path}: noise, ignored")
             continue
-        before = (s0_dir / path).read_text() if (s0_dir / path).exists() else ""
-        after = (s1_dir / path).read_text() if (s1_dir / path).exists() else ""
+        before, after = _read(s0_dir, path), _read(s1_dir, path)
         if not path.endswith(".py"):
             if before.split() == after.split():
                 lines.append(f"- {path}: whitespace only, ignored")
@@ -59,30 +74,45 @@ def analyze(s0_dir: Path, s1_dir: Path, patch: str) -> tuple[str, list[str]]:
             lines.append(f"- {path}: changed (not Python, compared as text)")
             continue
         try:
+            added, removed, changed, module_changed = changed_symbols(before, after)
             old, new = _symbols(before), _symbols(after)
-            same_module = _module_level(before) == _module_level(after)
         except SyntaxError as e:
             real.append(path)
             lines.append(f"- {path}: does not parse ({e})")
             continue
-        if old == new and same_module:
+        if not (added or removed or changed or module_changed):
             lines.append(f"- {path}: formatting or comments only, ignored")
             continue
 
         real.append(path)
         lines.append(f"- {path}:")
-        for name in sorted(new.keys() - old.keys()):
+        for name in added:
             lines.append(f"    - added `{name}`: `{new[name][1]}`")
-        for name in sorted(old.keys() - new.keys()):
+        for name in removed:
             lines.append(f"    - removed `{name}`")
-        for name in sorted(old.keys() & new.keys()):
-            if old[name][0] != new[name][0] and not any(
-                other.startswith(f"{name}.") and old.get(other, (None,))[0] != new.get(other, (None,))[0]
-                for other in new
-            ):
-                change = (f"`{old[name][1]}` -> `{new[name][1]}`" if old[name][1] != new[name][1]
-                          else "body changed, same signature")
-                lines.append(f"    - changed `{name}`: {change}")
-        if not same_module:
+        for name in changed:
+            change = (f"`{old[name][1]}` -> `{new[name][1]}`" if old[name][1] != new[name][1]
+                      else "body changed, same signature")
+            lines.append(f"    - changed `{name}`: {change}")
+        if module_changed:
             lines.append("    - module-level code changed (imports, constants or assignments)")
     return "\n".join(lines), real
+
+
+def changed_units(s0_dir: Path, s1_dir: Path, files: list[str]) -> list[tuple[str, str]]:
+    """What a change touches, as (file, symbol): Python functions and classes added, removed or
+    changed (symbol "" for module-level code); other files whole (symbol "")."""
+    units = []
+    for path in files:
+        if not path.endswith(".py"):
+            units.append((path, ""))
+            continue
+        try:
+            added, removed, changed, module_changed = changed_symbols(_read(s0_dir, path), _read(s1_dir, path))
+        except SyntaxError:
+            units.append((path, ""))
+            continue
+        units += [(path, name) for name in [*added, *removed, *changed]]
+        if module_changed:
+            units.append((path, ""))
+    return units

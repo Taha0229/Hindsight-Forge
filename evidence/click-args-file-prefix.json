@@ -554,5 +554,27 @@
     }
    ]
   }
- ]
+ ],
+ "scope": {
+  "files": 1,
+  "files_touched": 1,
+  "lines": 91,
+  "lines_by_file": {
+   "src/click/core.py": 91
+  },
+  "layers": {
+   "interface": [
+    "src/click/core.py::Context.__init__"
+   ],
+   "middle": [
+    "src/click/core.py::Command._expand_args_files",
+    "src/click/core.py::Command._expand_args_files.expand"
+   ],
+   "core": [
+    "src/click/core.py::Command.parse_args",
+    "src/click/core.py::Group.parse_args"
+   ]
+  },
+  "depth": 3
+ }
 }

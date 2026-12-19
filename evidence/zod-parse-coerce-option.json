@@ -362,5 +362,24 @@
   "solver_check: 4/4 full passes {'claude-haiku-5-5': '2/2', 'claude-sonnet-5-5': '2/2'}, rewards [('claude-haiku-5-5', 1.0), ('claude-haiku-5-5', 1.0), ('claude-sonnet-5-5', 1.0), ('claude-sonnet-5-5', 1.0)]; target claude-sonnet-5-5 mean 1.0 spread 0.0 -> easy",
   "harbor: oracle 1.0, nop 0.0"
  ],
- "escalated_from": null
+ "escalated_from": null,
+ "scope": {
+  "files": 2,
+  "files_touched": 2,
+  "lines": 54,
+  "lines_by_file": {
+   "packages/zod/src/v4/core/schemas.ts": 33,
+   "packages/zod/src/v4/core/util.ts": 21
+  },
+  "layers": {
+   "interface": [],
+   "middle": [
+    "packages/zod/src/v4/core/util.ts"
+   ],
+   "core": [
+    "packages/zod/src/v4/core/schemas.ts"
+   ]
+  },
+  "depth": 2
+ }
 }

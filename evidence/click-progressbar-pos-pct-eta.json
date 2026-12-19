@@ -300,5 +300,24 @@
   "escalate: the harder version was dropped: duplicate of progressbar-pos-pct-eta: The new task covers the same behaviour as the accepted progressbar-pos-pct-eta task: bar template keys pos, pct and eta, with pos/pct split when the length is kno; accepting the easy version",
   "harbor: oracle 1.0, nop 0.0"
  ],
- "escalated_from": null
+ "escalated_from": null,
+ "scope": {
+  "files": 2,
+  "files_touched": 2,
+  "lines": 13,
+  "lines_by_file": {
+   "src/click/_termui_impl.py": 7,
+   "src/click/termui.py": 6
+  },
+  "layers": {
+   "interface": [
+    "src/click/termui.py::progressbar"
+   ],
+   "middle": [
+    "src/click/_termui_impl.py::ProgressBar.format_progress_line"
+   ],
+   "core": []
+  },
+  "depth": 1
+ }
 }

@@ -304,5 +304,22 @@
   "solver_check: 4/4 full passes {'claude-haiku-5-5': '2/2', 'claude-sonnet-5-5': '2/2'}, rewards [('claude-haiku-5-5', 1.0), ('claude-sonnet-5-5', 1.0), ('claude-sonnet-5-5', 1.0), ('claude-haiku-5-5', 1.0)]; target claude-sonnet-5-5 mean 1.0 spread 0.0 -> easy",
   "harbor: oracle 1.0, nop 0.0"
  ],
- "escalated_from": null
+ "escalated_from": null,
+ "scope": {
+  "files": 1,
+  "files_touched": 1,
+  "lines": 28,
+  "lines_by_file": {
+   "src/click/exceptions.py": 28
+  },
+  "layers": {
+   "interface": [],
+   "middle": [
+    "src/click/exceptions.py::ClickException.__init__",
+    "src/click/exceptions.py::UsageError.__init__"
+   ],
+   "core": []
+  },
+  "depth": 1
+ }
 }

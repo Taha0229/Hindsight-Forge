@@ -267,5 +267,23 @@
   "escalate: the harder version was dropped: duplicate of uuid-version-check: The new task has the same title and tests the same behaviour as the accepted uuid-version-check: UUIDParameterType restricted by version, rejecting other versions with; accepting the easy version",
   "harbor: oracle 1.0, nop 0.0"
  ],
- "escalated_from": null
+ "escalated_from": null,
+ "scope": {
+  "files": 1,
+  "files_touched": 1,
+  "lines": 36,
+  "lines_by_file": {
+   "src/click/types.py": 36
+  },
+  "layers": {
+   "interface": [],
+   "middle": [
+    "src/click/types.py::UUIDParameterType.__init__",
+    "src/click/types.py::UUIDParameterType.__repr__",
+    "src/click/types.py::UUIDParameterType.convert"
+   ],
+   "core": []
+  },
+  "depth": 1
+ }
 }

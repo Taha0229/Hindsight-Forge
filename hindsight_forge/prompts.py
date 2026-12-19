@@ -40,7 +40,7 @@ an opt-in behaviour, a more informative result or error.
 - {ambition}
 - Backwards compatible: existing behaviour stays the same unless the new feature is used.
 - Clear to specify: the whole behaviour can be stated as rules in a short instruction.
-- Not a bug fix, refactor, rename, performance, typing or documentation change.
+- Not a bug fix, refactor, rename, performance, typing or documentation change.{scope}
 
 A kind of feature to consider this time (only if it fits the code well; any good feature is fine): {kind}.
 
@@ -68,16 +68,44 @@ every time: aim above those.
 ## Test profile
 {test_profile}"""
 
+EXPLORER_SIZE = {
+    "standard": "Small but not trivial: about 20-100 changed lines in one or two files under {src_dirs}",
+    "hard": "Substantial: about 80-250 changed lines across two to four files under {src_dirs}",
+}
+# With --breadth: the size is a requirement, measured by the pipeline.
+EXPLORER_SIZE_REQUIRED = ("Large: at least {lines} changed lines of code across at least {files} files under "
+                          "{src_dirs} (required, see below)")
 EXPLORER_AMBITION = {
-    "standard": "Small but not trivial: about 20-100 changed lines in one or two files under {src_dirs}, "
-                "with at least one edge case or error condition a careless implementation would get wrong.",
-    "hard": "Substantial: about 80-250 changed lines across two to four files under {src_dirs}. It should "
-            "interact with existing behaviour (how input is parsed or converted, how settings are inherited "
-            "or defaulted, how results and errors are reported), so an implementer must understand how the "
-            "code flows, not just add a branch. Include several edge cases and error conditions a careless "
-            "implementation would get wrong.",
+    "standard": "{size}, with at least one edge case or error condition a careless implementation would get wrong.",
+    "hard": "{size}. It should interact with existing behaviour (how input is parsed or converted, how settings "
+            "are inherited or defaulted, how results and errors are reported), so an implementer must understand "
+            "how the code flows, not just add a branch. Include several edge cases and error conditions a "
+            "careless implementation would get wrong.",
 }
 EXPLORER_BUDGET = {"standard": 50, "hard": 70}
+
+# With --breadth or --depth: what the change must reach, and the target's layers (its depth hints).
+EXPLORER_SCOPE = """
+
+## Required size and depth
+The pipeline measures your change and sends it back if it falls short:
+{rules}
+Lines of code are added plus removed lines, without blank and comment lines. Check your change with \
+`measure_scope` before you finish. Large and deep must still mean one coherent feature a maintainer would \
+accept, not unrelated edits or padding.
+
+Layers of {repo}, from what users call down to the core. Entries are file globs, or `file::Name` for a \
+class, function or method; the most specific entry wins, and code no layer lists is in the middle layer.
+{layers}"""
+
+EXPLORER_SCOPE_FIX = """The pipeline measured your change (only your changes under {src_dirs} are kept) \
+and it falls short of the required size and depth:
+
+{report}
+
+Extend the feature so it meets the requirement: build the behaviour out where it belongs (more of the \
+flow it touches, the layers above or below it), not unrelated edits or padding. Every existing test must \
+still pass. Check with `measure_scope`, then finish with the same final message format as before."""
 
 # One suggestion per exploration, in turn, so the features vary in kind as well as in place.
 EXPLORER_KINDS = [
@@ -98,7 +126,7 @@ must still read as one coherent feature a maintainer would accept, described by 
 Same rules as before: no bug fixes, only files under {src_dirs}, every existing test must pass, existing \
 behaviour unchanged unless the feature is used. Your current change is already in the working copy. You \
 may write scratch tests as `{test_dir}/{scratch}`. Budget: at most about {budget} tool calls. Do \
-not use the `task` tool.
+not use the `task` tool.{scope}
 
 ## Your feature so far
 {summary}
@@ -140,8 +168,12 @@ around the feature and record them, e.g. {{"error": "TypeError"}}, instead of cr
 - `predicted_json`: the JSON object you expect check_code to print on the changed repository.
 
 The observations must differ between the original and the changed repository: a fact that holds \
-without the change is useless. Write 2-5 facts covering the main behaviour, edge cases and errors \
-the change implements."""
+without the change is useless. Write {fact_range} facts covering the main behaviour, edge cases and \
+errors the change implements.{coverage}"""
+
+# A large change needs more facts, or the task covers only part of what was built.
+SPEC_COVERAGE = (" The change is large: cover every public interface it adds (in every public API it "
+                 "touches), not only the main one.")
 
 SPEC_TASK = """Repository: {repo}
 
@@ -402,6 +434,10 @@ the request, or does the test expect something the instruction never said? yes =
 Quote what the verdict rests on: unfair: the test's assertion (source "tests") and the instruction \
 sentence closest to it (source "instruction"); not unfair: the instruction sentence the solver broke \
 (source "instruction") and the patch lines or output that show it (source "patch" or "output").
+If unfair, also give `detail`: the unstated rule the test relies on, in general terms (never the \
+test's inputs or expected values), and `fix`: `instruction` when callers rely on it (a return value, an \
+exception type, a rule of the behaviour), so the instruction should state it; `test` when it is incidental \
+(exact wording, formatting), so the test should stop checking it. If not unfair: `detail` empty, `fix` `test`.
 
 ## Instruction
 {instruction}

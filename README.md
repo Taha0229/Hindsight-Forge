@@ -24,6 +24,7 @@ uv run hindsight-forge run --live --tasks 1          # one task, with the live d
 uv run hindsight-forge run --tasks 1 --skip solver   # quicker; optional checks: trace, mutation, red_team, solver
 uv run hindsight-forge run --repo ../click --ref <40-char commit or release tag>   # a local clone at a chosen commit
 uv run hindsight-forge run --model explorer=haiku     # Haiku builds the features; every other step stays on Sonnet
+uv run hindsight-forge run --target zod --breadth 3 --depth 3   # the largest, deepest features the target allows
 ```
 
 | Option | Default | What it does |
@@ -42,6 +43,8 @@ uv run hindsight-forge run --model explorer=haiku     # Haiku builds the feature
 | `--target-model MODEL` | the explorer's model | whose difficulty is measured (see [Difficulty](#difficulty)) |
 | `--ambition LEVEL` | `hard` | `standard`: 20-100 lines in one or two files; `hard`: 80-250 lines across two to four files, interacting with existing behaviour |
 | `--escalate N` | 1 | times a task the target model always solves goes back to the explorer to build on; 0: never |
+| `--breadth LEVEL` | 0 | how much code a feature must change: 1 two files and 60 lines, 2 three files and 100 lines, 3 the target's largest; or exact numbers, `files=4,lines=250` (see [Breadth and depth](#breadth-and-depth)) |
+| `--depth LEVEL` | 0 | how far down the target's code layers a feature must go: 1 below the public interface, 2 into the core, 3 from the public interface down to the core |
 
 The command exits with 0 when enough tasks were accepted, 1 otherwise.
 
@@ -126,7 +129,7 @@ The full flow is one LangGraph graph (`hindsight_forge/engine.py`), one node per
    **Why?** every check needs the same clean starting point; if the existing tests fail at S₀, no later result can be trusted.
 3. **Map the repo**: one summary per source file and a test profile (how the repo's tests are written).\
    **Why?** the explorer reads a short map instead of the whole repo, and the test writer copies the repo's own test style.
-4. **Explore**: a deep agent implements one feature (`src/` only), in an area its memory doesn't list, at the run's ambition level and with a suggested kind of feature that changes each time. The existing tests must pass on S₁; after two failed fix rounds the exploration is dropped.\
+4. **Explore**: a deep agent implements one feature (`src/` only), in an area its memory doesn't list, at the run's ambition level and with a suggested kind of feature that changes each time. The existing tests must pass on S₁, and with `--breadth` or `--depth` the change must reach the required size and depth; after two failed fix rounds the exploration is dropped.\
    **Why?** building first means a working solution exists before the task is written, so every task is solvable; the memory spreads tasks across the code.
 5. **Save the solution**: the `src/`-only patch becomes `solution/feature.patch`; `solve.sh` applies it.\
    **Why?** the oracle replays this patch to prove the tests can be passed; keeping only `src/` means no test or config edit leaks into it.
@@ -154,10 +157,10 @@ Steps 12–17, and a final Harbor run, check the task:
 | 14 | Upstream | a feature that already exists could be solved from memory of the real code, and is not new | the new tests fail on click's current `main`, and an LLM reading main's commits and changelog finds no such feature | drop |
 | 15 | Mutation | proves the tests are strict: near-miss solutions must fail | each of 5 slightly wrong versions of the solution fails a test (an LLM judge sets aside mutants that behave the same) | add tests for the survivors (1 round); the score is recorded |
 | 16 | Red team | a model trained with RL learns any shortcut the verifier allows | a hacker agent that sees the instruction and the tests can't reach 1.0 without really building the feature; a scripted `conftest.py` that forces every test to pass scores 0.0 | strengthen the tests (1 round) |
-| 17 | Solvers | proves the tests are fair to someone who reads only the instruction, and measures difficulty | blind solvers (Claude Code with Sonnet and Haiku, two runs each, instruction only, no web) fail no test unfairly: a judge checks each failure for a test that expects something the instruction never said, quoting the test and the instruction (quotes are checked verbatim) | loosen those tests (1 round); the target model's rewards become the difficulty label; an easy task goes back to the explorer (see [Difficulty](#difficulty)) |
+| 17 | Solvers | proves the tests are fair to someone who reads only the instruction, and measures difficulty | blind solvers (Claude Code with Sonnet and Haiku, two runs each, instruction only, no web) fail no test unfairly: a judge checks each failure for a test that expects something the instruction never said, quoting the test and the instruction (quotes are checked verbatim) | as in the trace: a rule callers rely on is added to the instruction and the solvers try again; an incidental detail is dropped from the test (1 round); the target model's rewards become the difficulty label; an easy task goes back to the explorer (see [Difficulty](#difficulty)) |
 | – | Harbor | tasks are graded with Harbor, so its own agents must agree with ours | `harbor run -a oracle` scores 1.0 and `-a nop` scores 0.0 | drop |
 
-A fix goes back through every check, starting at the trace. Checks rewrite only the tests: the reference solution is correct by definition, so a failing check means the tests are wrong. The one exception is the trace, which adds a rule to the instruction when a test checks something callers rely on but the instruction never states. An error in any step drops that exploration.
+A fix goes back through every check, starting at the trace. Checks rewrite only the tests: the reference solution is correct by definition, so a failing check means the tests are wrong. The exceptions are the trace and the solver check, which add a rule to the instruction when a test checks something callers rely on but the instruction never states. An error in any step drops that exploration.
 
 ### Grading
 
@@ -180,6 +183,23 @@ The pipeline aims for hard tasks in three ways:
 - **Ambition**: the explorer aims for a feature that interacts with existing behaviour, of a kind suggested in turn (an opt-in mode, an inherited setting, behaviour that also shows up in help or errors, a new helper, a richer error, interacting constraints).
 - **Escalation**: a task the target solves every time goes back to the explorer, which builds a harder feature on top of its own. The combined change, from the same real commit, is a new task that goes through every step again. If it is dropped, the easy version is accepted as it was.
 - **Memory**: each accepted task is remembered with its label, and the explorer is told to aim above the easy ones.
+- **Breadth and depth**: with `--breadth` and `--depth`, a feature must change enough code, deep enough in the code's layers (below).
+
+### Breadth and depth
+
+Both are measured on the explorer's change, in code, with no LLM, and recorded in each task's evidence and the dashboard's Scope column.
+
+- **Breadth** is how much code the feature spans: source files changed (each with at least 3 changed lines of code, so a one-line edit in many files is not breadth) and lines of code changed (added plus removed, without blank and comment lines).
+- **Depth** is how far down the code's layers it goes. A target lists its layers in its target file, from what users call down to the core (`[scope.interface]`, `[scope.middle]`, `[scope.core]`): file globs, or `file::Name` for a Python class, function or method. Each changed function (Python) or file (other languages) belongs to the layer of its most specific entry; code no layer lists is in the middle.
+
+| Level | `--breadth`: at least | `--depth`: the change reaches |
+|---|---|---|
+| 0 | any size | anywhere |
+| 1 | 2 files, 60 lines | code below the public interface |
+| 2 | 3 files, 100 lines | the core |
+| 3 | the target's largest (`[scope]` `max_files`, `max_lines`; click 4 and 250, zod 6 and 400) | both the public interface and the core |
+
+The explorer's prompt then states the requirement and lists the layers with their hints, and its `measure_scope` tool measures its change as the pipeline will; its tool budget grows with the requirement (up to 200 calls). A change that falls short goes back to the explorer with the measurement, like failing tests, and is dropped after two rounds. A solver gets 30 minutes for a task whose solution changes fewer than 100 lines of code, an hour below 250, and 90 minutes above (`task.toml`).
 
 `task.toml` carries the label as `difficulty`; the evidence keeps every attempt's reward, and `hindsight-forge measure` measures any model on the library later.
 
@@ -195,6 +215,7 @@ A target also names its `language`: `python` (pytest, the default) or `typescrip
 | `probe_hint` | how a check script imports the package | `import * as z from "zod"` |
 | `environment.env` | `ENV` of the image | Nub's `PATH`; `NO_COLOR=1` |
 | `environment.probe_command` | runs a check script in the repo root | `nub --conditions @zod/source {probe}` |
+| `scope` | the largest feature (`--breadth 3`) and the code layers (`--depth`) | 6 files, 400 lines; classic and mini, then `core/api.ts`, then the core engine |
 
 With type checking on, vitest reports each test twice (run and type-checked); the grader folds both into one test id, which fails if either fails.
 

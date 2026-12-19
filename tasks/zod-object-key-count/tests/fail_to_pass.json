@@ -1,0 +1,9 @@
+[
+"packages/zod/src/v4/classic/tests/feature-object-key-count.test.ts::z.object().exactlyOneOf",
+"packages/zod/src/v4/classic/tests/feature-object-key-count.test.ts::z.object().exactlyOneOf with three keys",
+"packages/zod/src/v4/classic/tests/feature-object-key-count.test.ts::z.record() key-count bound validation",
+"packages/zod/src/v4/classic/tests/feature-object-key-count.test.ts::z.record().keyCount",
+"packages/zod/src/v4/classic/tests/feature-object-key-count.test.ts::z.record().maxKeys",
+"packages/zod/src/v4/classic/tests/feature-object-key-count.test.ts::z.record().minKeys",
+"packages/zod/src/v4/classic/tests/feature-object-key-count.test.ts::z.toJSONSchema key-count checks"
+]

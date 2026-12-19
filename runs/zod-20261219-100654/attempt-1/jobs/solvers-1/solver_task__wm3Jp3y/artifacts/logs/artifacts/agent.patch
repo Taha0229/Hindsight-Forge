@@ -1,0 +1,349 @@
+diff --git a/packages/zod/src/v4/classic/schemas.ts b/packages/zod/src/v4/classic/schemas.ts
+index 34aca44..254be99 100644
+--- a/packages/zod/src/v4/classic/schemas.ts
++++ b/packages/zod/src/v4/classic/schemas.ts
+@@ -1585,6 +1585,8 @@ export interface ZodObject<
+   shape: Shape;
+ 
+   keyof(): ZodEnum<util.ToEnum<keyof Shape & string>>;
++  /** Require exactly one of the named keys to be defined (not `undefined`). */
++  exactlyOneOf(keys: ReadonlyArray<keyof Shape & string>, params?: string | core.$ZodCheckExactlyOneOfParams): this;
+   /** Define a schema to validate all unrecognized keys. This overrides the existing strict/loose behavior. */
+   catchall<T extends core.SomeType>(schema: T): ZodObject<Shape, core.$catchall<T>>;
+ 
+@@ -1685,6 +1687,9 @@ export const ZodObject: core.$constructor<ZodObject> = /*@__PURE__*/ core.$const
+     keyof() {
+       return _enum(Object.keys(this._zod.def.shape));
+     },
++    exactlyOneOf(keys: readonly PropertyKey[], params?: string | core.$ZodCheckExactlyOneOfParams) {
++      return this.check(core._exactlyOneOf(keys, params));
++    },
+     catchall(catchall) {
+       // `mergeDefs` rather than a spread: spreading reads `shape`, and resolving it can mint a whole fresh subtree
+       return this.clone(util.mergeDefs(this._zod.def, { catchall: catchall as any }));
+@@ -1955,16 +1960,33 @@ export interface ZodRecord<
+   "~standard": ZodStandardSchemaWithJSON<this>;
+   keyType: Key;
+   valueType: Value;
++  minKeys(minimum: number, params?: string | core.$ZodCheckMinKeysParams): this;
++  maxKeys(maximum: number, params?: string | core.$ZodCheckMaxKeysParams): this;
++  keyCount(count: number, params?: string | core.$ZodCheckKeyCountParams): this;
+ }
+-export const ZodRecord: core.$constructor<ZodRecord> = /*@__PURE__*/ core.$constructor("ZodRecord", (inst, def) => {
+-  _ensureDefaultMemoizer();
+-  core.$ZodRecord.init(inst, def);
+-  ZodType.init(inst, def);
+-  inst._zod.processJSONSchema = (ctx, json, params) => processors.recordProcessor(inst, ctx, json, params);
++export const ZodRecord: core.$constructor<ZodRecord> = /*@__PURE__*/ core.$constructor(
++  "ZodRecord",
++  (inst, def) => {
++    _ensureDefaultMemoizer();
++    core.$ZodRecord.init(inst, def);
++    ZodType.init(inst, def);
++    inst._zod.processJSONSchema = (ctx, json, params) => processors.recordProcessor(inst, ctx, json, params);
+ 
+-  inst.keyType = def.keyType;
+-  inst.valueType = def.valueType;
+-});
++    inst.keyType = def.keyType;
++    inst.valueType = def.valueType;
++  },
++  {
++    minKeys(minimum: number, params?: string | core.$ZodCheckMinKeysParams) {
++      return this.check(core._minKeys(minimum, params));
++    },
++    maxKeys(maximum: number, params?: string | core.$ZodCheckMaxKeysParams) {
++      return this.check(core._maxKeys(maximum, params));
++    },
++    keyCount(count: number, params?: string | core.$ZodCheckKeyCountParams) {
++      return this.check(...core._keyCount(count, params));
++    },
++  }
++);
+ 
+ export function record<Key extends core.$ZodRecordKey, Value extends core.SomeType>(
+   keyType: Key,
+diff --git a/packages/zod/src/v4/core/api.ts b/packages/zod/src/v4/core/api.ts
+index 962a04b..078b553 100644
+--- a/packages/zod/src/v4/core/api.ts
++++ b/packages/zod/src/v4/core/api.ts
+@@ -1003,6 +1003,74 @@ export function _minSize(
+   });
+ }
+ 
++const _keyCheckDef = (params: unknown, exact?: boolean): any => {
++  const def: any = { ...(util.normalizeParams(params) as object) };
++  if (def.among) {
++    for (const key of def.among) {
++      if (typeof key !== "string" && typeof key !== "symbol") {
++        throw new TypeError(`among entries must be strings or symbols, got ${typeof key}`);
++      }
++    }
++    def.among = [...new Set<PropertyKey>(def.among)];
++  }
++  if (exact) def.exact = true;
++  return def;
++};
++
++const _validKeyBound = (bound: number): number => {
++  if (!Number.isInteger(bound) || bound < 0) {
++    throw new RangeError(`key count bound must be a non-negative integer, got ${bound}`);
++  }
++  return bound;
++};
++
++export type $ZodCheckMinKeysParams = CheckParams<checks.$ZodCheckMinKeys, "minimum" | "exact">;
++// @__NO_SIDE_EFFECTS__
++export function _minKeys(minimum: number, params?: string | $ZodCheckMinKeysParams): checks.$ZodCheckMinKeys {
++  return new checks.$ZodCheckMinKeys({
++    check: "min_keys",
++    ..._keyCheckDef(params),
++    minimum: _validKeyBound(minimum),
++  });
++}
++
++export type $ZodCheckMaxKeysParams = CheckParams<checks.$ZodCheckMaxKeys, "maximum" | "exact">;
++// @__NO_SIDE_EFFECTS__
++export function _maxKeys(maximum: number, params?: string | $ZodCheckMaxKeysParams): checks.$ZodCheckMaxKeys {
++  return new checks.$ZodCheckMaxKeys({
++    check: "max_keys",
++    ..._keyCheckDef(params),
++    maximum: _validKeyBound(maximum),
++  });
++}
++
++// exact count is a min/max pair
++export type $ZodCheckKeyCountParams = CheckParams<checks.$ZodCheckMinKeys, "minimum" | "exact">;
++// @__NO_SIDE_EFFECTS__
++export function _keyCount(
++  count: number,
++  params?: string | $ZodCheckKeyCountParams
++): [checks.$ZodCheckMinKeys, checks.$ZodCheckMaxKeys] {
++  const bound = _validKeyBound(count);
++  return [
++    new checks.$ZodCheckMinKeys({ check: "min_keys", ..._keyCheckDef(params, true), minimum: bound }),
++    new checks.$ZodCheckMaxKeys({ check: "max_keys", ..._keyCheckDef(params, true), maximum: bound }),
++  ];
++}
++
++export type $ZodCheckExactlyOneOfParams = CheckParams<checks.$ZodCheckExactlyOneOf, "keys">;
++// @__NO_SIDE_EFFECTS__
++export function _exactlyOneOf(
++  keys: readonly PropertyKey[],
++  params?: string | $ZodCheckExactlyOneOfParams
++): checks.$ZodCheckExactlyOneOf {
++  return new checks.$ZodCheckExactlyOneOf({
++    check: "exactly_one_of",
++    ...util.normalizeParams(params),
++    keys: [...keys],
++  });
++}
++
+ export type $ZodCheckSizeEqualsParams = CheckParams<checks.$ZodCheckSizeEquals, "size" | "when">;
+ // @__NO_SIDE_EFFECTS__
+ export function _size(
+diff --git a/packages/zod/src/v4/core/checks.ts b/packages/zod/src/v4/core/checks.ts
+index 0238379..34d7f44 100644
+--- a/packages/zod/src/v4/core/checks.ts
++++ b/packages/zod/src/v4/core/checks.ts
+@@ -683,6 +683,152 @@ export const $ZodCheckLengthEquals: core.$constructor<$ZodCheckLengthEquals> = /
+   }
+ );
+ 
++// own enumerable keys, or only the ones named in `among`
++const _countKeys = (input: object, among?: PropertyKey[]): number => {
++  if (!among) return Object.keys(input).length;
++  let count = 0;
++  for (const key of among) if (Object.prototype.propertyIsEnumerable.call(input, key)) count++;
++  return count;
++};
++
++/////////////////////////////////////
++/////    $ZodCheckMinKeys    /////
++/////////////////////////////////////
++export interface $ZodCheckMinKeysDef extends $ZodCheckDef {
++  check: "min_keys";
++  minimum: number;
++  among?: PropertyKey[];
++  exact?: boolean;
++}
++
++export interface $ZodCheckMinKeysInternals<T extends object = object> extends $ZodCheckInternals<T> {
++  def: $ZodCheckMinKeysDef;
++  issc: errors.$ZodIssueTooSmall<T>;
++}
++
++export interface $ZodCheckMinKeys<T extends object = object> extends $ZodCheck<T> {
++  _zod: $ZodCheckMinKeysInternals<T>;
++}
++
++export const $ZodCheckMinKeys: core.$constructor<$ZodCheckMinKeys> = /*@__PURE__*/ core.$constructor(
++  "$ZodCheckMinKeys",
++  (inst, def) => {
++    $ZodCheck.init(inst, def);
++
++    inst._zod.check = (payload) => {
++      const input = payload.value;
++      if (_countKeys(input, def.among) >= def.minimum) return;
++      payload.issues.push({
++        origin: "object",
++        code: "too_small",
++        minimum: def.minimum,
++        inclusive: true,
++        ...(def.exact ? { exact: true } : {}),
++        input,
++        inst,
++        continue: !def.abort,
++      });
++    };
++  }
++);
++
++/////////////////////////////////////
++/////    $ZodCheckMaxKeys    /////
++/////////////////////////////////////
++export interface $ZodCheckMaxKeysDef extends $ZodCheckDef {
++  check: "max_keys";
++  maximum: number;
++  among?: PropertyKey[];
++  exact?: boolean;
++}
++
++export interface $ZodCheckMaxKeysInternals<T extends object = object> extends $ZodCheckInternals<T> {
++  def: $ZodCheckMaxKeysDef;
++  issc: errors.$ZodIssueTooBig<T>;
++}
++
++export interface $ZodCheckMaxKeys<T extends object = object> extends $ZodCheck<T> {
++  _zod: $ZodCheckMaxKeysInternals<T>;
++}
++
++export const $ZodCheckMaxKeys: core.$constructor<$ZodCheckMaxKeys> = /*@__PURE__*/ core.$constructor(
++  "$ZodCheckMaxKeys",
++  (inst, def) => {
++    $ZodCheck.init(inst, def);
++
++    inst._zod.check = (payload) => {
++      const input = payload.value;
++      if (_countKeys(input, def.among) <= def.maximum) return;
++      payload.issues.push({
++        origin: "object",
++        code: "too_big",
++        maximum: def.maximum,
++        inclusive: true,
++        ...(def.exact ? { exact: true } : {}),
++        input,
++        inst,
++        continue: !def.abort,
++      });
++    };
++  }
++);
++
++/////////////////////////////////////////
++/////    $ZodCheckExactlyOneOf    /////
++/////////////////////////////////////////
++export interface $ZodCheckExactlyOneOfDef extends $ZodCheckDef {
++  check: "exactly_one_of";
++  keys: PropertyKey[];
++}
++
++export interface $ZodCheckExactlyOneOfInternals<T extends object = object> extends $ZodCheckInternals<T> {
++  def: $ZodCheckExactlyOneOfDef;
++  issc: errors.$ZodIssueTooSmall<T> | errors.$ZodIssueTooBig<T>;
++}
++
++export interface $ZodCheckExactlyOneOf<T extends object = object> extends $ZodCheck<T> {
++  _zod: $ZodCheckExactlyOneOfInternals<T>;
++}
++
++export const $ZodCheckExactlyOneOf: core.$constructor<$ZodCheckExactlyOneOf> = /*@__PURE__*/ core.$constructor(
++  "$ZodCheckExactlyOneOf",
++  (inst, def) => {
++    $ZodCheck.init(inst, def);
++
++    inst._zod.check = (payload) => {
++      const input = payload.value as Record<PropertyKey, unknown>;
++      let defined = 0;
++      for (const key of def.keys) {
++        if (Object.prototype.hasOwnProperty.call(input, key) && input[key] !== undefined) defined++;
++      }
++      if (defined === 1) return;
++      if (defined === 0) {
++        payload.issues.push({
++          origin: "object",
++          code: "too_small",
++          minimum: 1,
++          inclusive: true,
++          exact: true,
++          input,
++          inst,
++          continue: !def.abort,
++        });
++      } else {
++        payload.issues.push({
++          origin: "object",
++          code: "too_big",
++          maximum: 1,
++          inclusive: true,
++          exact: true,
++          input,
++          inst,
++          continue: !def.abort,
++        });
++      }
++    };
++  }
++);
++
+ /////////////////////////////////////////////
+ /////    $ZodCheckStringFormatRegex    /////
+ /////////////////////////////////////////////
+@@ -1247,6 +1393,9 @@ export type $ZodChecks =
+   | $ZodCheckBigIntFormat
+   | $ZodCheckMaxSize
+   | $ZodCheckMinSize
++  | $ZodCheckMinKeys
++  | $ZodCheckMaxKeys
++  | $ZodCheckExactlyOneOf
+   | $ZodCheckSizeEquals
+   | $ZodCheckMaxLength
+   | $ZodCheckMinLength
+diff --git a/packages/zod/src/v4/core/json-schema-processors.ts b/packages/zod/src/v4/core/json-schema-processors.ts
+index 69ec446..c30ba28 100644
+--- a/packages/zod/src/v4/core/json-schema-processors.ts
++++ b/packages/zod/src/v4/core/json-schema-processors.ts
+@@ -39,6 +39,8 @@ interface CheckAggregate<N extends Bound = Bound> {
+   contentEncoding?: string;
+   // a datetime that drops the offset or the seconds accepts what `date-time` forbids, so the keyword is withheld
+   laxFormat?: boolean;
++  minProperties?: number;
++  maxProperties?: number;
+ }
+ 
+ const narrowMin = (agg: CheckAggregate, key: "minimum" | "exclusiveMinimum", value: Bound): void => {
+@@ -91,6 +93,13 @@ const contributors: Record<string, Contributor> = {
+   length_equals: (agg, def) => narrowBoth(agg, def.length),
+   min_size: minContributor,
+   max_size: maxContributor,
++  // `among` subsets have no minProperties form
++  min_keys: (agg, def) => {
++    if (!def.among) agg.minProperties = Math.max(agg.minProperties ?? 0, def.minimum);
++  },
++  max_keys: (agg, def) => {
++    if (!def.among) agg.maxProperties = Math.min(agg.maxProperties ?? Number.POSITIVE_INFINITY, def.maximum);
++  },
+   size_equals: (agg, def) => narrowBoth(agg, def.size),
+   string_format: (agg, def) => {
+     setFormat(agg, def.format);
+@@ -701,6 +710,10 @@ export const recordProcessor: Processor<schemas.$ZodRecord> = (schema, ctx, _jso
+     });
+   }
+ 
++  const { minProperties, maxProperties } = aggregateChecks(schema);
++  if (minProperties !== undefined) json.minProperties = minProperties;
++  if (maxProperties !== undefined) json.maxProperties = maxProperties;
++
+   // Add required for keys with discrete values (enum, literal, etc.)
+   const keyValues = keyType._zod.values;
+   // Every key shares one value schema, so an optional-in value makes the whole key set omittable on input. Output keeps them: the exhaustive branch assigns every key, even one whose value came back undefined.

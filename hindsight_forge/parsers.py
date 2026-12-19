@@ -91,3 +91,11 @@ class QuotedVerdict(BaseModel):
 class MisledVerdict(QuotedVerdict):
     detail: str = Field(description="If misled: the rule the instruction should state, in general terms "
                                     "(never test inputs or expected values); else empty")
+
+
+class FairnessVerdict(QuotedVerdict):
+    detail: str = Field(description="If unfair: the unstated rule the test relies on, in general terms "
+                                    "(never test inputs or expected values); else empty")
+    fix: Literal["instruction", "test"] = Field(
+        description="instruction: callers rely on the rule, so the instruction should state it; "
+                    "test: incidental, so the test should stop checking it")

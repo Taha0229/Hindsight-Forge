@@ -112,6 +112,13 @@ def solver_columns(tasks: list[dict]) -> list[str]:
     return list(dict.fromkeys(used)) or list(SOLVER_MODELS)
 
 
+def scope_cell(scope: dict | None) -> Text:
+    """Breadth and depth: files, lines of code, and the depth reached (scope.measure)."""
+    if not scope:
+        return Text("–", style=DIM)
+    return Text.assemble((f"{scope['files']}f {scope['lines']}l", ""), (f"\nd{scope['depth']}", DIM))
+
+
 def clip(text: str, limit: int) -> str:
     text = " ".join(str(text).split())
     return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0] + " …"
@@ -279,6 +286,7 @@ def overview(console: Console) -> None:
     matrix.add_column("#", style=DIM, justify="right", width=2)
     matrix.add_column("Task", ratio=3, no_wrap=False)
     matrix.add_column("Feature in", style=ACCENT, ratio=2)
+    matrix.add_column("Scope", justify="right")
     matrix.add_column("F2P", justify="right")
     matrix.add_column("Oracle", justify="center")
     matrix.add_column("Nop", justify="center")
@@ -300,7 +308,7 @@ def overview(console: Console) -> None:
         retries = len(failure_cases(t))
         matrix.add_row(
             str(i), Text.assemble((t["slug"], "bold"), ("\n" + t["title"], DIM)),
-            "\n".join(f.removeprefix("src/") for f in t["files"]), str(t["fail_to_pass"]),
+            "\n".join(f.removeprefix("src/") for f in t["files"]), scope_cell(t.get("scope")), str(t["fail_to_pass"]),
             mark(oracle == 1.0, f"{oracle}", f"{oracle}"), mark(nop == 0.0, f"{nop}", f"{nop}"),
             mark(new_upstream, "new", "exists"), ratio(t["mutation"].get("score", "")),
             Text("–", style=DIM) if shortcut is None else mark(not shortcut, "held", "hacked"),
@@ -368,6 +376,8 @@ def task_detail(console: Console, name: str) -> bool:
         Text(t["title"], style="bold white"),
         key_values(("package", t["task"]), ("commit", t["base_commit"][:12]), ("run", t["run_id"]),
                    ("files", ", ".join(t["files"]))),
+        key_values(*[(layer, ", ".join(units)) for layer, units in (t.get("scope") or {}).get("layers", {}).items()
+                     if units]) if t.get("scope") else Text(),
     ), box=box.HEAVY, border_style="magenta", padding=(0, 1)))
 
     console.print(Panel(Markdown(t["instruction_md"]), title="[bold]instruction.md[/]: all the solver sees",

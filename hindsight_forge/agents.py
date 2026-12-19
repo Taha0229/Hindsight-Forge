@@ -18,8 +18,9 @@ from langgraph.graph.state import CompiledStateGraph
 from hindsight_forge.config import DEFAULT_MODEL
 from hindsight_forge.languages import language_of
 from hindsight_forge.llm import get_model
+from hindsight_forge.scope import measure, report
 from hindsight_forge.states import Target
-from hindsight_forge.workspace import SAFE_TEST_PATH, run_tests
+from hindsight_forge.workspace import SAFE_TEST_PATH, run_tests, src_patch
 
 
 def make_run_tests_tool(image: str, target: Target, workdir: Path) -> BaseTool:
@@ -42,6 +43,22 @@ def make_run_tests_tool(image: str, target: Target, workdir: Path) -> BaseTool:
     return run_tests_tool
 
 
+def make_scope_tool(s0_src: Path, workdir: Path, target: Target, min_files: int, min_lines: int,
+                    depth: int) -> BaseTool:
+    """The explorer measures its own change against the required breadth and depth, as the pipeline will."""
+
+    @tool
+    def measure_scope() -> str:
+        """Measure your change so far, as the pipeline will: source files and lines of code changed, the
+        code layers it reaches, and what is still missing against the required size and depth."""
+        patch = src_patch(workdir, target)
+        if not patch.strip():
+            return "No change under the source folders yet."
+        return report(measure(s0_src, workdir, patch, target), min_files, min_lines, depth)
+
+    return measure_scope
+
+
 def create_coding_agent(
     name: str,
     system_prompt: str,
@@ -51,10 +68,11 @@ def create_coding_agent(
     writable: list[str],
     tool_limit: int,
     model: str = DEFAULT_MODEL,
+    extra_tools: list[BaseTool] | None = None,
 ) -> CompiledStateGraph:
     return create_deep_agent(
         model=get_model(model),
-        tools=[make_run_tests_tool(image, target, workdir)],
+        tools=[make_run_tests_tool(image, target, workdir), *(extra_tools or [])],
         system_prompt=system_prompt,
         backend=FilesystemBackend(root_dir=str(workdir), virtual_mode=True),
         permissions=[

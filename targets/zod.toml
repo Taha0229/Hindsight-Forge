@@ -27,3 +27,27 @@ install = "curl -fsSL https://raw.githubusercontent.com/nubjs/nub/0ae8783f1f9376
 # graders at once), so tests get a minute.
 test_command = "nub exec --node vitest run --project zod --testTimeout=60000 --hookTimeout=60000"
 probe_command = "nub --conditions @zod/source {probe}"
+
+# How big a feature can be (--breadth 3), and the code's layers from what users call down to the core
+# (--depth). Entries are file globs from the repo root (`*` crosses folders); the most specific (longest)
+# entry wins, and code no layer lists is in the middle. The hints go to the explorer.
+[scope]
+max_files = 6
+max_lines = 400
+
+[scope.interface]
+hint = "The two public APIs users call: classic (`z.string().min(3)`, methods on the schema classes) and mini (`z.string().check(z.minLength(3))`). A feature usually needs both."
+paths = ["packages/zod/src/v4/classic/*", "packages/zod/src/v4/mini/*"]
+
+[scope.middle]
+hint = "The builders both APIs call (`core/api.ts`, e.g. `_string`, `_email`), shared helpers (`core/util.ts`, `core/regexes.ts`) and the error-message translations (`locales/`)."
+paths = ["packages/zod/src/v4/core/api.ts", "packages/zod/src/v4/core/util.ts", "packages/zod/src/v4/core/regexes.ts"]
+
+[scope.core]
+hint = "The engine: `parse.ts` (parse and safeParse, which every call goes through), `schemas.ts` (each schema type's parsing logic), `checks.ts` (refinements such as length limits and formats), `core.ts` (how schema classes are constructed), `compile.ts` (turns a schema into a generated parser function), `errors.ts` (issues and error formatting) and the JSON Schema conversion (`to-json-schema.ts`, `json-schema-processors.ts`)."
+paths = [
+    "packages/zod/src/v4/core/parse.ts", "packages/zod/src/v4/core/schemas.ts", "packages/zod/src/v4/core/checks.ts",
+    "packages/zod/src/v4/core/core.ts", "packages/zod/src/v4/core/compile.ts", "packages/zod/src/v4/core/errors.ts",
+    "packages/zod/src/v4/core/to-json-schema.ts", "packages/zod/src/v4/core/json-schema-processors.ts",
+    "packages/zod/src/v4/core/json-schema-generator.ts",
+]
