@@ -1,0 +1,176 @@
+diff --git a/packages/zod/src/v4/core/schemas.ts b/packages/zod/src/v4/core/schemas.ts
+index 2991ecb..4653260 100644
+--- a/packages/zod/src/v4/core/schemas.ts
++++ b/packages/zod/src/v4/core/schemas.ts
+@@ -23,8 +23,12 @@ export interface ParseContext<T extends errors.$ZodIssueBase = never> {
+   readonly jitless?: boolean;
+   /** Abort validation after the first error. Default `false`. */
+   // readonly abortEarly?: boolean;
++  /** Coerce primitives of the given kinds, or all of them with `true`. Default `false`. */
++  readonly coerce?: boolean | readonly CoerceKind[];
+ }
+ 
++export type CoerceKind = "string" | "number" | "boolean" | "bigint" | "date";
++
+ /** @internal */
+ export interface ParseContextInternal<T extends errors.$ZodIssueBase = never> extends ParseContext<T> {
+   readonly async?: boolean | undefined;
+@@ -34,6 +38,16 @@ export interface ParseContextInternal<T extends errors.$ZodIssueBase = never> ex
+   readonly abortEarly?: boolean;
+ }
+ 
++// per-parse coercion, layered over the static `def.coerce`; null, undefined and NaN are never coerced
++function coerces(ctx: ParseContextInternal, kind: CoerceKind): boolean {
++  const coerce = ctx.coerce;
++  return coerce === true || (typeof coerce === "object" && coerce.includes(kind));
++}
++
++function coercible(input: unknown): boolean {
++  return input !== null && input !== undefined && !Number.isNaN(input);
++}
++
+ /** Gives a container cycle support: `attach` wraps its parse, and `alloc` registers the object it builds into before any child is parsed so a reference back to the same input resolves to it. */
+ export interface $ZodMemoizer {
+   attach(inst: $ZodType): void;
+@@ -400,11 +414,15 @@ export const $ZodString: core.$constructor<$ZodString> = /*@__PURE__*/ core.$con
+   $ZodType.init(inst, def);
+   // a format's own pattern, else unbounded; a template literal derives the check-aware form itself
+   inst._zod.pattern = (def as $ZodStringFormatDef).pattern ?? regexes.anyString;
+-  inst._zod.parse = (payload, _) => {
++  inst._zod.parse = (payload, _ctx) => {
+     if (def.coerce)
+       try {
+         payload.value = String(payload.value);
+       } catch (_) {}
++    if (typeof payload.value !== "string" && coerces(_ctx, "string") && coercible(payload.value))
++      try {
++        payload.value = String(payload.value);
++      } catch (_) {}
+ 
+     if (typeof payload.value === "string") return payload;
+ 
+@@ -1335,6 +1353,10 @@ export const $ZodNumber: core.$constructor<$ZodNumber> = /*@__PURE__*/ core.$con
+       try {
+         payload.value = Number(payload.value);
+       } catch (_) {}
++    if (typeof payload.value !== "number" && coerces(_ctx, "number") && coercible(payload.value))
++      try {
++        payload.value = Number(payload.value);
++      } catch (_) {}
+     const input = payload.value;
+     if (typeof input === "number" && !Number.isNaN(input) && Number.isFinite(input)) {
+       return payload;
+@@ -1422,6 +1444,8 @@ export const $ZodBoolean: core.$constructor<$ZodBoolean> = /*@__PURE__*/ core.$c
+         try {
+           payload.value = Boolean(payload.value);
+         } catch (_) {}
++      if (typeof payload.value !== "boolean" && coerces(_ctx, "boolean") && coercible(payload.value))
++        payload.value = Boolean(payload.value);
+       const input = payload.value;
+       if (typeof input === "boolean") return payload;
+       payload.issues.push({
+@@ -1475,6 +1499,10 @@ export const $ZodBigInt: core.$constructor<$ZodBigInt> = /*@__PURE__*/ core.$con
+       try {
+         payload.value = BigInt(payload.value);
+       } catch (_) {}
++    if (typeof payload.value !== "bigint" && coerces(_ctx, "bigint") && coercible(payload.value))
++      try {
++        payload.value = BigInt(payload.value);
++      } catch (_) {}
+ 
+     if (typeof payload.value === "bigint") return payload;
+     payload.issues.push({
+@@ -1803,6 +1831,11 @@ export const $ZodDate: core.$constructor<$ZodDate> = /*@__PURE__*/ core.$constru
+         payload.value = new Date(payload.value as string | number | Date);
+       } catch (_err: any) {}
+     }
++    if (!(payload.value instanceof Date) && coerces(_ctx, "date") && coercible(payload.value)) {
++      try {
++        payload.value = new Date(payload.value as string | number | Date);
++      } catch (_err: any) {}
++    }
+     const input = payload.value;
+ 
+     const isDate = input instanceof Date;
+@@ -2515,10 +2548,7 @@ export const $ZodUnion: core.$constructor<$ZodUnion> = /*@__PURE__*/ core.$const
+ 
+   const first = def.options.length === 1 ? def.options[0]._zod.run : null;
+ 
+-  inst._zod.parse = (payload, ctx) => {
+-    if (first) {
+-      return first(payload, ctx);
+-    }
++  const runOptions = (payload: ParsePayload, ctx: ParseContextInternal): util.MaybeAsync<ParsePayload> => {
+     let async = false;
+ 
+     const results: util.MaybeAsync<ParsePayload>[] = [];
+@@ -2544,8 +2574,27 @@ export const $ZodUnion: core.$constructor<$ZodUnion> = /*@__PURE__*/ core.$const
+       return handleUnionResults(results as ParsePayload[], payload, inst, ctx);
+     });
+   };
++
++  inst._zod.parse = (payload, ctx) => {
++    if (first) {
++      return first(payload, ctx);
++    }
++    // an option that takes the input as is wins over one that needs coercion
++    if (!ctx.coerce) return runOptions(payload, ctx);
++    return andThen(runOptions(payload, { ...ctx, coerce: false }), (exact) => {
++      if (exact.issues.length === 0) return exact;
++      return andThen(runOptions({ value: payload.value, issues: [] }, ctx), (coerced) =>
++        coerced.issues.length ? exact : coerced
++      );
++    });
++  };
+ });
+ 
++// runs `next` now, or once `value` settles
++function andThen<T, U>(value: util.MaybeAsync<T>, next: (value: T) => util.MaybeAsync<U>): util.MaybeAsync<U> {
++  return value instanceof Promise ? value.then(next) : next(value);
++}
++
+ function handleExclusiveUnionResults(
+   results: ParsePayload[],
+   final: ParsePayload,
+@@ -2598,10 +2647,7 @@ export const $ZodXor: core.$constructor<$ZodXor> = /*@__PURE__*/ core.$construct
+ 
+   const first = def.options.length === 1 ? def.options[0]._zod.run : null;
+ 
+-  inst._zod.parse = (payload, ctx) => {
+-    if (first) {
+-      return first(payload, ctx);
+-    }
++  const runOptions = (payload: ParsePayload, ctx: ParseContextInternal): util.MaybeAsync<ParsePayload[]> => {
+     let async = false;
+ 
+     const results: util.MaybeAsync<ParsePayload>[] = [];
+@@ -2621,9 +2667,26 @@ export const $ZodXor: core.$constructor<$ZodXor> = /*@__PURE__*/ core.$construct
+       }
+     }
+ 
+-    if (!async) return handleExclusiveUnionResults(results as ParsePayload[], payload, inst, ctx);
+-    return Promise.all(results).then((results) => {
+-      return handleExclusiveUnionResults(results as ParsePayload[], payload, inst, ctx);
++    return async ? Promise.all(results) : (results as ParsePayload[]);
++  };
++
++  inst._zod.parse = (payload, ctx) => {
++    if (first) {
++      return first(payload, ctx);
++    }
++    // coercion only applies when no option accepts the input as is
++    if (!ctx.coerce)
++      return andThen(runOptions(payload, ctx), (results) => handleExclusiveUnionResults(results, payload, inst, ctx));
++    return andThen(runOptions(payload, { ...ctx, coerce: false }), (exact) => {
++      if (exact.some((r) => r.issues.length === 0)) return handleExclusiveUnionResults(exact, payload, inst, ctx);
++      return andThen(runOptions({ value: payload.value, issues: [] }, ctx), (coerced) =>
++        handleExclusiveUnionResults(
++          coerced.some((r) => r.issues.length === 0) ? coerced : exact,
++          payload,
++          inst,
++          ctx
++        )
++      );
+     });
+   };
+ });

@@ -1,0 +1,14 @@
+[
+"packages/zod/src/v4/classic/tests/feature-parse-coerce-option.test.ts::parse coerce array limits coercion to listed kinds",
+"packages/zod/src/v4/classic/tests/feature-parse-coerce-option.test.ts::parse coerce leaves null, undefined, NaN and target-typed values untouched",
+"packages/zod/src/v4/classic/tests/feature-parse-coerce-option.test.ts::parse coerce unusable results fail with invalid_type",
+"packages/zod/src/v4/classic/tests/feature-parse-coerce-option.test.ts::parse coerce: [] and coerce: false coerce nothing",
+"packages/zod/src/v4/classic/tests/feature-parse-coerce-option.test.ts::parse coerce: true coerces number, string, boolean, bigint, date",
+"packages/zod/src/v4/classic/tests/feature-parse-coerce-option.test.ts::z.union coerce async",
+"packages/zod/src/v4/classic/tests/feature-parse-coerce-option.test.ts::z.union coerce async with a single-element coerce array",
+"packages/zod/src/v4/classic/tests/feature-parse-coerce-option.test.ts::z.union coerce fallback with a single-element coerce array",
+"packages/zod/src/v4/classic/tests/feature-parse-coerce-option.test.ts::z.union coerce falls back to coercion when no option matches as is",
+"packages/zod/src/v4/classic/tests/feature-parse-coerce-option.test.ts::z.union coerce prefers exact matches over coerced ones",
+"packages/zod/src/v4/classic/tests/feature-parse-coerce-option.test.ts::z.xor coerce fallback",
+"packages/zod/src/v4/classic/tests/feature-parse-coerce-option.test.ts::z.xor coerce fallback with a single-element coerce array"
+]

@@ -1,0 +1,166 @@
+diff --git a/packages/zod/src/v4/core/schemas.ts b/packages/zod/src/v4/core/schemas.ts
+index 2991ecb..5b1dec3 100644
+--- a/packages/zod/src/v4/core/schemas.ts
++++ b/packages/zod/src/v4/core/schemas.ts
+@@ -23,8 +23,16 @@ export interface ParseContext<T extends errors.$ZodIssueBase = never> {
+   readonly jitless?: boolean;
+   /** Abort validation after the first error. Default `false`. */
+   // readonly abortEarly?: boolean;
++  /**
++   * Coerce primitive inputs for this parse, as if the string/number/boolean/bigint/date schemas were `z.coerce.*`.
++   * `true` coerces all five kinds; an array limits it to the listed kinds. `null`, `undefined` and values that
++   * already have the target type are never coerced, and nothing is coerced when encoding. Default `false`.
++   */
++  readonly coerce?: boolean | readonly $ZodCoerceKind[];
+ }
+ 
++export type $ZodCoerceKind = "string" | "number" | "boolean" | "bigint" | "date";
++
+ /** @internal */
+ export interface ParseContextInternal<T extends errors.$ZodIssueBase = never> extends ParseContext<T> {
+   readonly async?: boolean | undefined;
+@@ -400,8 +408,8 @@ export const $ZodString: core.$constructor<$ZodString> = /*@__PURE__*/ core.$con
+   $ZodType.init(inst, def);
+   // a format's own pattern, else unbounded; a template literal derives the check-aware form itself
+   inst._zod.pattern = (def as $ZodStringFormatDef).pattern ?? regexes.anyString;
+-  inst._zod.parse = (payload, _) => {
+-    if (def.coerce)
++  inst._zod.parse = (payload, ctx) => {
++    if (def.coerce || util.ctxCoerces(ctx, "string", payload.value))
+       try {
+         payload.value = String(payload.value);
+       } catch (_) {}
+@@ -1331,7 +1339,7 @@ export const $ZodNumber: core.$constructor<$ZodNumber> = /*@__PURE__*/ core.$con
+ 
+   inst._zod.pattern = regexes.number;
+   inst._zod.parse = (payload, _ctx) => {
+-    if (def.coerce)
++    if (def.coerce || util.ctxCoerces(_ctx, "number", payload.value))
+       try {
+         payload.value = Number(payload.value);
+       } catch (_) {}
+@@ -1418,7 +1426,7 @@ export const $ZodBoolean: core.$constructor<$ZodBoolean> = /*@__PURE__*/ core.$c
+     inst._zod.pattern = regexes.boolean;
+ 
+     inst._zod.parse = (payload, _ctx) => {
+-      if (def.coerce)
++      if (def.coerce || util.ctxCoerces(_ctx, "boolean", payload.value))
+         try {
+           payload.value = Boolean(payload.value);
+         } catch (_) {}
+@@ -1471,7 +1479,7 @@ export const $ZodBigInt: core.$constructor<$ZodBigInt> = /*@__PURE__*/ core.$con
+   inst._zod.pattern = regexes.bigint;
+ 
+   inst._zod.parse = (payload, _ctx) => {
+-    if (def.coerce)
++    if (def.coerce || util.ctxCoerces(_ctx, "bigint", payload.value))
+       try {
+         payload.value = BigInt(payload.value);
+       } catch (_) {}
+@@ -1798,7 +1806,7 @@ export const $ZodDate: core.$constructor<$ZodDate> = /*@__PURE__*/ core.$constru
+   $ZodType.init(inst, def);
+ 
+   inst._zod.parse = (payload, _ctx) => {
+-    if (def.coerce) {
++    if (def.coerce || util.ctxCoerces(_ctx, "date", payload.value)) {
+       try {
+         payload.value = new Date(payload.value as string | number | Date);
+       } catch (_err: any) {}
+@@ -2515,7 +2523,7 @@ export const $ZodUnion: core.$constructor<$ZodUnion> = /*@__PURE__*/ core.$const
+ 
+   const first = def.options.length === 1 ? def.options[0]._zod.run : null;
+ 
+-  inst._zod.parse = (payload, ctx) => {
++  const parseOptions: $ZodType["_zod"]["parse"] = (payload, ctx) => {
+     if (first) {
+       return first(payload, ctx);
+     }
+@@ -2544,8 +2552,26 @@ export const $ZodUnion: core.$constructor<$ZodUnion> = /*@__PURE__*/ core.$const
+       return handleUnionResults(results as ParsePayload[], payload, inst, ctx);
+     });
+   };
++  inst._zod.parse = first ? parseOptions : exactFirst(parseOptions);
+ });
+ 
++/**
++ * With the parse-level `coerce` option, an option that accepts the input as it is beats one that only accepts it once
++ * coerced: the options are tried without coercion first, and only if none settles the result is the union parsed again
++ * with coercion on. `settled` says whether a non-coercing result is final even though it has issues.
++ */
++function exactFirst(
++  parse: $ZodType["_zod"]["parse"],
++  settled?: (result: ParsePayload) => boolean
++): $ZodType["_zod"]["parse"] {
++  return (payload, ctx) => {
++    if (!util.ctxCanCoerce(ctx)) return parse(payload, ctx);
++    const exact = parse({ value: payload.value, issues: [] }, util.ctxWithoutCoerce(ctx));
++    const next = (r: ParsePayload) => (r.issues.length === 0 || settled?.(r) ? r : parse(payload, ctx));
++    return exact instanceof Promise ? exact.then(next) : next(exact);
++  };
++}
++
+ function handleExclusiveUnionResults(
+   results: ParsePayload[],
+   final: ParsePayload,
+@@ -2598,7 +2624,7 @@ export const $ZodXor: core.$constructor<$ZodXor> = /*@__PURE__*/ core.$construct
+ 
+   const first = def.options.length === 1 ? def.options[0]._zod.run : null;
+ 
+-  inst._zod.parse = (payload, ctx) => {
++  const parseOptions: $ZodType["_zod"]["parse"] = (payload, ctx) => {
+     if (first) {
+       return first(payload, ctx);
+     }
+@@ -2626,6 +2652,10 @@ export const $ZodXor: core.$constructor<$ZodXor> = /*@__PURE__*/ core.$construct
+       return handleExclusiveUnionResults(results as ParsePayload[], payload, inst, ctx);
+     });
+   };
++  // several exact matches are a final xor failure too: coercing could only add more
++  inst._zod.parse = first
++    ? parseOptions
++    : exactFirst(parseOptions, (r) => r.issues.length === 1 && !!(r.issues[0] as any).matches);
+ });
+ 
+ //////////////////////////////////////////////////////
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 8835801..622a29e 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -954,6 +954,37 @@ export function attachSchema(issues: errors.$ZodRawIssue[], start: number, inst:
+   }
+ }
+ 
++/** Whether the parse-level `coerce` option asks for `value` to be coerced to the primitive `kind`. */
++export function ctxCoerces(
++  ctx: schemas.ParseContextInternal | undefined,
++  kind: schemas.$ZodCoerceKind,
++  value: unknown
++): boolean {
++  const mode = ctx?.coerce;
++  if (!mode || ctx?.direction === "backward") return false;
++  if (value === null || value === undefined) return false;
++  if (mode !== true && !(Array.isArray(mode) && (mode as readonly string[]).includes(kind))) return false;
++  return kind === "date" ? !(value instanceof Date) : typeof value !== kind;
++}
++
++/** Whether the parse-level `coerce` option could coerce anything in this parse. */
++export function ctxCanCoerce(ctx: schemas.ParseContextInternal | undefined): boolean {
++  const mode = ctx?.coerce;
++  if (!mode || ctx?.direction === "backward") return false;
++  return mode === true || (Array.isArray(mode) && mode.length > 0);
++}
++
++/**
++ * A copy of `ctx` with coercion switched off, for a trial parse whose outcome must not leak into the real one. Symbol-keyed
++ * own properties are dropped too: the memoizer keeps its per-parse cache on the context under a symbol, and results
++ * cached by a non-coercing trial would be wrong for the coercing parse.
++ */
++export function ctxWithoutCoerce(ctx: schemas.ParseContextInternal): schemas.ParseContextInternal {
++  const strict: any = { ...ctx, coerce: false };
++  for (const sym of Object.getOwnPropertySymbols(strict)) delete strict[sym];
++  return strict;
++}
++
+ export function finalizeIssue(
+   iss: errors.$ZodRawIssue,
+   ctx: schemas.ParseContextInternal | undefined,

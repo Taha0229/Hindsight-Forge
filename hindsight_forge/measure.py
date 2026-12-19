@@ -26,6 +26,7 @@ from hindsight_forge.engine import (
     EVIDENCE_DIR,
     TASKS_DIR,
     ForgeEngine,
+    _cut_off,
     _never_ran,
     solver_reward,
 )
@@ -70,7 +71,7 @@ def measure(target_name: str, names: list[str], solver_models: list[str] | None 
                           instruction=(task_dir / "instruction.md").read_text())
         logger.info(f"measure {name}: {models} x{runs} ({agent})")
         results = engine.run_solvers(state, attempt)
-        if all(_never_ran(r) for r in results):  # e.g. the network was down: try once more
+        if all(_never_ran(r) or (_cut_off(r) and not r["patch"].strip()) for r in results):  # try once more
             logger.warning(f"measure {name}: no attempt started; running them again")
             results = engine.run_solvers(state, attempt)
         for r in results:

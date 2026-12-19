@@ -1,0 +1,15 @@
+{
+    "job_name": "task-nop",
+    "jobs_dir": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/zod-20261219-072056/harden-zod-parse-coerce-option/jobs",
+    "quiet": true,
+    "agents": [
+        {
+            "name": "nop"
+        }
+    ],
+    "tasks": [
+        {
+            "path": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/zod-20261219-072056/harden-zod-parse-coerce-option/task"
+        }
+    ]
+}

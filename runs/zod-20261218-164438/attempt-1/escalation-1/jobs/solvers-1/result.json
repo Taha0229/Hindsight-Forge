@@ -1,0 +1,74 @@
+{
+    "id": "a2478263-ae9c-4451-94f9-23c1a98b0a2d",
+    "started_at": "2026-12-18T18:01:01.858649",
+    "updated_at": "2026-12-18T18:07:56.296814",
+    "finished_at": "2026-12-18T18:07:56.296814",
+    "n_total_trials": 4,
+    "stats": {
+        "n_completed_trials": 4,
+        "n_errored_trials": 3,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "claude-code__claude-sonnet-5-5__adhoc": {
+                "n_trials": 2,
+                "n_errors": 1,
+                "metrics": [
+                    {
+                        "mean": 1.0
+                    }
+                ],
+                "pass_at_k": {
+                    "2": 1.0
+                },
+                "reward_stats": {
+                    "reward": {
+                        "1.0": [
+                            "task__sQRdKDq",
+                            "task__az8NEKs"
+                        ]
+                    }
+                },
+                "exception_stats": {
+                    "ApiRateLimitError": [
+                        "task__az8NEKs"
+                    ]
+                }
+            },
+            "claude-code__claude-haiku-5-5__adhoc": {
+                "n_trials": 2,
+                "n_errors": 2,
+                "metrics": [
+                    {
+                        "mean": 0.5
+                    }
+                ],
+                "pass_at_k": {
+                    "2": 1.0
+                },
+                "reward_stats": {
+                    "reward": {
+                        "0.0": [
+                            "task__WNVqSMC"
+                        ],
+                        "1.0": [
+                            "task__FHfGBwZ"
+                        ]
+                    }
+                },
+                "exception_stats": {
+                    "ApiRateLimitError": [
+                        "task__WNVqSMC",
+                        "task__FHfGBwZ"
+                    ]
+                }
+            }
+        },
+        "n_input_tokens": 1304717,
+        "n_cache_tokens": 1165300,
+        "n_output_tokens": 61529,
+        "cost_usd": 0.36418547
+    }
+}

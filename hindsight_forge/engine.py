@@ -978,11 +978,14 @@ class ForgeEngine:
             return Command(goto=N.ACCEPT.value, update={"attempt": attempt})
         tests_dir = self._tests_dir(attempt)
 
-        if "runs" not in attempt.solver:
+        def unusable(runs: list[dict]) -> bool:  # no attempt that could count: never started, or cut off empty
+            return all(_never_ran(r) or (_cut_off(r) and not r.get("patch", "").strip()) for r in runs)
+
+        if "runs" not in attempt.solver or unusable(attempt.solver["runs"]):  # stored runs may all be unusable
             attempt.solver["runs"] = self.run_solvers(state, attempt)
             attempt.solver["agent"] = state.solver_agent
-            if all(_never_ran(r) for r in attempt.solver["runs"]):  # e.g. the network was down: try once more
-                logger.warning(f"[attempt {attempt.number}] no solver attempt started; running them again")
+            if unusable(attempt.solver["runs"]):  # e.g. the network was down: try once more
+                logger.warning(f"[attempt {attempt.number}] no solver attempt could count; running them again")
                 attempt.solver["runs"] = self.run_solvers(state, attempt)
 
         unfair, misled = [], []

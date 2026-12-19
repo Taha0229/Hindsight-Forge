@@ -1,0 +1,11 @@
+{
+    "task": {
+        "path": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/zod-20261218-164438/attempt-1/escalation-1/task"
+    },
+    "trial_name": "task__MkpuRKK",
+    "trials_dir": "/personal-projects/innodata-hackathon/Hindsight-Forge/runs/zod-20261218-164438/attempt-1/escalation-1/jobs/task-nop",
+    "agent": {
+        "name": "nop"
+    },
+    "job_id": "f0c211da-847e-44e2-a0e8-f889cd2cff3a"
+}

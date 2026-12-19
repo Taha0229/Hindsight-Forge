@@ -1,0 +1,24 @@
+{
+ "p2p_total": 2818,
+ "p2p_broken": [
+  "packages/zod/src/v4/core/tests/compile-differential.test.ts::assert mode agrees with the parser and the runtime across generated schemas",
+  "packages/zod/src/v4/core/tests/compile-generative.test.ts::random schemas parse identically through the interpreter and the compiler"
+ ],
+ "f2p_total": 14,
+ "f2p_passed": [
+  "packages/zod/src/v4/classic/tests/feature-parse-coerce-option.test.ts::parse coerce array: only listed kinds are coerced",
+  "packages/zod/src/v4/classic/tests/feature-parse-coerce-option.test.ts::parse coerce does not change the schema",
+  "packages/zod/src/v4/classic/tests/feature-parse-coerce-option.test.ts::parse coerce: async",
+  "packages/zod/src/v4/classic/tests/feature-parse-coerce-option.test.ts::parse coerce: empty array, false and omitted coerce nothing",
+  "packages/zod/src/v4/classic/tests/feature-parse-coerce-option.test.ts::parse coerce: failed coercion gives invalid_type",
+  "packages/zod/src/v4/classic/tests/feature-parse-coerce-option.test.ts::parse coerce: nested schemas",
+  "packages/zod/src/v4/classic/tests/feature-parse-coerce-option.test.ts::parse coerce: true coerces bigints",
+  "packages/zod/src/v4/classic/tests/feature-parse-coerce-option.test.ts::parse coerce: true coerces booleans",
+  "packages/zod/src/v4/classic/tests/feature-parse-coerce-option.test.ts::parse coerce: true coerces dates",
+  "packages/zod/src/v4/classic/tests/feature-parse-coerce-option.test.ts::parse coerce: true coerces numbers",
+  "packages/zod/src/v4/classic/tests/feature-parse-coerce-option.test.ts::parse coerce: true coerces strings",
+  "packages/zod/src/v4/classic/tests/feature-parse-coerce-option.test.ts::parse coerce: true does not rescue NaN",
+  "packages/zod/src/v4/classic/tests/feature-parse-coerce-option.test.ts::parse coerce: true keeps an existing Date as is",
+  "packages/zod/src/v4/classic/tests/feature-parse-coerce-option.test.ts::parse coerce: true leaves null and undefined alone"
+ ]
+}
