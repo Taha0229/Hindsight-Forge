@@ -574,7 +574,9 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "deepagents" },
+    { name = "google-auth" },
     { name = "harbor" },
+    { name = "httpx" },
     { name = "langchain" },
     { name = "langchain-anthropic" },
     { name = "langgraph" },
@@ -590,7 +592,9 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "deepagents", specifier = ">=0.7.45" },
+    { name = "google-auth", specifier = ">=2.63.3" },
     { name = "harbor", specifier = "==0.25.*" },
+    { name = "httpx", specifier = ">=0.28.1" },
     { name = "langchain", specifier = ">=1.5.2" },
     { name = "langchain-anthropic", specifier = ">=1.9.0" },
     { name = "langgraph", specifier = ">=1.2.25" },

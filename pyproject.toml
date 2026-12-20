@@ -6,7 +6,9 @@ readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "deepagents>=0.7.45",
+    "google-auth>=2.63.3",
     "harbor==0.25.*",
+    "httpx>=0.28.1",
     "langchain>=1.5.2",
     "langchain-anthropic>=1.9.0",
     "langgraph>=1.2.25",

@@ -23,6 +23,7 @@ from hindsight_forge.config import (
     DEPTH_LEVELS,
     ESCALATIONS,
     EXPLORER_AMBITION,
+    LLM_PROVIDER,
     MODEL_STEPS,
     RUNS_DIR,
     SOLVER_AGENT,
@@ -30,6 +31,8 @@ from hindsight_forge.config import (
     SOLVER_MODELS,
     SOLVER_RUNS,
     TARGET_MODEL,
+    VERTEX_LOCATION,
+    VERTEX_PROJECT,
     init_langsmith,
     parse_step_models,
     resolve_model,
@@ -72,7 +75,11 @@ def _check_models(models: list[str]) -> bool:
 def check(models: dict[str, str] | None = None, solver_models: list[str] | None = None,
           solver_runs: int | None = None, solver_agent: str | None = None, target_model: str | None = None) -> int:
     """Check the environment: the models each step would use, LangSmith, Harbor and Docker."""
-    print(f"Anthropic API: key {'set' if os.getenv('ANTHROPIC_API_KEY') else 'MISSING (set ANTHROPIC_API_KEY in .env)'}")
+    if LLM_PROVIDER == "vertex":
+        print(f"Vertex AI: project {VERTEX_PROJECT or 'from the application-default credentials'}, "
+              f"location {VERTEX_LOCATION}; solvers through the local proxy")
+    else:
+        print(f"Anthropic API: key {'set' if os.getenv('ANTHROPIC_API_KEY') else 'MISSING (set ANTHROPIC_API_KEY in .env)'}")
     tracing = init_langsmith()
     models, solver_models, solver_runs = _resolve_models(models, solver_models, solver_runs)
     print("Models:")

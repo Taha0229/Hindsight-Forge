@@ -4,7 +4,7 @@ Hindsight Forge turns one pinned commit of a repository (first target: pallets/c
 
 ## Setup
 
-Requirements: [uv](https://docs.astral.sh/uv/), Docker, Git, and an Anthropic API key.
+Requirements: [uv](https://docs.astral.sh/uv/), Docker, Git, and an Anthropic API key or Google Cloud credentials for Claude on Vertex AI (see [Models](#models)).
 
 ```bash
 uv sync                                    # Python 3.12, LangGraph, LangChain, deep agents, Harbor 0.25
@@ -221,7 +221,16 @@ With type checking on, vitest reports each test twice (run and type-checked); th
 
 ## Models
 
-Claude through the Anthropic API, called with LangChain's `ChatAnthropic` (`hindsight_forge/llm.py`). By default every pipeline step uses Claude Sonnet 5.5 (`claude-sonnet-5-5`), and the solver check runs Claude Sonnet 5.5 and Claude Haiku 5.5 (`claude-haiku-5-5`), two runs each.
+Claude through the Anthropic API or Google Cloud's Vertex AI, called with LangChain's `ChatAnthropic` (`hindsight_forge/llm.py`). `HF_LLM_PROVIDER` picks the provider for the pipeline's steps and the solvers:
+
+| `HF_LLM_PROVIDER` | Credentials | Solvers (Claude Code in Harbor) |
+|---|---|---|
+| `anthropic` (default) | `ANTHROPIC_API_KEY` | the Claude subscription when `CLAUDE_CODE_OAUTH_TOKEN` is set (`HF_SOLVER_AUTH=api` for the key), else the key |
+| `vertex` | application-default credentials (`gcloud auth application-default login`); `HF_VERTEX_PROJECT` (default: the credentials' project), `HF_VERTEX_LOCATION` (default `global`) | Vertex through a local proxy (`hindsight_forge/vertex_proxy.py`): the containers get only its address and a key made for the run; the proxy adds a fresh Google token and forwards only Anthropic model calls in the project. No credential enters a container |
+
+On Vertex an organisation policy may block native structured output for some models (on our project, Opus and Haiku 5.5); steps that need it then ask for the JSON in the prompt and validate it. Sonnet 5.5 has it. `python -m hindsight_forge.vertex_proxy -- harbor run ...` runs any Harbor job (a benchmark, say) on Vertex the same way.
+
+By default every pipeline step uses Claude Sonnet 5.5 (`claude-sonnet-5-5`), and the solver check runs Claude Sonnet 5.5 and Claude Haiku 5.5 (`claude-haiku-5-5`), two runs each.
 
 Each step that calls a model has its own, and an agent is built with its step's model each time the step runs:
 

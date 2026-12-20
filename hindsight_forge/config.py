@@ -23,7 +23,22 @@ TARGETS_DIR = BASE_DIR / "targets"
 # The hackathon guide requires Harbor 0.25.x (pinned in pyproject.toml).
 HARBOR_VERSION_PREFIX = "0.25."
 
-# Claude through the Anthropic API (ANTHROPIC_API_KEY)
+# Where Claude runs, for the pipeline's steps and for the Claude Code solvers (HF_LLM_PROVIDER):
+# - anthropic: the Anthropic API with ANTHROPIC_API_KEY; locally the solvers use the Claude
+#   subscription when CLAUDE_CODE_OAUTH_TOKEN is set (HF_SOLVER_AUTH=api to use the key).
+# - vertex: Claude on Google Cloud Vertex AI with the application-default credentials
+#   (`gcloud auth application-default login`). HF_VERTEX_PROJECT defaults to the credentials'
+#   project, HF_VERTEX_LOCATION to `global`. The solvers reach Vertex through a local proxy that
+#   adds the credentials, so they never enter the task containers (vertex_proxy.py).
+LLM_PROVIDERS = ("anthropic", "vertex")
+LLM_PROVIDER = os.getenv("HF_LLM_PROVIDER", "anthropic").strip().lower()
+if LLM_PROVIDER not in LLM_PROVIDERS:
+    raise ValueError(f"HF_LLM_PROVIDER must be one of {', '.join(LLM_PROVIDERS)}, not {LLM_PROVIDER!r}")
+VERTEX_PROJECT = os.getenv("HF_VERTEX_PROJECT", "")
+VERTEX_LOCATION = os.getenv("HF_VERTEX_LOCATION", "global")
+# Where the task containers find the proxy: the host's address on Docker's default bridge.
+VERTEX_PROXY_HOST = os.getenv("HF_VERTEX_PROXY_HOST", "172.17.0.1")
+
 HAIKU = "claude-haiku-5-5"
 SONNET = "claude-sonnet-5-5"
 OPUS = "claude-opus-5-5"

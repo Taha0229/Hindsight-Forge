@@ -7,9 +7,11 @@ import sys
 import tomllib
 from pathlib import Path
 
+from hindsight_forge.config import LLM_PROVIDER
 from hindsight_forge.languages import PYTHON, Language, language_of
 from hindsight_forge.states import ForgeState
 from hindsight_forge.utils import run
+from hindsight_forge.vertex_proxy import vertex_proxy, without_anthropic_credentials
 from hindsight_forge.workspace import TEMPLATES
 
 # The project's pinned Harbor (0.25.x), next to this interpreter; else whatever is on PATH.
@@ -119,23 +121,31 @@ def solver_copy(task_dir: Path, dest: Path) -> Path:
 def harbor_solve(task_dir: Path, models: list[str], runs: int, jobs_dir: Path, job_name: str) -> list[dict]:
     """Claude Code attempts the task through Harbor, as a solver would: `runs` trials per model, at once.
 
-    It sees only the instruction and the repository; web search and fetch are off. Locally it runs on
-    the Claude subscription when CLAUDE_CODE_OAUTH_TOKEN is set (HF_SOLVER_AUTH=api to use the key),
-    otherwise on ANTHROPIC_API_KEY. One record per trial: the model, the source patch it left
-    (collected by the task's own hook) and Harbor's reward.
+    It sees only the instruction and the repository; web search and fetch are off. With
+    HF_LLM_PROVIDER=vertex it runs on Vertex AI through a local proxy (vertex_proxy.py), and no
+    Anthropic credential enters the container. Otherwise it runs locally on the Claude subscription
+    when CLAUDE_CODE_OAUTH_TOKEN is set (HF_SOLVER_AUTH=api to use the key), else on ANTHROPIC_API_KEY.
+    One record per trial: the model, the source patch it left (collected by the task's own hook) and
+    Harbor's reward.
     """
-    env = dict(os.environ)
-    if env.get("CLAUDE_CODE_OAUTH_TOKEN") and env.get("HF_SOLVER_AUTH", "").lower() != "api":
-        env["CLAUDE_FORCE_OAUTH"] = "1"
     model_args = [arg for model in models for arg in ("-m", f"anthropic/{model}")]
     task = solver_copy(task_dir, jobs_dir.parent / "solver_task")
     # The trials run at once; the job gets their time limit, plus setup and grading.
     agent_timeout = tomllib.loads((task_dir / "task.toml").read_text()).get("agent", {}).get("timeout_sec", 1800)
-    run([str(HARBOR), "run", "-p", str(task), "-a", "claude-code", *model_args, "-k", str(runs),
-         "-n", str(len(models) * runs), "-o", str(jobs_dir), "--job-name", job_name,
-         "--agent-setup-timeout-multiplier", "3",  # in case the preinstalled Claude Code is not found
-         "--ak", "disable_web_search=true", "-q", "-y"], timeout=max(7200, int(agent_timeout) + 3600),
-        check=False, env=env)
+    command = [str(HARBOR), "run", "-p", str(task), "-a", "claude-code", *model_args, "-k", str(runs),
+               "-n", str(len(models) * runs), "-o", str(jobs_dir), "--job-name", job_name,
+               "--agent-setup-timeout-multiplier", "3",  # in case the preinstalled Claude Code is not found
+               "--ak", "disable_web_search=true", "-q", "-y"]
+    timeout = max(7200, int(agent_timeout) + 3600)
+    if LLM_PROVIDER == "vertex":
+        with vertex_proxy() as proxy:
+            run(command + proxy.harbor_args(), timeout=timeout, check=False,
+                env=without_anthropic_credentials(dict(os.environ)))
+    else:
+        env = dict(os.environ)
+        if env.get("CLAUDE_CODE_OAUTH_TOKEN") and env.get("HF_SOLVER_AUTH", "").lower() != "api":
+            env["CLAUDE_FORCE_OAUTH"] = "1"
+        run(command, timeout=timeout, check=False, env=env)
 
     records = []
     for result_file in sorted((jobs_dir / job_name).glob("*/result.json")):
