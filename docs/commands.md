@@ -74,7 +74,7 @@ This overview shows:
 
 It also needs about 150 columns.
 
-**In the browser.** The local copy of the site reads the same `tasks/`, `evidence/` and `runs/` folders. A task accepted a minute ago appears after a page reload. From the `Hindsight-Forge-Web` folder:
+**In the browser.** The local copy of the site reads `tasks/`, `evidence/` and `runs/` from the folder that `PIPELINE_DIR` in `Hindsight-Forge-Web/.env.local` names. Point it at this folder to see the current library; a task accepted a minute ago then appears after a page reload. From the `Hindsight-Forge-Web` folder:
 
 ```bash
 docker compose -f docker-compose.yml -f compose.local.yml --env-file .env.local up -d --build

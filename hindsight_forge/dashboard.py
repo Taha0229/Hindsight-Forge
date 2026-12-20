@@ -302,8 +302,8 @@ def overview(console: Console) -> None:
         new_upstream = not t["upstream"].get("f2p_passing_on_main")
         shortcut = t["red_team"].get("shortcut_found")
         by_model = t["solver"].get("by_model") or {}
-        if not by_model and t["solver"].get("runs"):  # tasks made before per-model counts
-            runs_ = t["solver"]["runs"]
+        # Tasks made before per-model counts; attempts cut short (no reward) are not results.
+        if not by_model and (runs_ := [r for r in t["solver"].get("runs", []) if r.get("reward") is not None]):
             by_model = {DEFAULT_MODEL: f"{sum(r['reward'] == 1.0 for r in runs_)}/{len(runs_)}"}
         retries = len(failure_cases(t))
         matrix.add_row(
