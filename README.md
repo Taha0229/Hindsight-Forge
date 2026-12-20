@@ -16,7 +16,7 @@ Optional settings in `.env`: the models (see [Models](#models)) and `HF_RUNS_DIR
 
 ## Run
 
-One run keeps exploring until `--tasks` tasks are accepted (default 5) or `--max-explorations` is reached (default 12).
+One run keeps exploring until `--tasks` tasks are accepted (default 5) or `--max-explorations` is reached (default 12). [docs/commands.md](docs/commands.md) collects the everyday commands: start a run, watch it live, browse earlier runs and inspect one task.
 
 ```bash
 uv run hindsight-forge run                           # 5 tasks from click 8.5.1 (targets/click.toml)

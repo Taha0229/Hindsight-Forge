@@ -1,0 +1,103 @@
+{
+  "run_id": "zod-20261219-104914",
+  "target": {
+    "name": "zod",
+    "language": "typescript",
+    "repo_url": "https://github.com/colinhacks/zod.git",
+    "ref": "v4.6.7",
+    "license": "MIT",
+    "src_dirs": [
+      "packages/zod/src"
+    ],
+    "test_dir": "packages/zod/src/v4/classic/tests",
+    "map_exclude": [
+      "*/tests/*",
+      "*/locales/*",
+      "*.test.ts",
+      "packages/zod/src/v3/*",
+      "*mini/*"
+    ],
+    "probe_hint": ". Import the package as `import * as z from \"zod\"`; it resolves to the source",
+    "environment": {
+      "base_image": "node:24-bookworm-slim",
+      "system_packages": [
+        "curl",
+        "python3"
+      ],
+      "install": "curl -fsSL https://raw.githubusercontent.com/nubjs/nub/0ae8783f1f93763c56dfc827892cfb679e8a0a77/install.sh | bash -s -- 0.8.3 && nub install --frozen-lockfile",
+      "test_command": "nub exec --node vitest run --project zod --testTimeout=60000 --hookTimeout=60000",
+      "probe_command": "nub --conditions @zod/source {probe}",
+      "env": {
+        "PATH": "/root/.nub/bin:$PATH",
+        "NO_COLOR": "1"
+      }
+    },
+    "scope": {
+      "max_files": 6,
+      "max_lines": 400,
+      "interface": {
+        "paths": [
+          "packages/zod/src/v4/classic/*",
+          "packages/zod/src/v4/mini/*"
+        ],
+        "hint": "The two public APIs users call: classic (`z.string().min(3)`, methods on the schema classes) and mini (`z.string().check(z.minLength(3))`). A feature usually needs both."
+      },
+      "middle": {
+        "paths": [
+          "packages/zod/src/v4/core/api.ts",
+          "packages/zod/src/v4/core/util.ts",
+          "packages/zod/src/v4/core/regexes.ts"
+        ],
+        "hint": "The builders both APIs call (`core/api.ts`, e.g. `_string`, `_email`), shared helpers (`core/util.ts`, `core/regexes.ts`) and the error-message translations (`locales/`)."
+      },
+      "core": {
+        "paths": [
+          "packages/zod/src/v4/core/parse.ts",
+          "packages/zod/src/v4/core/schemas.ts",
+          "packages/zod/src/v4/core/checks.ts",
+          "packages/zod/src/v4/core/core.ts",
+          "packages/zod/src/v4/core/compile.ts",
+          "packages/zod/src/v4/core/errors.ts",
+          "packages/zod/src/v4/core/to-json-schema.ts",
+          "packages/zod/src/v4/core/json-schema-processors.ts",
+          "packages/zod/src/v4/core/json-schema-generator.ts"
+        ],
+        "hint": "The engine: `parse.ts` (parse and safeParse, which every call goes through), `schemas.ts` (each schema type's parsing logic), `checks.ts` (refinements such as length limits and formats), `core.ts` (how schema classes are constructed), `compile.ts` (turns a schema into a generated parser function), `errors.ts` (issues and error formatting) and the JSON Schema conversion (`to-json-schema.ts`, `json-schema-processors.ts`)."
+      }
+    }
+  },
+  "base_ref": "v4.6.7",
+  "base_commit": "b500a2ee95134f81d74da7911d7378dd2853d042",
+  "harbor_version": "0.25.0",
+  "models": {
+    "map": "claude-sonnet-5-5",
+    "explorer": "claude-sonnet-5-5",
+    "spec": "claude-sonnet-5-5",
+    "diversity": "claude-sonnet-5-5",
+    "instruction": "claude-sonnet-5-5",
+    "tests": "claude-sonnet-5-5",
+    "trace": "claude-sonnet-5-5",
+    "upstream": "claude-sonnet-5-5",
+    "mutants": "claude-sonnet-5-5",
+    "equivalence": "claude-sonnet-5-5",
+    "red_team": "claude-sonnet-5-5",
+    "hack_judge": "claude-sonnet-5-5",
+    "fairness": "claude-sonnet-5-5"
+  },
+  "solver_models": [
+    "claude-sonnet-5-5",
+    "claude-haiku-5-5"
+  ],
+  "solver_runs": 2,
+  "solver_agent": "claude-code",
+  "target_model": "claude-sonnet-5-5",
+  "ambition": "hard",
+  "escalate": 0,
+  "breadth": "3",
+  "min_files": 6,
+  "min_lines": 400,
+  "depth": 3,
+  "base_image": "hindsight-forge/zod:b500a2ee9513",
+  "s0_test_summary": "Tests  5482 passed (5482)",
+  "pass_to_pass": 2818
+}

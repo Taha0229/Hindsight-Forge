@@ -1,0 +1,683 @@
+diff --git a/packages/zod/src/v4/classic/schemas.ts b/packages/zod/src/v4/classic/schemas.ts
+index 34aca44..f7a1392 100644
+--- a/packages/zod/src/v4/classic/schemas.ts
++++ b/packages/zod/src/v4/classic/schemas.ts
+@@ -154,6 +154,16 @@ export interface ZodType<
+    * const isOptional = schema.safeParse(undefined).success; // true
+    * ```
+    */
++  /** Report undeclared keys as `unrecognized_keys` on every object in this schema. */
++  deepStrict(opts?: { allow?: util.AllowedKeyEntry[] }): this;
++  /** Copy undeclared keys through on every object in this schema. */
++  deepLoose(): this;
++  /** Drop undeclared keys on every object in this schema. */
++  deepStrip(): this;
++  /** Let matching undeclared keys pass through, optionally validating their values. */
++  allowKeys(keys: util.AllowedKeyEntry[], valueSchema?: core.SomeType): this;
++  /** The unknown-key policy this schema itself sets. */
++  unknownKeysPolicy(): util.UnknownKeysPolicyInfo;
+   isOptional(): boolean;
+   /**
+    * @deprecated Try safe-parsing `null` (this is what `isNullable` does internally):
+@@ -272,6 +282,21 @@ export const ZodType: core.$constructor<ZodType> = /*@__PURE__*/ core.$construct
+       core.globalRegistry.add(cl, args[0]);
+       return cl;
+     },
++    deepStrict(opts) {
++      return util.deepPolicy(this, "strict", opts);
++    },
++    deepLoose() {
++      return util.deepPolicy(this, "loose");
++    },
++    deepStrip() {
++      return util.deepPolicy(this, "strip");
++    },
++    allowKeys(keys, valueSchema) {
++      return util.allowKeys(this, keys, valueSchema as any);
++    },
++    unknownKeysPolicy() {
++      return util.unknownKeysPolicyOf(this);
++    },
+     isOptional() {
+       return this.safeParse(undefined).success;
+     },
+@@ -1687,19 +1712,19 @@ export const ZodObject: core.$constructor<ZodObject> = /*@__PURE__*/ core.$const
+     },
+     catchall(catchall) {
+       // `mergeDefs` rather than a spread: spreading reads `shape`, and resolving it can mint a whole fresh subtree
+-      return this.clone(util.mergeDefs(this._zod.def, { catchall: catchall as any }));
++      return this.clone(util.mergeDefs(this._zod.def, { catchall: catchall as any, stripped: undefined }));
+     },
+     passthrough() {
+-      return this.clone(util.mergeDefs(this._zod.def, { catchall: unknown() }));
++      return this.clone(util.mergeDefs(this._zod.def, { catchall: unknown(), stripped: undefined }));
+     },
+     loose() {
+-      return this.clone(util.mergeDefs(this._zod.def, { catchall: unknown() }));
++      return this.clone(util.mergeDefs(this._zod.def, { catchall: unknown(), stripped: undefined }));
+     },
+     strict() {
+-      return this.clone(util.mergeDefs(this._zod.def, { catchall: never() }));
++      return this.clone(util.mergeDefs(this._zod.def, { catchall: never(), stripped: undefined }));
+     },
+     strip() {
+-      return this.clone(util.mergeDefs(this._zod.def, { catchall: undefined }));
++      return this.clone(util.mergeDefs(this._zod.def, { catchall: undefined, stripped: true }));
+     },
+     extend(incoming) {
+       return util.extend(this, incoming);
+diff --git a/packages/zod/src/v4/core/compile.ts b/packages/zod/src/v4/core/compile.ts
+index 83cee50..661cdc9 100644
+--- a/packages/zod/src/v4/core/compile.ts
++++ b/packages/zod/src/v4/core/compile.ts
+@@ -167,6 +167,8 @@ export function withParser<T extends SomeType>(schema: T, parser: (input: unknow
+       ctx?.async ||
+       ctx?.direction === "backward" ||
+       ctx?.skipChecks ||
++      ctx?.policy ||
++      util.globalPolicy() ||
+       (ctx as Record<symbol, unknown> | undefined)?.[FALLBACK_FLAG]
+     ) {
+       return originalRun(payload, ctx);
+@@ -199,6 +201,12 @@ export function withParser<T extends SomeType>(schema: T, parser: (input: unknow
+   return clone;
+ }
+ 
++// generated code never sees unknown-key policy, so an active one sends the parse to the runtime
++function hasKeyPolicy(params: unknown): boolean {
++  const p = params as { unknownKeys?: unknown; allowedKeys?: unknown } | undefined;
++  return p?.unknownKeys !== undefined || p?.allowedKeys !== undefined || util.globalPolicy() !== undefined;
++}
++
+ function installCompiledUserMethods<T extends SomeType>(
+   target: T,
+   source: T,
+@@ -210,7 +218,7 @@ function installCompiledUserMethods<T extends SomeType>(
+   if (typeof sourceAny.safeParse === "function") {
+     const originalSafeParse = sourceAny.safeParse;
+     targetAny.safeParse = (data: unknown, params?: unknown) => {
+-      const out = parser(data);
++      const out = hasKeyPolicy(params) ? INVALID : parser(data);
+       if (out !== INVALID) {
+         return { success: true, data: out };
+       }
+@@ -221,7 +229,7 @@ function installCompiledUserMethods<T extends SomeType>(
+   if (typeof sourceAny.parse === "function") {
+     const originalParse = sourceAny.parse;
+     targetAny.parse = (data: unknown, params?: unknown) => {
+-      const out = parser(data);
++      const out = hasKeyPolicy(params) ? INVALID : parser(data);
+       if (out !== INVALID) {
+         return out;
+       }
+@@ -965,6 +973,8 @@ function generateCheck(
+   const def = schema._zod.def;
+   const type = def.type as SupportedSchemaType;
+ 
++  if (def.unknownKeys) throw new ZodCompileUnsupportedError("a deep unknown-key policy");
++
+   // A coercing schema would compile to the bare type test and reject what it should convert; inside a union that reads as a rejected branch, so refuse at codegen.
+   if ((def as { coerce?: boolean }).coerce) {
+     throw new ZodCompileUnsupportedError(`coercion (z.coerce.${type}())`);
+diff --git a/packages/zod/src/v4/core/core.ts b/packages/zod/src/v4/core/core.ts
+index 0f93613..e327606 100644
+--- a/packages/zod/src/v4/core/core.ts
++++ b/packages/zod/src/v4/core/core.ts
+@@ -194,6 +194,10 @@ export interface $ZodConfig {
+   customError?: errors.$ZodErrorMap | undefined;
+   /** Localized error map. Lowest priority. */
+   localeError?: errors.$ZodErrorMap | undefined;
++  /** Default unknown-key mode for objects that inherit no other policy. */
++  unknownKeys?: "strict" | "loose" | "strip" | undefined;
++  /** Default allowed keys for objects that inherit no other policy. */
++  allowedKeys?: import("./util.js").AllowedKeyEntry[] | undefined;
+   /** Disable JIT schema compilation. Useful in environments that disallow `eval`. */
+   jitless?: boolean | undefined;
+   /** Enables parsing input that contains reference cycles. Read when a schema is constructed. */
+diff --git a/packages/zod/src/v4/core/json-schema-processors.ts b/packages/zod/src/v4/core/json-schema-processors.ts
+index 69ec446..fd40bbc 100644
+--- a/packages/zod/src/v4/core/json-schema-processors.ts
++++ b/packages/zod/src/v4/core/json-schema-processors.ts
+@@ -18,7 +18,14 @@ import {
+   initializeContext,
+   processSchema,
+ } from "./to-json-schema.js";
+-import { BIGINT_FORMAT_RANGES, NUMBER_FORMAT_RANGES, assignProp, getEnumValues } from "./util.js";
++import {
++  BIGINT_FORMAT_RANGES,
++  NUMBER_FORMAT_RANGES,
++  assignProp,
++  escapeRegex,
++  getEnumValues,
++  globalPolicy,
++} from "./util.js";
+ 
+ // ==================== CHECK AGGREGATION ====================
+ 
+@@ -462,9 +469,14 @@ export const objectProcessor: Processor<schemas.$ZodObject> = (schema, ctx, _jso
+   }
+ 
+   // catchall
+-  if (def.catchall?._zod.def.type === "never") {
++  const gp = globalPolicy();
++  const pol = params.policy ?? gp;
++  const mode = def.stripped ? "strip" : (pol?.mode ?? gp?.mode);
++  if (def.catchall?._zod.def.type === "never" || (!def.catchall && mode === "strict")) {
+     // strict
+     json.additionalProperties = false;
++  } else if (!def.catchall && mode === "loose") {
++    json.additionalProperties = {};
+   } else if (!def.catchall) {
+     // regular
+     if (ctx.io === "output") json.additionalProperties = false;
+@@ -474,6 +486,19 @@ export const objectProcessor: Processor<schemas.$ZodObject> = (schema, ctx, _jso
+       path: [...params.path, "additionalProperties"],
+     });
+   }
++
++  if (pol?.rules.length) {
++    const patterns: Record<string, JSONSchema.BaseSchema> = {};
++    pol.srcs.forEach((src, i) => {
++      if (typeof src === "function") return;
++      const key = typeof src === "string" ? `^${escapeRegex(src)}$` : src.source;
++      const vs = pol.rules[i]!.schema;
++      patterns[key] = vs
++        ? processSchema(vs, ctx as any, { ...params, path: [...params.path, "patternProperties", key] })
++        : {};
++    });
++    if (Object.keys(patterns).length) (json as any).patternProperties = patterns;
++  }
+ };
+ 
+ export const unionProcessor: Processor<schemas.$ZodUnion> = (schema, ctx, json, params) => {
+diff --git a/packages/zod/src/v4/core/parse.ts b/packages/zod/src/v4/core/parse.ts
+index 8cc0ade..b7f454c 100644
+--- a/packages/zod/src/v4/core/parse.ts
++++ b/packages/zod/src/v4/core/parse.ts
+@@ -11,6 +11,14 @@ function finalizeParams(callee: util.AnyFunc, params: $ParseParams | undefined):
+   return { callee: params?.callee ?? callee, Err: params?.Err };
+ }
+ 
++function mkctx(_ctx: schemas.ParseContext<any> | undefined, async: boolean): schemas.ParseContextInternal {
++  if (!_ctx) return { async };
++  const ctx: any = { ..._ctx, async };
++  if (_ctx.unknownKeys !== undefined || _ctx.allowedKeys !== undefined)
++    ctx.policy = util.compilePolicy(_ctx.unknownKeys, _ctx.allowedKeys);
++  return ctx;
++}
++
+ ///////////        METHODS       ///////////
+ export type $Parse = <T extends schemas.$ZodType>(
+   schema: T,
+@@ -21,7 +29,7 @@ export type $Parse = <T extends schemas.$ZodType>(
+ 
+ export const _parse: (_Err: $ZodErrorClass) => $Parse = (_Err) => {
+   const fn: $Parse = (schema, value, _ctx, _params) => {
+-    const ctx: schemas.ParseContextInternal = _ctx ? { ..._ctx, async: false } : { async: false };
++    const ctx: schemas.ParseContextInternal = mkctx(_ctx, false);
+     const result = schema._zod.run({ value, issues: [] }, ctx);
+     if (result instanceof Promise) {
+       throw new core.$ZodAsyncError();
+@@ -47,7 +55,7 @@ export type $ParseAsync = <T extends schemas.$ZodType>(
+ 
+ export const _parseAsync: (_Err: $ZodErrorClass) => $ParseAsync = (_Err) => {
+   const fn: $ParseAsync = async (schema, value, _ctx, params) => {
+-    const ctx: schemas.ParseContextInternal = _ctx ? { ..._ctx, async: true } : { async: true };
++    const ctx: schemas.ParseContextInternal = mkctx(_ctx, true);
+     let result = schema._zod.run({ value, issues: [] }, ctx);
+     if (result instanceof Promise) result = await result;
+     if (result.issues.length) {
+@@ -69,7 +77,7 @@ export type $SafeParse = <T extends schemas.$ZodType>(
+ ) => util.SafeParseResult<core.output<T>>;
+ 
+ export const _safeParse: (_Err: $ZodErrorClass) => $SafeParse = (_Err) => (schema, value, _ctx) => {
+-  const ctx: schemas.ParseContextInternal = _ctx ? { ..._ctx, async: false } : { async: false };
++  const ctx: schemas.ParseContextInternal = mkctx(_ctx, false);
+   const result = schema._zod.run({ value, issues: [] }, ctx);
+   if (result instanceof Promise) {
+     throw new core.$ZodAsyncError();
+@@ -109,7 +117,7 @@ export type $SafeParseAsync = <T extends schemas.$ZodType>(
+ ) => Promise<util.SafeParseResult<core.output<T>>>;
+ 
+ export const _safeParseAsync: (_Err: $ZodErrorClass) => $SafeParseAsync = (_Err) => async (schema, value, _ctx) => {
+-  const ctx: schemas.ParseContextInternal = _ctx ? { ..._ctx, async: true } : { async: true };
++  const ctx: schemas.ParseContextInternal = mkctx(_ctx, true);
+   let result = schema._zod.run({ value, issues: [] }, ctx);
+   if (result instanceof Promise) result = await result;
+ 
+@@ -140,7 +148,7 @@ export const validate: $Validate = ((
+   _ctx?: schemas.ParseContext<errors.$ZodIssue>
+ ): boolean => {
+   const validator = (schema._zod.bag as CompiledBag).validator;
+-  if (validator !== undefined) {
++  if (validator !== undefined && !_ctx?.unknownKeys && !_ctx?.allowedKeys && !util.globalPolicy()) {
+     if (validator(value) !== COMPILE_INVALID) return true;
+     // a definite sentinel means the runtime would reject, so skip the re-parse; a ctx can still change the answer
+     if (validator.definite === true && _ctx === undefined) return false;
+@@ -153,9 +161,7 @@ function validateFallback(
+   value: unknown,
+   _ctx?: schemas.ParseContext<errors.$ZodIssue>
+ ): boolean {
+-  const ctx: schemas.ParseContextInternal = _ctx
+-    ? { ..._ctx, async: false, abortEarly: true }
+-    : { async: false, abortEarly: true };
++  const ctx: schemas.ParseContextInternal = { ...mkctx(_ctx, false), abortEarly: true };
+   const fallbackRun = (schema._zod.bag as CompiledBag).fallbackRun;
+   let result: unknown;
+   if (fallbackRun) {
+@@ -179,9 +185,7 @@ export type $ValidateAsync = <T extends schemas.$ZodType>(
+ 
+ // no fast path: the compiler keeps async parses on the runtime, because a promise-returning callback that is not declared async compiles to a throw
+ export const validateAsync: $ValidateAsync = async (schema, value, _ctx) => {
+-  const ctx: schemas.ParseContextInternal = _ctx
+-    ? { ..._ctx, async: true, abortEarly: true }
+-    : { async: true, abortEarly: true };
++  const ctx: schemas.ParseContextInternal = { ...mkctx(_ctx, true), abortEarly: true };
+   let result: unknown = schema._zod.run({ value, issues: [] }, ctx);
+   if (result instanceof Promise) result = await result;
+   return (result as schemas.ParsePayload).issues.length === 0;
+diff --git a/packages/zod/src/v4/core/schemas.ts b/packages/zod/src/v4/core/schemas.ts
+index 2991ecb..3cac0b4 100644
+--- a/packages/zod/src/v4/core/schemas.ts
++++ b/packages/zod/src/v4/core/schemas.ts
+@@ -19,6 +19,10 @@ export interface ParseContext<T extends errors.$ZodIssueBase = never> {
+   readonly error?: errors.$ZodErrorMap<T>;
+   /** Include the `input` field in issue objects. Default `false`. */
+   readonly reportInput?: boolean;
++  /** Unknown-key mode for this parse call. */
++  readonly unknownKeys?: util.UnknownKeysMode | undefined;
++  /** Undeclared keys that pass through for this parse call. */
++  readonly allowedKeys?: util.AllowedKeyEntry[] | undefined;
+   /** Skip eval-based fast path. Default `false`. */
+   readonly jitless?: boolean;
+   /** Abort validation after the first error. Default `false`. */
+@@ -30,6 +34,8 @@ export interface ParseContextInternal<T extends errors.$ZodIssueBase = never> ex
+   readonly async?: boolean | undefined;
+   readonly direction?: "forward" | "backward";
+   readonly skipChecks?: boolean;
++  /** @internal inherited unknown-key policy */
++  readonly policy?: util.UnknownKeysPolicy | undefined;
+   /** Set only by `validate`/`validateAsync`. A container may stop before its next child, never inside one, so a map entry and a tuple's fixed items parse whole. */
+   readonly abortEarly?: boolean;
+ }
+@@ -99,6 +105,8 @@ export interface $ZodTypeDef {
+     | "custom";
+   error?: errors.$ZodErrorMap<never> | undefined;
+   checks?: checks.$ZodCheck<never>[];
++  /** @internal deep unknown-key policy applied to this schema's subtree */
++  unknownKeys?: util.UnknownKeysPolicy | undefined;
+ }
+ 
+ export interface _$ZodTypeInternals {
+@@ -321,6 +329,24 @@ export const $ZodType: core.$constructor<$ZodType> = /*@__PURE__*/ core.$constru
+         return runChecks(result, checks, ctx);
+       };
+     }
++
++    const spec = def.unknownKeys;
++    if (spec) {
++      inst._zod.deferred ??= [];
++      inst._zod.deferred.push(() => {
++        const run = inst._zod.run;
++        let lastParent: util.UnknownKeysPolicy | undefined;
++        let lastMerged: util.UnknownKeysPolicy | undefined;
++        inst._zod.run = (payload, ctx) => {
++          const parent = ctx.policy;
++          if (!lastMerged || parent !== lastParent) {
++            lastParent = parent;
++            lastMerged = util.mergePolicy(parent, spec);
++          }
++          return run(payload, { ...ctx, policy: lastMerged });
++        };
++      });
++    }
+   },
+   {
+     // Wrappers extend this by installing a richer factory over it; reading it eagerly would defeat the laziness.
+@@ -2068,6 +2094,7 @@ export interface $ZodObjectDef<Shape extends $ZodShape = $ZodShape> extends $Zod
+   type: "object";
+   shape: Shape;
+   catchall?: $ZodType | undefined;
++  stripped?: boolean | undefined;
+ }
+ 
+ export interface $ZodObjectInternals<
+@@ -2126,14 +2153,16 @@ function handleCatchall(
+   ctx: ParseContextInternal,
+   def: ReturnType<typeof normalizeDef>,
+   inst: $ZodObject,
+-  abortEarly: boolean
++  abortEarly: boolean,
++  mode: util.UnknownKeysMode | undefined,
++  rules: util.AllowRule[] | undefined
+ ) {
+   const unrecognized: string[] = [];
+   const keySet = def.keySet;
+-  const _catchall = def.catchall!._zod;
+-  const t = _catchall.def.type;
+-  const optin = _catchall.optin;
+-  const optout = _catchall.optout;
++  const _catchall = def.catchall?._zod;
++  const t = _catchall ? _catchall.def.type : mode === "strict" ? "never" : mode === "loose" ? "loose" : "strip";
++  const optin = _catchall?.optin;
++  const optout = _catchall?.optout;
+   // starts at 0, not the current length: the shape phase already ran and may have aborted
+   let seen = 0;
+   for (const key in input) {
+@@ -2143,16 +2172,37 @@ function handleCatchall(
+     }
+     // Must precede the __proto__ branch: a declared key is not unrecognized, even though the shape loop deliberately strips __proto__ from the parsed output.
+     if (keySet.has(key)) continue;
++    let rule: util.AllowRule | undefined;
++    if (rules) for (const r of rules) if (r.match(key)) rule = rule ?? r;
+     // Don't copy an undeclared __proto__ into the result; assignment to a plain {} would replace the result prototype. But in strict mode it is still an unknown key, so report it before skipping.
+     if (key === "__proto__") {
+-      if (t === "never") unrecognized.push(key);
++      if (t === "never" && !rule) unrecognized.push(key);
++      continue;
++    }
++    if (rule) {
++      const rs = rule.schema?._zod;
++      if (!rs) {
++        util.assignProp(payload.value as any, key, input[key]);
++        continue;
++      }
++      const r = rs.run({ value: input[key], issues: [] }, ctx);
++      if (r instanceof Promise) {
++        proms.push(r.then((r) => handlePropertyResult(r, payload, key, input, rs.optin, rs.optout)));
++      } else {
++        handlePropertyResult(r, payload, key, input, rs.optin, rs.optout);
++      }
+       continue;
+     }
+     if (t === "never") {
+       unrecognized.push(key);
+       continue;
+     }
+-    const r = _catchall.run({ value: input[key], issues: [] }, ctx);
++    if (t === "strip") continue;
++    if (t === "loose") {
++      util.assignProp(payload.value as any, key, input[key]);
++      continue;
++    }
++    const r = _catchall!.run({ value: input[key], issues: [] }, ctx);
+ 
+     if (r instanceof Promise) {
+       proms.push(r.then((r) => handlePropertyResult(r, payload, key, input, optin, optout)));
+@@ -2178,6 +2228,30 @@ function handleCatchall(
+   });
+ }
+ 
++function finishObject(
++  proms: Promise<any>[],
++  input: any,
++  payload: ParsePayload,
++  ctx: ParseContextInternal,
++  def: ReturnType<typeof normalizeDef>,
++  inst: $ZodObject,
++  abortEarly: boolean
++) {
++  let mode: util.UnknownKeysMode | undefined;
++  let rules: util.AllowRule[] | undefined;
++  const gp = util.globalPolicy();
++  const pol = ctx?.policy ?? gp;
++  if (pol) {
++    rules = pol.rules.length ? pol.rules : undefined;
++    mode = pol.mode ?? gp?.mode;
++  }
++  if (def.stripped) mode = "strip";
++  if (!def.catchall && (mode === undefined || mode === "strip") && !rules) {
++    return proms.length ? Promise.all(proms).then(() => payload) : payload;
++  }
++  return handleCatchall(proms, input, payload, ctx, def, inst, abortEarly, mode, rules);
++}
++
+ export const $ZodObject: core.$constructor<$ZodObject> = /*@__PURE__*/ core.$constructor("$ZodObject", (inst, def) => {
+   // requires cast because technically $ZodObject doesn't extend
+   $ZodType.init(inst, def);
+@@ -2216,7 +2290,6 @@ export const $ZodObject: core.$constructor<$ZodObject> = /*@__PURE__*/ core.$con
+   });
+ 
+   const isObject = util.isObject;
+-  const catchall = def.catchall;
+ 
+   let value!: typeof _normalized.value;
+   const memo = core.globalConfig.memoizer;
+@@ -2260,11 +2333,7 @@ export const $ZodObject: core.$constructor<$ZodObject> = /*@__PURE__*/ core.$con
+       }
+     }
+ 
+-    if (!catchall) {
+-      return proms.length ? Promise.all(proms).then(() => payload) : payload;
+-    }
+-
+-    return handleCatchall(proms, input, payload, ctx, _normalized.value, inst, abortEarly === true);
++    return finishObject(proms, input, payload, ctx, value, inst, abortEarly === true);
+   };
+ });
+ 
+@@ -2390,8 +2459,7 @@ export const $ZodObjectJIT: core.$constructor<$ZodObject> = /*@__PURE__*/ core.$
+     const jit = !core.globalConfig.jitless;
+     const allowsEval = util.allowsEval;
+ 
+-    const fastEnabled = jit && allowsEval.value; // && !def.catchall;
+-    const catchall = def.catchall;
++    const fastEnabled = jit && allowsEval.value;
+ 
+     let value!: typeof _normalized.value;
+ 
+@@ -2413,8 +2481,7 @@ export const $ZodObjectJIT: core.$constructor<$ZodObject> = /*@__PURE__*/ core.$
+         if (!fastpass) fastpass = generateFastpass(def.shape);
+         payload = fastpass(payload, ctx);
+ 
+-        if (!catchall) return payload;
+-        return handleCatchall([], input, payload, ctx, value, inst, ctx?.abortEarly === true);
++        return finishObject([], input, payload, ctx, value, inst, ctx?.abortEarly === true);
+       }
+ 
+       return superParse(payload, ctx);
+diff --git a/packages/zod/src/v4/core/to-json-schema.ts b/packages/zod/src/v4/core/to-json-schema.ts
+index 855c0c7..9a4f28a 100644
+--- a/packages/zod/src/v4/core/to-json-schema.ts
++++ b/packages/zod/src/v4/core/to-json-schema.ts
+@@ -3,7 +3,7 @@ import type * as JSONSchema from "./json-schema.js";
+ import { type $ZodRegistry, globalRegistry } from "./registries.js";
+ import type * as schemas from "./schemas.js";
+ import type { StandardJSONSchemaV1, StandardSchemaWithJSONProps } from "./standard-schema.js";
+-import { assignProp } from "./util.js";
++import { type UnknownKeysPolicy, assignProp, mergePolicy } from "./util.js";
+ 
+ function assignProps<T extends object>(target: T, ...sources: object[]): T {
+   for (const source of sources) {
+@@ -88,6 +88,8 @@ export interface RegistryToJSONSchemaParams extends ToJSONSchemaParams {
+ export interface ProcessParams {
+   schemaPath: schemas.$ZodType[];
+   path: (string | number)[];
++  /** @internal inherited unknown-key policy */
++  policy?: UnknownKeysPolicy | undefined;
+ }
+ 
+ export interface Seen {
+@@ -243,10 +245,12 @@ export function processSchema<T extends schemas.$ZodType>(
+   if (overrideSchema) {
+     result.schema = overrideSchema as any;
+   } else {
++    const spec = (def as schemas.$ZodTypeDef).unknownKeys;
+     const params = {
+       ..._params,
+       schemaPath: [..._params.schemaPath, schema],
+       path: _params.path,
++      ...(spec ? { policy: mergePolicy(_params.policy, spec) } : null),
+     };
+ 
+     if (schema._zod.processJSONSchema) {
+diff --git a/packages/zod/src/v4/core/util.ts b/packages/zod/src/v4/core/util.ts
+index 8835801..eccebfc 100644
+--- a/packages/zod/src/v4/core/util.ts
++++ b/packages/zod/src/v4/core/util.ts
+@@ -1291,3 +1291,120 @@ export function constantCatch<T>(value: T): () => T {
+   (fn as { [CONSTANT_CATCH]?: boolean })[CONSTANT_CATCH] = true;
+   return fn;
+ }
++
++//////////////////////////   UNKNOWN KEYS   ///////////////////////////
++
++export type UnknownKeysMode = "strict" | "loose" | "strip";
++export type AllowedKeyMatcher = string | RegExp | ((key: string) => boolean);
++export type AllowedKeyEntry = AllowedKeyMatcher | { key: AllowedKeyMatcher; schema: schemas.$ZodType };
++export interface AllowRule {
++  match: (key: string) => boolean;
++  schema?: schemas.$ZodType | undefined;
++}
++export interface UnknownKeysPolicy {
++  mode?: UnknownKeysMode | undefined;
++  allow: AllowedKeyEntry[];
++  rules: AllowRule[];
++  /** @internal source matchers, for JSON Schema output */
++  srcs: AllowedKeyMatcher[];
++}
++export interface UnknownKeysPolicyInfo {
++  mode: UnknownKeysMode | undefined;
++  allowed: AllowedKeyEntry[];
++  stripped: boolean;
++  catchall: "strict" | "loose" | schemas.$ZodType | undefined;
++}
++
++function matcherOf(m: unknown): (key: string) => boolean {
++  if (typeof m === "string") return (k) => k === m;
++  if (m instanceof RegExp) {
++    // a stateful regex must match identically on every call
++    const re = m.global || m.sticky ? new RegExp(m.source, m.flags.replace(/[gy]/g, "")) : m;
++    return (k) => re.test(k);
++  }
++  if (typeof m === "function") return (k) => !!m(k);
++  throw new TypeError("Invalid allowed key: expected a string, RegExp or function");
++}
++
++const isRule = (e: any): e is { key: AllowedKeyMatcher; schema: schemas.$ZodType } =>
++  !!e && typeof e === "object" && !(e instanceof RegExp) && "key" in e && !!e.schema?._zod;
++
++export function compilePolicy(mode: unknown, allowed: unknown): UnknownKeysPolicy {
++  if (mode !== undefined && mode !== "strict" && mode !== "loose" && mode !== "strip")
++    throw new TypeError(`Invalid unknownKeys mode: ${String(mode)}`);
++  if (allowed !== undefined && !Array.isArray(allowed)) throw new TypeError("allowedKeys must be an array");
++  const allow: AllowedKeyEntry[] = allowed ?? [];
++  const rules: AllowRule[] = [];
++  const srcs: AllowedKeyMatcher[] = [];
++  for (const e of allow) {
++    if (isRule(e)) {
++      rules.push({ match: matcherOf(e.key), schema: e.schema });
++      srcs.push(e.key);
++    } else {
++      rules.push({ match: matcherOf(e) });
++      srcs.push(e as AllowedKeyMatcher);
++    }
++  }
++  return { mode, allow, rules, srcs };
++}
++
++export function mergePolicy(parent: UnknownKeysPolicy | undefined, spec: UnknownKeysPolicy): UnknownKeysPolicy {
++  if (spec.mode !== undefined || !parent) return spec;
++  return {
++    mode: parent.mode,
++    allow: [...parent.allow, ...spec.allow],
++    rules: [...parent.rules, ...spec.rules],
++    srcs: [...parent.srcs, ...spec.srcs],
++  };
++}
++
++let _gKey: unknown;
++let _gAllowed: unknown;
++let _gPolicy: UnknownKeysPolicy | undefined;
++export function globalPolicy(): UnknownKeysPolicy | undefined {
++  const gc = globalConfig;
++  if (gc.unknownKeys === undefined && gc.allowedKeys === undefined) return undefined;
++  if (_gPolicy && _gKey === gc.unknownKeys && _gAllowed === gc.allowedKeys) return _gPolicy;
++  _gPolicy = compilePolicy(gc.unknownKeys, gc.allowedKeys);
++  _gKey = gc.unknownKeys;
++  _gAllowed = gc.allowedKeys;
++  return _gPolicy;
++}
++
++export function setUnknownKeys<T extends schemas.$ZodType>(schema: T, spec: UnknownKeysPolicy): T {
++  return clone(schema, mergeDefs(schema._zod.def, { unknownKeys: spec }));
++}
++
++export function deepPolicy<T extends schemas.$ZodType>(
++  schema: T,
++  mode: UnknownKeysMode,
++  opts?: { allow?: AllowedKeyEntry[] | undefined }
++): T {
++  return setUnknownKeys(schema, compilePolicy(mode, opts?.allow));
++}
++
++export function allowKeys<T extends schemas.$ZodType>(
++  schema: T,
++  entries: AllowedKeyEntry[],
++  valueSchema?: schemas.$ZodType
++): T {
++  if (!Array.isArray(entries)) throw new TypeError("allowKeys expects an array");
++  const list = valueSchema
++    ? entries.map((e) => (isRule(e) ? e : ({ key: e as AllowedKeyMatcher, schema: valueSchema } as AllowedKeyEntry)))
++    : entries;
++  const prev = (schema._zod.def as any).unknownKeys as UnknownKeysPolicy | undefined;
++  const added = compilePolicy(prev?.mode, [...(prev?.allow ?? []), ...list]);
++  return setUnknownKeys(schema, added);
++}
++
++export function unknownKeysPolicyOf(schema: schemas.$ZodType): UnknownKeysPolicyInfo {
++  const def = schema._zod.def as any;
++  const spec = def.unknownKeys as UnknownKeysPolicy | undefined;
++  const c = def.catchall as schemas.$ZodType | undefined;
++  return {
++    mode: spec?.mode,
++    allowed: spec ? [...spec.allow] : [],
++    stripped: !!def.stripped,
++    catchall: c ? (c._zod.def.type === "never" ? "strict" : c._zod.def.type === "unknown" ? "loose" : c) : undefined,
++  };
++}
+diff --git a/packages/zod/src/v4/mini/schemas.ts b/packages/zod/src/v4/mini/schemas.ts
+index 00ce2bc..272eb44 100644
+--- a/packages/zod/src/v4/mini/schemas.ts
++++ b/packages/zod/src/v4/mini/schemas.ts
+@@ -901,6 +901,31 @@ export function keyof<T extends ZodMiniObject>(schema: T): ZodMiniEnum<util.Keys
+   return _enum(Object.keys(shape)) as any;
+ }
+ 
++// @__NO_SIDE_EFFECTS__
++export function deepStrict<T extends SomeType>(schema: T, opts?: { allow?: util.AllowedKeyEntry[] }): T {
++  return util.deepPolicy(schema as any, "strict", opts) as any;
++}
++// @__NO_SIDE_EFFECTS__
++export function deepLoose<T extends SomeType>(schema: T): T {
++  return util.deepPolicy(schema as any, "loose") as any;
++}
++// @__NO_SIDE_EFFECTS__
++export function deepStrip<T extends SomeType>(schema: T): T {
++  return util.deepPolicy(schema as any, "strip") as any;
++}
++// @__NO_SIDE_EFFECTS__
++export function strip<T extends ZodMiniObject>(schema: T): ZodMiniObject<T["shape"], core.$strip> {
++  return util.clone(schema, util.mergeDefs(schema._zod.def, { catchall: undefined, stripped: true })) as any;
++}
++// @__NO_SIDE_EFFECTS__
++export function allowKeys<T extends SomeType>(schema: T, keys: util.AllowedKeyEntry[], valueSchema?: SomeType): T {
++  return util.allowKeys(schema as any, keys, valueSchema as any) as any;
++}
++// @__NO_SIDE_EFFECTS__
++export function unknownKeysPolicy(schema: SomeType): util.UnknownKeysPolicyInfo {
++  return util.unknownKeysPolicyOf(schema as any);
++}
++
+ // ZodMiniObject
+ export interface ZodMiniObject<
+   /** @ts-ignore Cast variance */
+@@ -1118,7 +1143,7 @@ export function catchall<T extends ZodMiniObject, U extends SomeType>(
+   catchall: U
+ ): ZodMiniObject<T["shape"], core.$catchall<U>> {
+   // `mergeDefs` rather than a spread: spreading reads `shape`, and resolving it can mint a whole fresh subtree
+-  return inst.clone(util.mergeDefs(inst._zod.def, { catchall: catchall as any })) as any;
++  return inst.clone(util.mergeDefs(inst._zod.def, { catchall: catchall as any, stripped: undefined })) as any;
+ }
+ 
+ // ZodMiniUnion
