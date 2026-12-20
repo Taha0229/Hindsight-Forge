@@ -1,0 +1,113 @@
+diff --git a/src/click/formatting.py b/src/click/formatting.py
+index c4aa2de..47127ca 100644
+--- a/src/click/formatting.py
++++ b/src/click/formatting.py
+@@ -28,12 +28,47 @@ def iter_rows(
+         yield row + ("",) * (col_count - len(row))
+ 
+ 
++def _truncate_lines(
++    text: str,
++    width: int,
++    initial_indent: str,
++    subsequent_indent: str,
++    max_lines: int,
++    placeholder: str,
++) -> str:
++    lines = text.split("\n")
++    if len(lines) <= max_lines:
++        return text
++
++    indent = initial_indent if max_lines == 1 else subsequent_indent
++    if term_len(indent) + term_len(placeholder) > width:
++        raise ValueError("indent and placeholder do not fit within width")
++
++    kept = lines[:max_lines]
++    while len(kept) > 1 and not kept[-1].strip():
++        kept.pop()
++
++    last = kept[-1].rstrip()
++    if term_len(last) + term_len(placeholder) > width:
++        prefix = last[: len(last) - len(last.lstrip())]
++        words = last.lstrip().split(" ")
++        while words and term_len(prefix + " ".join(words) + placeholder) > width:
++            words.pop()
++        last = (prefix + " ".join(words)).rstrip() if words else ""
++        if not words:
++            last = prefix if term_len(prefix) + term_len(placeholder) <= width else ""
++    kept[-1] = last + placeholder
++    return "\n".join(kept)
++
++
+ def wrap_text(
+     text: str,
+     width: int = 78,
+     initial_indent: str = "",
+     subsequent_indent: str = "",
+     preserve_paragraphs: bool = False,
++    max_lines: int | None = None,
++    placeholder: str = "...",
+ ) -> str:
+     """A helper function that intelligently wraps text.  By default, it
+     assumes that it operates on a single paragraph of text but if the
+@@ -52,6 +87,9 @@ def wrap_text(
+                               each consecutive line.
+     :param preserve_paragraphs: if this flag is set then the wrapping will
+                                 intelligently handle paragraphs.
++    :param max_lines: if given, truncate the output to this many lines and
++                      mark the cut with ``placeholder``.
++    :param placeholder: the marker appended when the text is truncated.
+ 
+     .. versionchanged:: 8.4.0
+         Width is measured in visible characters. ANSI escape sequences in
+@@ -59,6 +97,27 @@ def wrap_text(
+         count toward the width budget, so styled input wraps based on what
+         the user sees instead of raw byte length.
+     """
++    if max_lines is not None:
++        if not isinstance(max_lines, int) or isinstance(max_lines, bool):
++            raise TypeError("max_lines must be an int")
++        if max_lines < 1:
++            raise ValueError("max_lines must be at least 1")
++        result = wrap_text(
++            text,
++            width,
++            initial_indent,
++            subsequent_indent,
++            preserve_paragraphs,
++        )
++        return _truncate_lines(
++            result,
++            width,
++            initial_indent,
++            subsequent_indent,
++            max_lines,
++            placeholder,
++        )
++
+     from ._textwrap import TextWrapper
+ 
+     text = text.expandtabs()
+@@ -210,7 +269,12 @@ class HelpFormatter:
+         if self.buffer:
+             self.write("\n")
+ 
+-    def write_text(self, text: str) -> None:
++    def write_text(
++        self,
++        text: str,
++        max_lines: int | None = None,
++        placeholder: str = "...",
++    ) -> None:
+         """Writes re-indented text into the buffer.  This rewraps and
+         preserves paragraphs.
+         """
+@@ -222,6 +286,8 @@ class HelpFormatter:
+                 initial_indent=indent,
+                 subsequent_indent=indent,
+                 preserve_paragraphs=True,
++                max_lines=max_lines,
++                placeholder=placeholder,
+             )
+         )
+         self.write("\n")

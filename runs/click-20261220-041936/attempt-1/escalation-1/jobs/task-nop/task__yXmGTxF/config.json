@@ -1,0 +1,11 @@
+{
+    "task": {
+        "path": "/home/teammate/Hindsight-Forge/runs/click-20261220-041936/attempt-1/escalation-1/task"
+    },
+    "trial_name": "task__yXmGTxF",
+    "trials_dir": "/home/teammate/Hindsight-Forge/runs/click-20261220-041936/attempt-1/escalation-1/jobs/task-nop",
+    "agent": {
+        "name": "nop"
+    },
+    "job_id": "be7c8043-78a7-4651-bc3c-b927bc94a33e"
+}

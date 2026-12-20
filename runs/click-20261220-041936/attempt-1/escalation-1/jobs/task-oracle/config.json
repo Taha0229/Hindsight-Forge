@@ -1,0 +1,10 @@
+{
+    "job_name": "task-oracle",
+    "jobs_dir": "/home/teammate/Hindsight-Forge/runs/click-20261220-041936/attempt-1/escalation-1/jobs",
+    "quiet": true,
+    "tasks": [
+        {
+            "path": "/home/teammate/Hindsight-Forge/runs/click-20261220-041936/attempt-1/escalation-1/task"
+        }
+    ]
+}

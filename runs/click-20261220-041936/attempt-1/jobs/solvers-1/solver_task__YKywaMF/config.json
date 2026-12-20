@@ -1,0 +1,16 @@
+{
+    "task": {
+        "path": "/home/teammate/Hindsight-Forge/runs/click-20261220-041936/attempt-1/solver_task"
+    },
+    "trial_name": "solver_task__YKywaMF",
+    "trials_dir": "/home/teammate/Hindsight-Forge/runs/click-20261220-041936/attempt-1/jobs/solvers-1",
+    "agent_setup_timeout_multiplier": 3.0,
+    "agent": {
+        "name": "claude-code",
+        "model_name": "anthropic/claude-haiku-5-5",
+        "kwargs": {
+            "disable_web_search": true
+        }
+    },
+    "job_id": "80398a53-cae0-4642-982c-9b2371fc1785"
+}

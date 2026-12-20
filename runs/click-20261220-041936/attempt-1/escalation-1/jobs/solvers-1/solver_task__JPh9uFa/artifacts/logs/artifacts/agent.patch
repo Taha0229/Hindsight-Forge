@@ -1,0 +1,170 @@
+diff --git a/src/click/formatting.py b/src/click/formatting.py
+index c4aa2de..8b85c86 100644
+--- a/src/click/formatting.py
++++ b/src/click/formatting.py
+@@ -28,12 +28,79 @@ def iter_rows(
+         yield row + ("",) * (col_count - len(row))
+ 
+ 
++def _validate_max_lines(max_lines: int | None) -> None:
++    """Raise if ``max_lines`` is given but is not a positive int."""
++    if max_lines is None:
++        return
++    if isinstance(max_lines, bool) or not isinstance(max_lines, int):
++        raise TypeError(
++            f"max_lines must be an int or None, not {type(max_lines).__name__}"
++        )
++    if max_lines < 1:
++        raise ValueError(f"max_lines must be at least 1, not {max_lines}")
++
++
++def _fit_placeholder(line: str, width: int, placeholder: str) -> str:
++    """Append ``placeholder`` to ``line``, dropping trailing words from the
++    line as needed so that the result is at most ``width`` visible
++    characters wide. The line's leading indent is always kept.
++    """
++    stripped = line.rstrip()
++    indent_len = len(stripped) - len(stripped.lstrip())
++    indent = stripped[:indent_len]
++    content = stripped[indent_len:]
++
++    while content:
++        candidate = f"{indent}{content}{placeholder}"
++        if term_len(candidate) <= width:
++            return candidate
++        idx = content.rfind(" ")
++        if idx == -1:
++            content = ""
++        else:
++            content = content[:idx].rstrip()
++
++    candidate = f"{indent}{placeholder}"
++    if term_len(candidate) <= width:
++        return candidate
++    # Not even the placeholder fits next to the indent; fall back to
++    # the placeholder alone, cut to the available width.
++    return placeholder[: max(width, 0)]
++
++
++def _limit_lines(
++    lines: list[str], max_lines: int, width: int, placeholder: str
++) -> list[str]:
++    """Cut ``lines`` down to ``max_lines`` and mark the cut with
++    ``placeholder``. Blank lines (paragraph separators) are never given
++    the placeholder; trailing blank lines are dropped instead.
++    """
++    if len(lines) <= max_lines:
++        return lines
++
++    kept = lines[:max_lines]
++    if kept[-1].strip():
++        kept[-1] = _fit_placeholder(kept[-1], width, placeholder)
++        return kept
++
++    # The cut fell on a blank separator line: drop trailing blanks and
++    # attach the placeholder to the last non-blank line.
++    while kept and not kept[-1].strip():
++        kept.pop()
++    if not kept:
++        return [_fit_placeholder("", width, placeholder)]
++    kept[-1] = _fit_placeholder(kept[-1], width, placeholder)
++    return kept
++
++
+ def wrap_text(
+     text: str,
+     width: int = 78,
+     initial_indent: str = "",
+     subsequent_indent: str = "",
+     preserve_paragraphs: bool = False,
++    max_lines: int | None = None,
++    placeholder: str = "...",
+ ) -> str:
+     """A helper function that intelligently wraps text.  By default, it
+     assumes that it operates on a single paragraph of text but if the
+@@ -52,6 +119,11 @@ def wrap_text(
+                               each consecutive line.
+     :param preserve_paragraphs: if this flag is set then the wrapping will
+                                 intelligently handle paragraphs.
++    :param max_lines: the maximum number of output lines. If the wrapped
++                      text is longer, it is cut and the last kept line ends
++                      with ``placeholder``. With ``preserve_paragraphs``,
++                      blank lines between paragraphs count toward this limit.
++    :param placeholder: the string appended where the text was cut.
+ 
+     .. versionchanged:: 8.4.0
+         Width is measured in visible characters. ANSI escape sequences in
+@@ -61,6 +133,8 @@ def wrap_text(
+     """
+     from ._textwrap import TextWrapper
+ 
++    _validate_max_lines(max_lines)
++
+     text = text.expandtabs()
+     wrapper = TextWrapper(
+         width,
+@@ -69,7 +143,12 @@ def wrap_text(
+         replace_whitespace=False,
+     )
+     if not preserve_paragraphs:
+-        return wrapper.fill(text)
++        rv_text = wrapper.fill(text)
++        if max_lines is None:
++            return rv_text
++        return "\n".join(
++            _limit_lines(rv_text.split("\n"), max_lines, width, placeholder)
++        )
+ 
+     p: list[tuple[int, bool, str]] = []
+     buf: list[str] = []
+@@ -104,7 +183,12 @@ def wrap_text(
+             else:
+                 rv.append(wrapper.fill(text))
+ 
+-    return "\n\n".join(rv)
++    result = "\n\n".join(rv)
++    if max_lines is None:
++        return result
++    return "\n".join(
++        _limit_lines(result.split("\n"), max_lines, width, placeholder)
++    )
+ 
+ 
+ class HelpFormatter:
+@@ -231,6 +315,8 @@ class HelpFormatter:
+         rows: cabc.Iterable[tuple[str, str]],
+         col_max: int = 30,
+         col_spacing: int = 2,
++        max_lines: int | None = None,
++        placeholder: str = "...",
+     ) -> None:
+         """Writes a definition list into the buffer.  This is how options
+         and commands are usually formatted.
+@@ -239,7 +325,12 @@ class HelpFormatter:
+         :param col_max: the maximum width of the first column.
+         :param col_spacing: the number of spaces between the first and
+                             second column.
++        :param max_lines: the maximum number of lines each description may
++                          take. A longer description is cut and its last
++                          line ends with ``placeholder``.
++        :param placeholder: the string appended where a description was cut.
+         """
++        _validate_max_lines(max_lines)
+         rows = list(rows)
+         widths = measure_table(rows)
+         if len(widths) != 2:
+@@ -259,7 +350,13 @@ class HelpFormatter:
+                 self.write(" " * (first_col + self.current_indent))
+ 
+             text_width = max(self.width - first_col - 2, 10)
+-            wrapped_text = wrap_text(second, text_width, preserve_paragraphs=True)
++            wrapped_text = wrap_text(
++                second,
++                text_width,
++                preserve_paragraphs=True,
++                max_lines=max_lines,
++                placeholder=placeholder,
++            )
+             lines = wrapped_text.splitlines()
+ 
+             if lines:

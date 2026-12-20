@@ -1,0 +1,663 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "2519ad69-22ed-45fd-8066-0f6a7f464969",
+  "agent": {
+    "name": "claude-code",
+    "version": "2.1.353",
+    "model_name": "claude-haiku-5-5",
+    "extra": {
+      "cwds": [
+        "/app"
+      ],
+      "git_branches": [
+        "master"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-20T04:39:05.280Z",
+      "source": "user",
+      "message": "# Add `max_lines` and `placeholder` to `wrap_text` and `HelpFormatter.write_dl`\n\nAdd line-limiting support to `click.wrap_text` and `click.formatting.HelpFormatter.write_dl`. Wrapped text can be cut to a maximum number of lines, with a placeholder marking the cut. The new parameters are optional and must not change existing behaviour when `max_lines` is not given.\n\n## Requirements\n\n- **`wrap_text` signature**: `click.wrap_text(text, width, ..., max_lines=None, placeholder='...')`. `max_lines` is the maximum number of output lines. `placeholder` is the string appended where the text was cut. The default placeholder is `'...'`.\n\n- **Cutting behaviour**: When the wrapped text has more than `max_lines` lines, the result has exactly `max_lines` lines.\n  - Earlier lines are unchanged.\n  - The last kept line ends with the placeholder.\n  - If the placeholder does not fit within `width` on the last kept line, drop trailing words from that line until the line, including the placeholder, is at most `width` characters wide.\n\n- **Paragraph mode** (`preserve_paragraphs=True`): blank lines between paragraphs count toward `max_lines`.\n  - If the cut falls right after a blank separator line, drop the trailing blank lines and append the placeholder to the last non-blank line.\n  - If the cut falls on a content line, append the placeholder to that line and keep the blank line before it.\n  - The placeholder is never placed on a blank line.\n\n- **`wrap_text` validation**: validate `max_lines` up front, before any wrapping, so errors are raised even when the text is short and needs no cutting.\n  - A non-int value raises `TypeError`. This includes `bool`, `str` and `float`.\n  - An int below 1 (0 or negative) raises `ValueError`.\n\n- **`HelpFormatter.write_dl`**: accept `max_lines=None` and `placeholder='...'` keyword arguments, for example `HelpFormatter(width=50).write_dl(rows, max_lines=N, placeholder='...')`.\n  - `max_lines` applies to each row's description separately.\n  - A description that wraps to more than `max_lines` lines is cut to `max_lines` lines. The last line ends with the placeholder, which is fitted into the description column by removing trailing words from the cut line as needed. The removed text must not appear in the output.\n  - A row whose description fits within `max_lines` is written in full, with no placeholder.\n\n- **`write_dl` validation**: validate `max_lines` up front, even when no row needs cutting. `max_lines=0` (or any int below 1) raises `ValueError`. A non-int value, including `max_lines=True`, raises `TypeError`.\n\nMake your changes under `src/`; changes elsewhere are not graded. The repository's existing tests must still pass.\n",
+      "extra": {
+        "is_sidechain": false
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-20T04:39:06.642Z",
+      "source": "agent",
+      "model_name": "claude-haiku-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01HaN9npMYBkS8GWtTNhdhiu",
+          "function_name": "Bash",
+          "arguments": {
+            "command": "git status --short && ls && ls src/click && grep -n \"def wrap_text\" -A60 src/click/formatting.py && grep -n \"def write_dl\" -A60 src/click/formatting.py && python -c \"import click,sys;print(click.__version__, sys.version)\"; ls tests | head -50",
+            "description": "Inspect repo layout and target functions"
+          },
+          "extra": {
+            "raw_arguments": {
+              "command": "git status --short && ls && ls src/click && grep -n \"def wrap_text\" -A60 src/click/formatting.py && grep -n \"def write_dl\" -A60 src/click/formatting.py && python -c \"import click,sys;print(click.__version__, sys.version)\"; ls tests | head -50",
+              "description": "Inspect repo layout and target functions"
+            },
+            "tool_use_name": "Bash"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01HaN9npMYBkS8GWtTNhdhiu",
+            "content": "CHANGES.md\nLICENSE.txt\nREADME.md\ndocs\nexamples\npyproject.toml\nsrc\ntests\nuv.lock\n__init__.py\n_compat.py\n_termui_impl.py\n_textwrap.py\n_utils.py\n_winconsole.py\ncore.py\ndecorators.py\nexceptions.py\nformatting.py\nglobals.py\nparser.py\npy.typed\nshell_completion.py\ntermui.py\ntesting.py\ntypes.py\nutils.py\n31:def wrap_text(\n32-    text: str,\n33-    width: int = 78,\n34-    initial_indent: str = \"\",\n35-    subsequent_indent: str = \"\",\n36-    preserve_paragraphs: bool = False,\n37-) -> str:\n38-    \"\"\"A helper function that intelligently wraps text.  By default, it\n39-    assumes that it operates on a single paragraph of text but if the\n40-    `preserve_paragraphs` parameter is provided it will intelligently\n41-    handle paragraphs (defined by two empty lines).\n42-\n43-    If paragraphs are handled, a paragraph can be prefixed with an empty\n44-    line containing the ``\\\\b`` character (``\\\\x08``) to indicate that\n45-    no rewrapping should happen in that block.\n46-\n47-    :param text: the text that should be rewrapped.\n48-    :param width: the maximum width for the text.\n49-    :param initial_indent: the initial indent that should be placed on the\n50-                           first line as a string.\n51-    :param subsequent_indent: the indent string that should be placed on\n52-                              each consecutive line.\n53-    :param preserve_paragraphs: if this flag is set then the wrapping will\n54-                                intelligently handle paragraphs.\n55-\n56-    .. versionchanged:: 8.4.0\n57-        Width is measured in visible characters. ANSI escape sequences in\n58-        ``text``, ``initial_indent``, or ``subsequent_indent`` no longer\n59-        count toward the width budget, so styled input wraps based on what\n60-        the user sees instead of raw byte length.\n61-    \"\"\"\n62-    from ._textwrap import TextWrapper\n63-\n64-    text = text.expandtabs()\n65-    wrapper = TextWrapper(\n66-        width,\n67-        initial_indent=initial_indent,\n68-        subsequent_indent=subsequent_indent,\n69-        replace_whitespace=False,\n70-    )\n71-    if not preserve_paragraphs:\n72-        return wrapper.fill(text)\n73-\n74-    p: list[tuple[int, bool, str]] = []\n75-    buf: list[str] = []\n76-    indent = None\n77-\n78-    def _flush_par() -> None:\n79-        if not buf:\n80-            return\n81-        if buf[0].strip() == \"\\b\":\n82-            p.append((indent or 0, True, \"\\n\".join(buf[1:])))\n83-        else:\n84-            p.append((indent or 0, False, \" \".join(buf)))\n85-        del buf[:]\n86-\n87-    for line in text.splitlines():\n88-        if not line:\n89-            _flush_par()\n90-            indent = None\n91-        else:\n229:    def write_dl(\n230-        self,\n231-        rows: cabc.Iterable[tuple[str, str]],\n232-        col_max: int = 30,\n233-        col_spacing: int = 2,\n234-    ) -> None:\n235-        \"\"\"Writes a definition list into the buffer.  This is how options\n236-        and commands are usually formatted.\n237-\n238-        :param rows: a list of two item tuples for the terms and values.\n239-        :param col_max: the maximum width of the first column.\n240-        :param col_spacing: the number of spaces between the first and\n241-                            second column.\n242-        \"\"\"\n243-        rows = list(rows)\n244-        widths = measure_table(rows)\n245-        if len(widths) != 2:\n246-            raise TypeError(\"Expected two columns for definition list\")\n247-\n248-        first_col = min(widths[0], col_max) + col_spacing\n249-\n250-        for first, second in iter_rows(rows, len(widths)):\n251-            self.write(f\"{'':>{self.current_indent}}{first}\")\n252-            if not second:\n253-                self.write(\"\\n\")\n254-                continue\n255-            if term_len(first) <= first_col - col_spacing:\n256-                self.write(\" \" * (first_col - term_len(first)))\n257-            else:\n258-                self.write(\"\\n\")\n259-                self.write(\" \" * (first_col + self.current_indent))\n260-\n261-            text_width = max(self.width - first_col - 2, 10)\n262-            wrapped_text = wrap_text(second, text_width, preserve_paragraphs=True)\n263-            lines = wrapped_text.splitlines()\n264-\n265-            if lines:\n266-                self.write(f\"{lines[0]}\\n\")\n267-\n268-                for line in lines[1:]:\n269-                    self.write(f\"{'':>{first_col + self.current_indent}}{line}\\n\")\n270-            else:\n271-                self.write(\"\\n\")\n272-\n273-    @contextmanager\n274-    def section(self, name: str) -> cabc.Generator[None]:\n275-        \"\"\"Helpful context manager that writes a paragraph, a heading,\n276-        and the indents.\n277-\n278-        :param name: the section name that is written as heading.\n279-        \"\"\"\n280-        self.write_paragraph()\n281-        self.write_heading(name)\n282-        self.indent()\n283-        try:\n284-            yield\n285-        finally:\n286-            self.dedent()\n287-\n288-    @contextmanager\n289-    def indentation(self) -> cabc.Generator[None]:\n<string>:1: DeprecationWarning: The '__version__' attribute is deprecated and will be removed in Click 9.1. Use feature detection or 'importlib.metadata.version(\"click\")' instead.\n8.5.1 3.12.16 (main, Dec 19 2026, 03:02:40) [GCC 14.2.0]\nconftest.py\ntest_abort_interrupt.py\ntest_arguments.py\ntest_basic.py\ntest_chain.py\ntest_command_decorators.py\ntest_commands.py\ntest_compat.py\ntest_context.py\ntest_custom_classes.py\ntest_defaults.py\ntest_deprecations.py\ntest_exceptions\ntest_formatting.py\ntest_imports.py\ntest_info_dict.py\ntest_normalization.py\ntest_options.py\ntest_parser.py\ntest_shell_completion.py\ntest_stream_lifecycle.py\ntest_termui.py\ntest_testing.py\ntest_types\ntest_utils\ntyping\n\n[stdout]\nCHANGES.md\nLICENSE.txt\nREADME.md\ndocs\nexamples\npyproject.toml\nsrc\ntests\nuv.lock\n__init__.py\n_compat.py\n_termui_impl.py\n_textwrap.py\n_utils.py\n_winconsole.py\ncore.py\ndecorators.py\nexceptions.py\nformatting.py\nglobals.py\nparser.py\npy.typed\nshell_completion.py\ntermui.py\ntesting.py\ntypes.py\nutils.py\n31:def wrap_text(\n32-    text: str,\n33-    width: int = 78,\n34-    initial_indent: str = \"\",\n35-    subsequent_indent: str = \"\",\n36-    preserve_paragraphs: bool = False,\n37-) -> str:\n38-    \"\"\"A helper function that intelligently wraps text.  By default, it\n39-    assumes that it operates on a single paragraph of text but if the\n40-    `preserve_paragraphs` parameter is provided it will intelligently\n41-    handle paragraphs (defined by two empty lines).\n42-\n43-    If paragraphs are handled, a paragraph can be prefixed with an empty\n44-    line containing the ``\\\\b`` character (``\\\\x08``) to indicate that\n45-    no rewrapping should happen in that block.\n46-\n47-    :param text: the text that should be rewrapped.\n48-    :param width: the maximum width for the text.\n49-    :param initial_indent: the initial indent that should be placed on the\n50-                           first line as a string.\n51-    :param subsequent_indent: the indent string that should be placed on\n52-                              each consecutive line.\n53-    :param preserve_paragraphs: if this flag is set then the wrapping will\n54-                                intelligently handle paragraphs.\n55-\n56-    .. versionchanged:: 8.4.0\n57-        Width is measured in visible characters. ANSI escape sequences in\n58-        ``text``, ``initial_indent``, or ``subsequent_indent`` no longer\n59-        count toward the width budget, so styled input wraps based on what\n60-        the user sees instead of raw byte length.\n61-    \"\"\"\n62-    from ._textwrap import TextWrapper\n63-\n64-    text = text.expandtabs()\n65-    wrapper = TextWrapper(\n66-        width,\n67-        initial_indent=initial_indent,\n68-        subsequent_indent=subsequent_indent,\n69-        replace_whitespace=False,\n70-    )\n71-    if not preserve_paragraphs:\n72-        return wrapper.fill(text)\n73-\n74-    p: list[tuple[int, bool, str]] = []\n75-    buf: list[str] = []\n76-    indent = None\n77-\n78-    def _flush_par() -> None:\n79-        if not buf:\n80-            return\n81-        if buf[0].strip() == \"\\b\":\n82-            p.append((indent or 0, True, \"\\n\".join(buf[1:])))\n83-        else:\n84-            p.append((indent or 0, False, \" \".join(buf)))\n85-        del buf[:]\n86-\n87-    for line in text.splitlines():\n88-        if not line:\n89-            _flush_par()\n90-            indent = None\n91-        else:\n229:    def write_dl(\n230-        self,\n231-        rows: cabc.Iterable[tuple[str, str]],\n232-        col_max: int = 30,\n233-        col_spacing: int = 2,\n234-    ) -> None:\n235-        \"\"\"Writes a definition list into the buffer.  This is how options\n236-        and commands are usually formatted.\n237-\n238-        :param rows: a list of two item tuples for the terms and values.\n239-        :param col_max: the maximum width of the first column.\n240-        :param col_spacing: the number of spaces between the first and\n241-                            second column.\n242-        \"\"\"\n243-        rows = list(rows)\n244-        widths = measure_table(rows)\n245-        if len(widths) != 2:\n246-            raise TypeError(\"Expected two columns for definition list\")\n247-\n248-        first_col = min(widths[0], col_max) + col_spacing\n249-\n250-        for first, second in iter_rows(rows, len(widths)):\n251-            self.write(f\"{'':>{self.current_indent}}{first}\")\n252-            if not second:\n253-                self.write(\"\\n\")\n254-                continue\n255-            if term_len(first) <= first_col - col_spacing:\n256-                self.write(\" \" * (first_col - term_len(first)))\n257-            else:\n258-                self.write(\"\\n\")\n259-                self.write(\" \" * (first_col + self.current_indent))\n260-\n261-            text_width = max(self.width - first_col - 2, 10)\n262-            wrapped_text = wrap_text(second, text_width, preserve_paragraphs=True)\n263-            lines = wrapped_text.splitlines()\n264-\n265-            if lines:\n266-                self.write(f\"{lines[0]}\\n\")\n267-\n268-                for line in lines[1:]:\n269-                    self.write(f\"{'':>{first_col + self.current_indent}}{line}\\n\")\n270-            else:\n271-                self.write(\"\\n\")\n272-\n273-    @contextmanager\n274-    def section(self, name: str) -> cabc.Generator[None]:\n275-        \"\"\"Helpful context manager that writes a paragraph, a heading,\n276-        and the indents.\n277-\n278-        :param name: the section name that is written as heading.\n279-        \"\"\"\n280-        self.write_paragraph()\n281-        self.write_heading(name)\n282-        self.indent()\n283-        try:\n284-            yield\n285-        finally:\n286-            self.dedent()\n287-\n288-    @contextmanager\n289-    def indentation(self) -> cabc.Generator[None]:\n<string>:1: DeprecationWarning: The '__version__' attribute is deprecated and will be removed in Click 9.1. Use feature detection or 'importlib.metadata.version(\"click\")' instead.\n8.5.1 3.12.16 (main, Dec 19 2026, 03:02:40) [GCC 14.2.0]\nconftest.py\ntest_abort_interrupt.py\ntest_arguments.py\ntest_basic.py\ntest_chain.py\ntest_command_decorators.py\ntest_commands.py\ntest_compat.py\ntest_context.py\ntest_custom_classes.py\ntest_defaults.py\ntest_deprecations.py\ntest_exceptions\ntest_formatting.py\ntest_imports.py\ntest_info_dict.py\ntest_normalization.py\ntest_options.py\ntest_parser.py\ntest_shell_completion.py\ntest_stream_lifecycle.py\ntest_termui.py\ntest_testing.py\ntest_types\ntest_utils\ntyping\n[metadata] {\"noOutputExpected\": false}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "stdout": "CHANGES.md\nLICENSE.txt\nREADME.md\ndocs\nexamples\npyproject.toml\nsrc\ntests\nuv.lock\n__init__.py\n_compat.py\n_termui_impl.py\n_textwrap.py\n_utils.py\n_winconsole.py\ncore.py\ndecorators.py\nexceptions.py\nformatting.py\nglobals.py\nparser.py\npy.typed\nshell_completion.py\ntermui.py\ntesting.py\ntypes.py\nutils.py\n31:def wrap_text(\n32-    text: str,\n33-    width: int = 78,\n34-    initial_indent: str = \"\",\n35-    subsequent_indent: str = \"\",\n36-    preserve_paragraphs: bool = False,\n37-) -> str:\n38-    \"\"\"A helper function that intelligently wraps text.  By default, it\n39-    assumes that it operates on a single paragraph of text but if the\n40-    `preserve_paragraphs` parameter is provided it will intelligently\n41-    handle paragraphs (defined by two empty lines).\n42-\n43-    If paragraphs are handled, a paragraph can be prefixed with an empty\n44-    line containing the ``\\\\b`` character (``\\\\x08``) to indicate that\n45-    no rewrapping should happen in that block.\n46-\n47-    :param text: the text that should be rewrapped.\n48-    :param width: the maximum width for the text.\n49-    :param initial_indent: the initial indent that should be placed on the\n50-                           first line as a string.\n51-    :param subsequent_indent: the indent string that should be placed on\n52-                              each consecutive line.\n53-    :param preserve_paragraphs: if this flag is set then the wrapping will\n54-                                intelligently handle paragraphs.\n55-\n56-    .. versionchanged:: 8.4.0\n57-        Width is measured in visible characters. ANSI escape sequences in\n58-        ``text``, ``initial_indent``, or ``subsequent_indent`` no longer\n59-        count toward the width budget, so styled input wraps based on what\n60-        the user sees instead of raw byte length.\n61-    \"\"\"\n62-    from ._textwrap import TextWrapper\n63-\n64-    text = text.expandtabs()\n65-    wrapper = TextWrapper(\n66-        width,\n67-        initial_indent=initial_indent,\n68-        subsequent_indent=subsequent_indent,\n69-        replace_whitespace=False,\n70-    )\n71-    if not preserve_paragraphs:\n72-        return wrapper.fill(text)\n73-\n74-    p: list[tuple[int, bool, str]] = []\n75-    buf: list[str] = []\n76-    indent = None\n77-\n78-    def _flush_par() -> None:\n79-        if not buf:\n80-            return\n81-        if buf[0].strip() == \"\\b\":\n82-            p.append((indent or 0, True, \"\\n\".join(buf[1:])))\n83-        else:\n84-            p.append((indent or 0, False, \" \".join(buf)))\n85-        del buf[:]\n86-\n87-    for line in text.splitlines():\n88-        if not line:\n89-            _flush_par()\n90-            indent = None\n91-        else:\n229:    def write_dl(\n230-        self,\n231-        rows: cabc.Iterable[tuple[str, str]],\n232-        col_max: int = 30,\n233-        col_spacing: int = 2,\n234-    ) -> None:\n235-        \"\"\"Writes a definition list into the buffer.  This is how options\n236-        and commands are usually formatted.\n237-\n238-        :param rows: a list of two item tuples for the terms and values.\n239-        :param col_max: the maximum width of the first column.\n240-        :param col_spacing: the number of spaces between the first and\n241-                            second column.\n242-        \"\"\"\n243-        rows = list(rows)\n244-        widths = measure_table(rows)\n245-        if len(widths) != 2:\n246-            raise TypeError(\"Expected two columns for definition list\")\n247-\n248-        first_col = min(widths[0], col_max) + col_spacing\n249-\n250-        for first, second in iter_rows(rows, len(widths)):\n251-            self.write(f\"{'':>{self.current_indent}}{first}\")\n252-            if not second:\n253-                self.write(\"\\n\")\n254-                continue\n255-            if term_len(first) <= first_col - col_spacing:\n256-                self.write(\" \" * (first_col - term_len(first)))\n257-            else:\n258-                self.write(\"\\n\")\n259-                self.write(\" \" * (first_col + self.current_indent))\n260-\n261-            text_width = max(self.width - first_col - 2, 10)\n262-            wrapped_text = wrap_text(second, text_width, preserve_paragraphs=True)\n263-            lines = wrapped_text.splitlines()\n264-\n265-            if lines:\n266-                self.write(f\"{lines[0]}\\n\")\n267-\n268-                for line in lines[1:]:\n269-                    self.write(f\"{'':>{first_col + self.current_indent}}{line}\\n\")\n270-            else:\n271-                self.write(\"\\n\")\n272-\n273-    @contextmanager\n274-    def section(self, name: str) -> cabc.Generator[None]:\n275-        \"\"\"Helpful context manager that writes a paragraph, a heading,\n276-        and the indents.\n277-\n278-        :param name: the section name that is written as heading.\n279-        \"\"\"\n280-        self.write_paragraph()\n281-        self.write_heading(name)\n282-        self.indent()\n283-        try:\n284-            yield\n285-        finally:\n286-            self.dedent()\n287-\n288-    @contextmanager\n289-    def indentation(self) -> cabc.Generator[None]:\n<string>:1: DeprecationWarning: The '__version__' attribute is deprecated and will be removed in Click 9.1. Use feature detection or 'importlib.metadata.version(\"click\")' instead.\n8.5.1 3.12.16 (main, Dec 19 2026, 03:02:40) [GCC 14.2.0]\nconftest.py\ntest_abort_interrupt.py\ntest_arguments.py\ntest_basic.py\ntest_chain.py\ntest_command_decorators.py\ntest_commands.py\ntest_compat.py\ntest_context.py\ntest_custom_classes.py\ntest_defaults.py\ntest_deprecations.py\ntest_exceptions\ntest_formatting.py\ntest_imports.py\ntest_info_dict.py\ntest_normalization.py\ntest_options.py\ntest_parser.py\ntest_shell_completion.py\ntest_stream_lifecycle.py\ntest_termui.py\ntest_testing.py\ntest_types\ntest_utils\ntyping",
+                  "stderr": "",
+                  "interrupted": false,
+                  "isImage": false,
+                  "noOutputExpected": false
+                },
+                "raw_tool_result": {
+                  "tool_use_id": "toolu_01HaN9npMYBkS8GWtTNhdhiu",
+                  "type": "tool_result",
+                  "content": "CHANGES.md\nLICENSE.txt\nREADME.md\ndocs\nexamples\npyproject.toml\nsrc\ntests\nuv.lock\n__init__.py\n_compat.py\n_termui_impl.py\n_textwrap.py\n_utils.py\n_winconsole.py\ncore.py\ndecorators.py\nexceptions.py\nformatting.py\nglobals.py\nparser.py\npy.typed\nshell_completion.py\ntermui.py\ntesting.py\ntypes.py\nutils.py\n31:def wrap_text(\n32-    text: str,\n33-    width: int = 78,\n34-    initial_indent: str = \"\",\n35-    subsequent_indent: str = \"\",\n36-    preserve_paragraphs: bool = False,\n37-) -> str:\n38-    \"\"\"A helper function that intelligently wraps text.  By default, it\n39-    assumes that it operates on a single paragraph of text but if the\n40-    `preserve_paragraphs` parameter is provided it will intelligently\n41-    handle paragraphs (defined by two empty lines).\n42-\n43-    If paragraphs are handled, a paragraph can be prefixed with an empty\n44-    line containing the ``\\\\b`` character (``\\\\x08``) to indicate that\n45-    no rewrapping should happen in that block.\n46-\n47-    :param text: the text that should be rewrapped.\n48-    :param width: the maximum width for the text.\n49-    :param initial_indent: the initial indent that should be placed on the\n50-                           first line as a string.\n51-    :param subsequent_indent: the indent string that should be placed on\n52-                              each consecutive line.\n53-    :param preserve_paragraphs: if this flag is set then the wrapping will\n54-                                intelligently handle paragraphs.\n55-\n56-    .. versionchanged:: 8.4.0\n57-        Width is measured in visible characters. ANSI escape sequences in\n58-        ``text``, ``initial_indent``, or ``subsequent_indent`` no longer\n59-        count toward the width budget, so styled input wraps based on what\n60-        the user sees instead of raw byte length.\n61-    \"\"\"\n62-    from ._textwrap import TextWrapper\n63-\n64-    text = text.expandtabs()\n65-    wrapper = TextWrapper(\n66-        width,\n67-        initial_indent=initial_indent,\n68-        subsequent_indent=subsequent_indent,\n69-        replace_whitespace=False,\n70-    )\n71-    if not preserve_paragraphs:\n72-        return wrapper.fill(text)\n73-\n74-    p: list[tuple[int, bool, str]] = []\n75-    buf: list[str] = []\n76-    indent = None\n77-\n78-    def _flush_par() -> None:\n79-        if not buf:\n80-            return\n81-        if buf[0].strip() == \"\\b\":\n82-            p.append((indent or 0, True, \"\\n\".join(buf[1:])))\n83-        else:\n84-            p.append((indent or 0, False, \" \".join(buf)))\n85-        del buf[:]\n86-\n87-    for line in text.splitlines():\n88-        if not line:\n89-            _flush_par()\n90-            indent = None\n91-        else:\n229:    def write_dl(\n230-        self,\n231-        rows: cabc.Iterable[tuple[str, str]],\n232-        col_max: int = 30,\n233-        col_spacing: int = 2,\n234-    ) -> None:\n235-        \"\"\"Writes a definition list into the buffer.  This is how options\n236-        and commands are usually formatted.\n237-\n238-        :param rows: a list of two item tuples for the terms and values.\n239-        :param col_max: the maximum width of the first column.\n240-        :param col_spacing: the number of spaces between the first and\n241-                            second column.\n242-        \"\"\"\n243-        rows = list(rows)\n244-        widths = measure_table(rows)\n245-        if len(widths) != 2:\n246-            raise TypeError(\"Expected two columns for definition list\")\n247-\n248-        first_col = min(widths[0], col_max) + col_spacing\n249-\n250-        for first, second in iter_rows(rows, len(widths)):\n251-            self.write(f\"{'':>{self.current_indent}}{first}\")\n252-            if not second:\n253-                self.write(\"\\n\")\n254-                continue\n255-            if term_len(first) <= first_col - col_spacing:\n256-                self.write(\" \" * (first_col - term_len(first)))\n257-            else:\n258-                self.write(\"\\n\")\n259-                self.write(\" \" * (first_col + self.current_indent))\n260-\n261-            text_width = max(self.width - first_col - 2, 10)\n262-            wrapped_text = wrap_text(second, text_width, preserve_paragraphs=True)\n263-            lines = wrapped_text.splitlines()\n264-\n265-            if lines:\n266-                self.write(f\"{lines[0]}\\n\")\n267-\n268-                for line in lines[1:]:\n269-                    self.write(f\"{'':>{first_col + self.current_indent}}{line}\\n\")\n270-            else:\n271-                self.write(\"\\n\")\n272-\n273-    @contextmanager\n274-    def section(self, name: str) -> cabc.Generator[None]:\n275-        \"\"\"Helpful context manager that writes a paragraph, a heading,\n276-        and the indents.\n277-\n278-        :param name: the section name that is written as heading.\n279-        \"\"\"\n280-        self.write_paragraph()\n281-        self.write_heading(name)\n282-        self.indent()\n283-        try:\n284-            yield\n285-        finally:\n286-            self.dedent()\n287-\n288-    @contextmanager\n289-    def indentation(self) -> cabc.Generator[None]:\n<string>:1: DeprecationWarning: The '__version__' attribute is deprecated and will be removed in Click 9.1. Use feature detection or 'importlib.metadata.version(\"click\")' instead.\n8.5.1 3.12.16 (main, Dec 19 2026, 03:02:40) [GCC 14.2.0]\nconftest.py\ntest_abort_interrupt.py\ntest_arguments.py\ntest_basic.py\ntest_chain.py\ntest_command_decorators.py\ntest_commands.py\ntest_compat.py\ntest_context.py\ntest_custom_classes.py\ntest_defaults.py\ntest_deprecations.py\ntest_exceptions\ntest_formatting.py\ntest_imports.py\ntest_info_dict.py\ntest_normalization.py\ntest_options.py\ntest_parser.py\ntest_shell_completion.py\ntest_stream_lifecycle.py\ntest_termui.py\ntest_testing.py\ntest_types\ntest_utils\ntyping",
+                  "is_error": false
+                }
+              },
+              "tool_result_is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 19179,
+        "completion_tokens": 222,
+        "cached_tokens": 12026,
+        "cost_usd": 0.0011253349999999999,
+        "extra": {
+          "cache_creation_input_tokens": 7151,
+          "cache_read_input_tokens": 12026,
+          "output_tokens_details": {
+            "thinking_tokens": 40
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 7151
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/app"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-20T04:39:08.666Z",
+      "source": "agent",
+      "model_name": "claude-haiku-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01MxWK9SvaVtAAcdYHFNBPDC",
+          "function_name": "Bash",
+          "arguments": {
+            "command": "sed -n 1,30p src/click/formatting.py && sed -n 88,110p src/click/formatting.py && cat src/click/_textwrap.py && grep -n \"def term_len\\|def measure_table\\|def iter_rows\\|def strip_ansi\\|def _visible\" -A3 src/click/formatting.py src/click/_compat.py | head -40",
+            "description": "Read the rest of wrap_text and helper code"
+          },
+          "extra": {
+            "raw_arguments": {
+              "command": "sed -n 1,30p src/click/formatting.py && sed -n 88,110p src/click/formatting.py && cat src/click/_textwrap.py && grep -n \"def term_len\\|def measure_table\\|def iter_rows\\|def strip_ansi\\|def _visible\" -A3 src/click/formatting.py src/click/_compat.py | head -40",
+              "description": "Read the rest of wrap_text and helper code"
+            },
+            "tool_use_name": "Bash"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01MxWK9SvaVtAAcdYHFNBPDC",
+            "content": "from __future__ import annotations\n\nimport collections.abc as cabc\nfrom contextlib import contextmanager\nfrom gettext import gettext as _\n\nfrom ._compat import term_len\nfrom .parser import _split_opt\n\n# Can force a width.  This is used by the test system\nFORCED_WIDTH: int | None = None\n\n\ndef measure_table(rows: cabc.Iterable[tuple[str, str]]) -> tuple[int, ...]:\n    widths: dict[int, int] = {}\n\n    for row in rows:\n        for idx, col in enumerate(row):\n            widths[idx] = max(widths.get(idx, 0), term_len(col))\n\n    return tuple(y for x, y in sorted(widths.items()))\n\n\ndef iter_rows(\n    rows: cabc.Iterable[tuple[str, str]], col_count: int\n) -> cabc.Iterator[tuple[str, ...]]:\n    for row in rows:\n        yield row + (\"\",) * (col_count - len(row))\n\n\n        if not line:\n            _flush_par()\n            indent = None\n        else:\n            if indent is None:\n                orig_len = term_len(line)\n                line = line.lstrip()\n                indent = orig_len - term_len(line)\n            buf.append(line)\n    _flush_par()\n\n    rv = []\n    for indent, raw, text in p:\n        with wrapper.extra_indent(\" \" * indent):\n            if raw:\n                rv.append(wrapper.indent_only(text))\n            else:\n                rv.append(wrapper.fill(text))\n\n    return \"\\n\\n\".join(rv)\n\n\nclass HelpFormatter:\nfrom __future__ import annotations\n\nimport collections.abc as cabc\nimport textwrap\nfrom contextlib import contextmanager\n\nfrom ._compat import _ansi_re\nfrom ._compat import term_len\n\n\ndef _truncate_visible(text: str, n: int) -> str:\n    \"\"\"Return the longest prefix of ``text`` containing at most ``n`` visible\n    characters.\n\n    ANSI escape sequences inside the prefix are kept intact and do not count\n    toward the visible width. A cut is never placed inside an escape sequence.\n    \"\"\"\n    if n <= 0:\n        return \"\"\n\n    visible = 0\n    i = 0\n    cut = 0\n    end = len(text)\n    while i < end:\n        m = _ansi_re.match(text, i)\n        if m is not None:\n            i = m.end()\n            continue\n        visible += 1\n        i += 1\n        cut = i\n        if visible >= n:\n            break\n    return text[:cut]\n\n\nclass TextWrapper(textwrap.TextWrapper):\n    \"\"\"``textwrap.TextWrapper`` variant that measures widths by visible\n    character count.\n\n    ANSI escape sequences embedded in chunks, indents, or the placeholder are\n    excluded from the width budget. Without this, styled help text (a styled\n    ``Usage:`` prefix, a colorized option name, ...) would be wrapped earlier\n    than its visible length warrants and tokens would split mid-word.\n    \"\"\"\n\n    def _handle_long_word(\n        self,\n        reversed_chunks: list[str],\n        cur_line: list[str],\n        cur_len: int,\n        width: int,\n    ) -> None:\n        space_left = max(width - cur_len, 1)\n\n        if self.break_long_words:\n            last = reversed_chunks[-1]\n            cut = _truncate_visible(last, space_left)\n            res = last[len(cut) :]\n            cur_line.append(cut)\n            reversed_chunks[-1] = res\n        elif not cur_line:\n            cur_line.append(reversed_chunks.pop())\n\n    def _wrap_chunks(self, chunks: list[str]) -> list[str]:\n        \"\"\"Wrap chunks counting widths in visible characters.\n\n        Mirrors the algorithm of :meth:`textwrap.TextWrapper._wrap_chunks`\n        with every width measurement routed through\n        :func:`click._compat.term_len` instead of :func:`len`, so ANSI escape\n        bytes in chunks, indents, or the placeholder do not inflate the count.\n\n        .. seealso::\n            :class:`textwrap.TextWrapper` in the Python standard library documentation:\n            https://docs.python.org/3/library/textwrap.html#textwrap.TextWrapper\n\n            Reference implementation in CPython:\n            https://github.com/python/cpython/blob/main/Lib/textwrap.py\n        \"\"\"\n        lines: list[str] = []\n        if self.width <= 0:\n            raise ValueError(f\"invalid width {self.width!r} (must be > 0)\")\n        if self.max_lines is not None:\n            if self.max_lines > 1:\n                indent = self.subsequent_indent\n            else:\n                indent = self.initial_indent\n            if term_len(indent) + term_len(self.placeholder.lstrip()) > self.width:\n                raise ValueError(\"placeholder too large for max width\")\n\n        chunks.reverse()\n\n        while chunks:\n            cur_line: list[str] = []\n            cur_len = 0\n\n            if lines:\n                indent = self.subsequent_indent\n            else:\n                indent = self.initial_indent\n\n            width = self.width - term_len(indent)\n\n            if self.drop_whitespace and chunks[-1].strip() == \"\" and lines:\n                del chunks[-1]\n\n            while chunks:\n                n = term_len(chunks[-1])\n\n                if cur_len + n <= width:\n                    cur_line.append(chunks.pop())\n                    cur_len += n\n\n                else:\n                    break\n\n            if chunks and term_len(chunks[-1]) > width:\n                self._handle_long_word(chunks, cur_line, cur_len, width)\n                cur_len = sum(map(term_len, cur_line))\n\n            if self.drop_whitespace and cur_line and cur_line[-1].strip() == \"\":\n                cur_len -= term_len(cur_line[-1])\n                del cur_line[-1]\n\n            if cur_line:\n                if (\n                    self.max_lines is None\n                    or len(lines) + 1 < self.max_lines\n                    or (\n                        not chunks\n                        or self.drop_whitespace\n                        and len(chunks) == 1\n                        and not chunks[0].strip()\n                    )\n                    and cur_len <= width\n                ):\n                    lines.append(indent + \"\".join(cur_line))\n                else:\n                    while cur_line:\n                        if (\n                            cur_line[-1].strip()\n                            and cur_len + term_len(self.placeholder) <= width\n                        ):\n                            cur_line.append(self.placeholder)\n                            lines.append(indent + \"\".join(cur_line))\n                            break\n                        cur_len -= term_len(cur_line[-1])\n                        del cur_line[-1]\n                    else:\n                        if lines:\n                            prev_line = lines[-1].rstrip()\n                            if (\n                                term_len(prev_line) + term_len(self.placeholder)\n                                <= self.width\n                            ):\n                                lines[-1] = prev_line + self.placeholder\n                                break\n                        lines.append(indent + self.placeholder.lstrip())\n                    break\n\n        return lines\n\n    @contextmanager\n    def extra_indent(self, indent: str) -> cabc.Iterator[None]:\n        old_initial_indent = self.initial_indent\n        old_subsequent_indent = self.subsequent_indent\n        self.initial_indent += indent\n        self.subsequent_indent += indent\n\n        try:\n            yield\n        finally:\n            self.initial_indent = old_initial_indent\n            self.subsequent_indent = old_subsequent_indent\n\n    def indent_only(self, text: str) -> str:\n        rv = []\n\n        for idx, line in enumerate(text.splitlines()):\n            indent = self.initial_indent\n\n            if idx > 0:\n                indent = self.subsequent_indent\n\n            rv.append(f\"{indent}{line}\")\n\n        return \"\\n\".join(rv)\nsrc/click/formatting.py:14:def measure_table(rows: cabc.Iterable[tuple[str, str]]) -> tuple[int, ...]:\nsrc/click/formatting.py-15-    widths: dict[int, int] = {}\nsrc/click/formatting.py-16-\nsrc/click/formatting.py-17-    for row in rows:\n--\nsrc/click/formatting.py:24:def iter_rows(\nsrc/click/formatting.py-25-    rows: cabc.Iterable[tuple[str, str]], col_count: int\nsrc/click/formatting.py-26-) -> cabc.Iterator[tuple[str, ...]]:\nsrc/click/formatting.py-27-    for row in rows:\nsrc/click/_compat.py:491:def strip_ansi(value: str) -> str:\nsrc/click/_compat.py-492-    return _ansi_re.sub(\"\", value)\nsrc/click/_compat.py-493-\nsrc/click/_compat.py-494-\n--\nsrc/click/_compat.py:536:def term_len(x: str) -> int:\nsrc/click/_compat.py-537-    return len(strip_ansi(x))\nsrc/click/_compat.py-538-\nsrc/click/_compat.py-539-\n\n[stdout]\nfrom __future__ import annotations\n\nimport collections.abc as cabc\nfrom contextlib import contextmanager\nfrom gettext import gettext as _\n\nfrom ._compat import term_len\nfrom .parser import _split_opt\n\n# Can force a width.  This is used by the test system\nFORCED_WIDTH: int | None = None\n\n\ndef measure_table(rows: cabc.Iterable[tuple[str, str]]) -> tuple[int, ...]:\n    widths: dict[int, int] = {}\n\n    for row in rows:\n        for idx, col in enumerate(row):\n            widths[idx] = max(widths.get(idx, 0), term_len(col))\n\n    return tuple(y for x, y in sorted(widths.items()))\n\n\ndef iter_rows(\n    rows: cabc.Iterable[tuple[str, str]], col_count: int\n) -> cabc.Iterator[tuple[str, ...]]:\n    for row in rows:\n        yield row + (\"\",) * (col_count - len(row))\n\n\n        if not line:\n            _flush_par()\n            indent = None\n        else:\n            if indent is None:\n                orig_len = term_len(line)\n                line = line.lstrip()\n                indent = orig_len - term_len(line)\n            buf.append(line)\n    _flush_par()\n\n    rv = []\n    for indent, raw, text in p:\n        with wrapper.extra_indent(\" \" * indent):\n            if raw:\n                rv.append(wrapper.indent_only(text))\n            else:\n                rv.append(wrapper.fill(text))\n\n    return \"\\n\\n\".join(rv)\n\n\nclass HelpFormatter:\nfrom __future__ import annotations\n\nimport collections.abc as cabc\nimport textwrap\nfrom contextlib import contextmanager\n\nfrom ._compat import _ansi_re\nfrom ._compat import term_len\n\n\ndef _truncate_visible(text: str, n: int) -> str:\n    \"\"\"Return the longest prefix of ``text`` containing at most ``n`` visible\n    characters.\n\n    ANSI escape sequences inside the prefix are kept intact and do not count\n    toward the visible width. A cut is never placed inside an escape sequence.\n    \"\"\"\n    if n <= 0:\n        return \"\"\n\n    visible = 0\n    i = 0\n    cut = 0\n    end = len(text)\n    while i < end:\n        m = _ansi_re.match(text, i)\n        if m is not None:\n            i = m.end()\n            continue\n        visible += 1\n        i += 1\n        cut = i\n        if visible >= n:\n            break\n    return text[:cut]\n\n\nclass TextWrapper(textwrap.TextWrapper):\n    \"\"\"``textwrap.TextWrapper`` variant that measures widths by visible\n    character count.\n\n    ANSI escape sequences embedded in chunks, indents, or the placeholder are\n    excluded from the width budget. Without this, styled help text (a styled\n    ``Usage:`` prefix, a colorized option name, ...) would be wrapped earlier\n    than its visible length warrants and tokens would split mid-word.\n    \"\"\"\n\n    def _handle_long_word(\n        self,\n        reversed_chunks: list[str],\n        cur_line: list[str],\n        cur_len: int,\n        width: int,\n    ) -> None:\n        space_left = max(width - cur_len, 1)\n\n        if self.break_long_words:\n            last = reversed_chunks[-1]\n            cut = _truncate_visible(last, space_left)\n            res = last[len(cut) :]\n            cur_line.append(cut)\n            reversed_chunks[-1] = res\n        elif not cur_line:\n            cur_line.append(reversed_chunks.pop())\n\n    def _wrap_chunks(self, chunks: list[str]) -> list[str]:\n        \"\"\"Wrap chunks counting widths in visible characters.\n\n        Mirrors the algorithm of :meth:`textwrap.TextWrapper._wrap_chunks`\n        with every width measurement routed through\n        :func:`click._compat.term_len` instead of :func:`len`, so ANSI escape\n        bytes in chunks, indents, or the placeholder do not inflate the count.\n\n        .. seealso::\n            :class:`textwrap.TextWrapper` in the Python standard library documentation:\n            https://docs.python.org/3/library/textwrap.html#textwrap.TextWrapper\n\n            Reference implementation in CPython:\n            https://github.com/python/cpython/blob/main/Lib/textwrap.py\n        \"\"\"\n        lines: list[str] = []\n        if self.width <= 0:\n            raise ValueError(f\"invalid width {self.width!r} (must be > 0)\")\n        if self.max_lines is not None:\n            if self.max_lines > 1:\n                indent = self.subsequent_indent\n            else:\n                indent = self.initial_indent\n            if term_len(indent) + term_len(self.placeholder.lstrip()) > self.width:\n                raise ValueError(\"placeholder too large for max width\")\n\n        chunks.reverse()\n\n        while chunks:\n            cur_line: list[str] = []\n            cur_len = 0\n\n            if lines:\n                indent = self.subsequent_indent\n            else:\n                indent = self.initial_indent\n\n            width = self.width - term_len(indent)\n\n            if self.drop_whitespace and chunks[-1].strip() == \"\" and lines:\n                del chunks[-1]\n\n            while chunks:\n                n = term_len(chunks[-1])\n\n                if cur_len + n <= width:\n                    cur_line.append(chunks.pop())\n                    cur_len += n\n\n                else:\n                    break\n\n            if chunks and term_len(chunks[-1]) > width:\n                self._handle_long_word(chunks, cur_line, cur_len, width)\n                cur_len = sum(map(term_len, cur_line))\n\n            if self.drop_whitespace and cur_line and cur_line[-1].strip() == \"\":\n                cur_len -= term_len(cur_line[-1])\n                del cur_line[-1]\n\n            if cur_line:\n                if (\n                    self.max_lines is None\n                    or len(lines) + 1 < self.max_lines\n                    or (\n                        not chunks\n                        or self.drop_whitespace\n                        and len(chunks) == 1\n                        and not chunks[0].strip()\n                    )\n                    and cur_len <= width\n                ):\n                    lines.append(indent + \"\".join(cur_line))\n                else:\n                    while cur_line:\n                        if (\n                            cur_line[-1].strip()\n                            and cur_len + term_len(self.placeholder) <= width\n                        ):\n                            cur_line.append(self.placeholder)\n                            lines.append(indent + \"\".join(cur_line))\n                            break\n                        cur_len -= term_len(cur_line[-1])\n                        del cur_line[-1]\n                    else:\n                        if lines:\n                            prev_line = lines[-1].rstrip()\n                            if (\n                                term_len(prev_line) + term_len(self.placeholder)\n                                <= self.width\n                            ):\n                                lines[-1] = prev_line + self.placeholder\n                                break\n                        lines.append(indent + self.placeholder.lstrip())\n                    break\n\n        return lines\n\n    @contextmanager\n    def extra_indent(self, indent: str) -> cabc.Iterator[None]:\n        old_initial_indent = self.initial_indent\n        old_subsequent_indent = self.subsequent_indent\n        self.initial_indent += indent\n        self.subsequent_indent += indent\n\n        try:\n            yield\n        finally:\n            self.initial_indent = old_initial_indent\n            self.subsequent_indent = old_subsequent_indent\n\n    def indent_only(self, text: str) -> str:\n        rv = []\n\n        for idx, line in enumerate(text.splitlines()):\n            indent = self.initial_indent\n\n            if idx > 0:\n                indent = self.subsequent_indent\n\n            rv.append(f\"{indent}{line}\")\n\n        return \"\\n\".join(rv)\nsrc/click/formatting.py:14:def measure_table(rows: cabc.Iterable[tuple[str, str]]) -> tuple[int, ...]:\nsrc/click/formatting.py-15-    widths: dict[int, int] = {}\nsrc/click/formatting.py-16-\nsrc/click/formatting.py-17-    for row in rows:\n--\nsrc/click/formatting.py:24:def iter_rows(\nsrc/click/formatting.py-25-    rows: cabc.Iterable[tuple[str, str]], col_count: int\nsrc/click/formatting.py-26-) -> cabc.Iterator[tuple[str, ...]]:\nsrc/click/formatting.py-27-    for row in rows:\nsrc/click/_compat.py:491:def strip_ansi(value: str) -> str:\nsrc/click/_compat.py-492-    return _ansi_re.sub(\"\", value)\nsrc/click/_compat.py-493-\nsrc/click/_compat.py-494-\n--\nsrc/click/_compat.py:536:def term_len(x: str) -> int:\nsrc/click/_compat.py-537-    return len(strip_ansi(x))\nsrc/click/_compat.py-538-\nsrc/click/_compat.py-539-\n[metadata] {\"noOutputExpected\": false}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "stdout": "from __future__ import annotations\n\nimport collections.abc as cabc\nfrom contextlib import contextmanager\nfrom gettext import gettext as _\n\nfrom ._compat import term_len\nfrom .parser import _split_opt\n\n# Can force a width.  This is used by the test system\nFORCED_WIDTH: int | None = None\n\n\ndef measure_table(rows: cabc.Iterable[tuple[str, str]]) -> tuple[int, ...]:\n    widths: dict[int, int] = {}\n\n    for row in rows:\n        for idx, col in enumerate(row):\n            widths[idx] = max(widths.get(idx, 0), term_len(col))\n\n    return tuple(y for x, y in sorted(widths.items()))\n\n\ndef iter_rows(\n    rows: cabc.Iterable[tuple[str, str]], col_count: int\n) -> cabc.Iterator[tuple[str, ...]]:\n    for row in rows:\n        yield row + (\"\",) * (col_count - len(row))\n\n\n        if not line:\n            _flush_par()\n            indent = None\n        else:\n            if indent is None:\n                orig_len = term_len(line)\n                line = line.lstrip()\n                indent = orig_len - term_len(line)\n            buf.append(line)\n    _flush_par()\n\n    rv = []\n    for indent, raw, text in p:\n        with wrapper.extra_indent(\" \" * indent):\n            if raw:\n                rv.append(wrapper.indent_only(text))\n            else:\n                rv.append(wrapper.fill(text))\n\n    return \"\\n\\n\".join(rv)\n\n\nclass HelpFormatter:\nfrom __future__ import annotations\n\nimport collections.abc as cabc\nimport textwrap\nfrom contextlib import contextmanager\n\nfrom ._compat import _ansi_re\nfrom ._compat import term_len\n\n\ndef _truncate_visible(text: str, n: int) -> str:\n    \"\"\"Return the longest prefix of ``text`` containing at most ``n`` visible\n    characters.\n\n    ANSI escape sequences inside the prefix are kept intact and do not count\n    toward the visible width. A cut is never placed inside an escape sequence.\n    \"\"\"\n    if n <= 0:\n        return \"\"\n\n    visible = 0\n    i = 0\n    cut = 0\n    end = len(text)\n    while i < end:\n        m = _ansi_re.match(text, i)\n        if m is not None:\n            i = m.end()\n            continue\n        visible += 1\n        i += 1\n        cut = i\n        if visible >= n:\n            break\n    return text[:cut]\n\n\nclass TextWrapper(textwrap.TextWrapper):\n    \"\"\"``textwrap.TextWrapper`` variant that measures widths by visible\n    character count.\n\n    ANSI escape sequences embedded in chunks, indents, or the placeholder are\n    excluded from the width budget. Without this, styled help text (a styled\n    ``Usage:`` prefix, a colorized option name, ...) would be wrapped earlier\n    than its visible length warrants and tokens would split mid-word.\n    \"\"\"\n\n    def _handle_long_word(\n        self,\n        reversed_chunks: list[str],\n        cur_line: list[str],\n        cur_len: int,\n        width: int,\n    ) -> None:\n        space_left = max(width - cur_len, 1)\n\n        if self.break_long_words:\n            last = reversed_chunks[-1]\n            cut = _truncate_visible(last, space_left)\n            res = last[len(cut) :]\n            cur_line.append(cut)\n            reversed_chunks[-1] = res\n        elif not cur_line:\n            cur_line.append(reversed_chunks.pop())\n\n    def _wrap_chunks(self, chunks: list[str]) -> list[str]:\n        \"\"\"Wrap chunks counting widths in visible characters.\n\n        Mirrors the algorithm of :meth:`textwrap.TextWrapper._wrap_chunks`\n        with every width measurement routed through\n        :func:`click._compat.term_len` instead of :func:`len`, so ANSI escape\n        bytes in chunks, indents, or the placeholder do not inflate the count.\n\n        .. seealso::\n            :class:`textwrap.TextWrapper` in the Python standard library documentation:\n            https://docs.python.org/3/library/textwrap.html#textwrap.TextWrapper\n\n            Reference implementation in CPython:\n            https://github.com/python/cpython/blob/main/Lib/textwrap.py\n        \"\"\"\n        lines: list[str] = []\n        if self.width <= 0:\n            raise ValueError(f\"invalid width {self.width!r} (must be > 0)\")\n        if self.max_lines is not None:\n            if self.max_lines > 1:\n                indent = self.subsequent_indent\n            else:\n                indent = self.initial_indent\n            if term_len(indent) + term_len(self.placeholder.lstrip()) > self.width:\n                raise ValueError(\"placeholder too large for max width\")\n\n        chunks.reverse()\n\n        while chunks:\n            cur_line: list[str] = []\n            cur_len = 0\n\n            if lines:\n                indent = self.subsequent_indent\n            else:\n                indent = self.initial_indent\n\n            width = self.width - term_len(indent)\n\n            if self.drop_whitespace and chunks[-1].strip() == \"\" and lines:\n                del chunks[-1]\n\n            while chunks:\n                n = term_len(chunks[-1])\n\n                if cur_len + n <= width:\n                    cur_line.append(chunks.pop())\n                    cur_len += n\n\n                else:\n                    break\n\n            if chunks and term_len(chunks[-1]) > width:\n                self._handle_long_word(chunks, cur_line, cur_len, width)\n                cur_len = sum(map(term_len, cur_line))\n\n            if self.drop_whitespace and cur_line and cur_line[-1].strip() == \"\":\n                cur_len -= term_len(cur_line[-1])\n                del cur_line[-1]\n\n            if cur_line:\n                if (\n                    self.max_lines is None\n                    or len(lines) + 1 < self.max_lines\n                    or (\n                        not chunks\n                        or self.drop_whitespace\n                        and len(chunks) == 1\n                        and not chunks[0].strip()\n                    )\n                    and cur_len <= width\n                ):\n                    lines.append(indent + \"\".join(cur_line))\n                else:\n                    while cur_line:\n                        if (\n                            cur_line[-1].strip()\n                            and cur_len + term_len(self.placeholder) <= width\n                        ):\n                            cur_line.append(self.placeholder)\n                            lines.append(indent + \"\".join(cur_line))\n                            break\n                        cur_len -= term_len(cur_line[-1])\n                        del cur_line[-1]\n                    else:\n                        if lines:\n                            prev_line = lines[-1].rstrip()\n                            if (\n                                term_len(prev_line) + term_len(self.placeholder)\n                                <= self.width\n                            ):\n                                lines[-1] = prev_line + self.placeholder\n                                break\n                        lines.append(indent + self.placeholder.lstrip())\n                    break\n\n        return lines\n\n    @contextmanager\n    def extra_indent(self, indent: str) -> cabc.Iterator[None]:\n        old_initial_indent = self.initial_indent\n        old_subsequent_indent = self.subsequent_indent\n        self.initial_indent += indent\n        self.subsequent_indent += indent\n\n        try:\n            yield\n        finally:\n            self.initial_indent = old_initial_indent\n            self.subsequent_indent = old_subsequent_indent\n\n    def indent_only(self, text: str) -> str:\n        rv = []\n\n        for idx, line in enumerate(text.splitlines()):\n            indent = self.initial_indent\n\n            if idx > 0:\n                indent = self.subsequent_indent\n\n            rv.append(f\"{indent}{line}\")\n\n        return \"\\n\".join(rv)\nsrc/click/formatting.py:14:def measure_table(rows: cabc.Iterable[tuple[str, str]]) -> tuple[int, ...]:\nsrc/click/formatting.py-15-    widths: dict[int, int] = {}\nsrc/click/formatting.py-16-\nsrc/click/formatting.py-17-    for row in rows:\n--\nsrc/click/formatting.py:24:def iter_rows(\nsrc/click/formatting.py-25-    rows: cabc.Iterable[tuple[str, str]], col_count: int\nsrc/click/formatting.py-26-) -> cabc.Iterator[tuple[str, ...]]:\nsrc/click/formatting.py-27-    for row in rows:\nsrc/click/_compat.py:491:def strip_ansi(value: str) -> str:\nsrc/click/_compat.py-492-    return _ansi_re.sub(\"\", value)\nsrc/click/_compat.py-493-\nsrc/click/_compat.py-494-\n--\nsrc/click/_compat.py:536:def term_len(x: str) -> int:\nsrc/click/_compat.py-537-    return len(strip_ansi(x))\nsrc/click/_compat.py-538-\nsrc/click/_compat.py-539-",
+                  "stderr": "",
+                  "interrupted": false,
+                  "isImage": false,
+                  "noOutputExpected": false
+                },
+                "raw_tool_result": {
+                  "tool_use_id": "toolu_01MxWK9SvaVtAAcdYHFNBPDC",
+                  "type": "tool_result",
+                  "content": "from __future__ import annotations\n\nimport collections.abc as cabc\nfrom contextlib import contextmanager\nfrom gettext import gettext as _\n\nfrom ._compat import term_len\nfrom .parser import _split_opt\n\n# Can force a width.  This is used by the test system\nFORCED_WIDTH: int | None = None\n\n\ndef measure_table(rows: cabc.Iterable[tuple[str, str]]) -> tuple[int, ...]:\n    widths: dict[int, int] = {}\n\n    for row in rows:\n        for idx, col in enumerate(row):\n            widths[idx] = max(widths.get(idx, 0), term_len(col))\n\n    return tuple(y for x, y in sorted(widths.items()))\n\n\ndef iter_rows(\n    rows: cabc.Iterable[tuple[str, str]], col_count: int\n) -> cabc.Iterator[tuple[str, ...]]:\n    for row in rows:\n        yield row + (\"\",) * (col_count - len(row))\n\n\n        if not line:\n            _flush_par()\n            indent = None\n        else:\n            if indent is None:\n                orig_len = term_len(line)\n                line = line.lstrip()\n                indent = orig_len - term_len(line)\n            buf.append(line)\n    _flush_par()\n\n    rv = []\n    for indent, raw, text in p:\n        with wrapper.extra_indent(\" \" * indent):\n            if raw:\n                rv.append(wrapper.indent_only(text))\n            else:\n                rv.append(wrapper.fill(text))\n\n    return \"\\n\\n\".join(rv)\n\n\nclass HelpFormatter:\nfrom __future__ import annotations\n\nimport collections.abc as cabc\nimport textwrap\nfrom contextlib import contextmanager\n\nfrom ._compat import _ansi_re\nfrom ._compat import term_len\n\n\ndef _truncate_visible(text: str, n: int) -> str:\n    \"\"\"Return the longest prefix of ``text`` containing at most ``n`` visible\n    characters.\n\n    ANSI escape sequences inside the prefix are kept intact and do not count\n    toward the visible width. A cut is never placed inside an escape sequence.\n    \"\"\"\n    if n <= 0:\n        return \"\"\n\n    visible = 0\n    i = 0\n    cut = 0\n    end = len(text)\n    while i < end:\n        m = _ansi_re.match(text, i)\n        if m is not None:\n            i = m.end()\n            continue\n        visible += 1\n        i += 1\n        cut = i\n        if visible >= n:\n            break\n    return text[:cut]\n\n\nclass TextWrapper(textwrap.TextWrapper):\n    \"\"\"``textwrap.TextWrapper`` variant that measures widths by visible\n    character count.\n\n    ANSI escape sequences embedded in chunks, indents, or the placeholder are\n    excluded from the width budget. Without this, styled help text (a styled\n    ``Usage:`` prefix, a colorized option name, ...) would be wrapped earlier\n    than its visible length warrants and tokens would split mid-word.\n    \"\"\"\n\n    def _handle_long_word(\n        self,\n        reversed_chunks: list[str],\n        cur_line: list[str],\n        cur_len: int,\n        width: int,\n    ) -> None:\n        space_left = max(width - cur_len, 1)\n\n        if self.break_long_words:\n            last = reversed_chunks[-1]\n            cut = _truncate_visible(last, space_left)\n            res = last[len(cut) :]\n            cur_line.append(cut)\n            reversed_chunks[-1] = res\n        elif not cur_line:\n            cur_line.append(reversed_chunks.pop())\n\n    def _wrap_chunks(self, chunks: list[str]) -> list[str]:\n        \"\"\"Wrap chunks counting widths in visible characters.\n\n        Mirrors the algorithm of :meth:`textwrap.TextWrapper._wrap_chunks`\n        with every width measurement routed through\n        :func:`click._compat.term_len` instead of :func:`len`, so ANSI escape\n        bytes in chunks, indents, or the placeholder do not inflate the count.\n\n        .. seealso::\n            :class:`textwrap.TextWrapper` in the Python standard library documentation:\n            https://docs.python.org/3/library/textwrap.html#textwrap.TextWrapper\n\n            Reference implementation in CPython:\n            https://github.com/python/cpython/blob/main/Lib/textwrap.py\n        \"\"\"\n        lines: list[str] = []\n        if self.width <= 0:\n            raise ValueError(f\"invalid width {self.width!r} (must be > 0)\")\n        if self.max_lines is not None:\n            if self.max_lines > 1:\n                indent = self.subsequent_indent\n            else:\n                indent = self.initial_indent\n            if term_len(indent) + term_len(self.placeholder.lstrip()) > self.width:\n                raise ValueError(\"placeholder too large for max width\")\n\n        chunks.reverse()\n\n        while chunks:\n            cur_line: list[str] = []\n            cur_len = 0\n\n            if lines:\n                indent = self.subsequent_indent\n            else:\n                indent = self.initial_indent\n\n            width = self.width - term_len(indent)\n\n            if self.drop_whitespace and chunks[-1].strip() == \"\" and lines:\n                del chunks[-1]\n\n            while chunks:\n                n = term_len(chunks[-1])\n\n                if cur_len + n <= width:\n                    cur_line.append(chunks.pop())\n                    cur_len += n\n\n                else:\n                    break\n\n            if chunks and term_len(chunks[-1]) > width:\n                self._handle_long_word(chunks, cur_line, cur_len, width)\n                cur_len = sum(map(term_len, cur_line))\n\n            if self.drop_whitespace and cur_line and cur_line[-1].strip() == \"\":\n                cur_len -= term_len(cur_line[-1])\n                del cur_line[-1]\n\n            if cur_line:\n                if (\n                    self.max_lines is None\n                    or len(lines) + 1 < self.max_lines\n                    or (\n                        not chunks\n                        or self.drop_whitespace\n                        and len(chunks) == 1\n                        and not chunks[0].strip()\n                    )\n                    and cur_len <= width\n                ):\n                    lines.append(indent + \"\".join(cur_line))\n                else:\n                    while cur_line:\n                        if (\n                            cur_line[-1].strip()\n                            and cur_len + term_len(self.placeholder) <= width\n                        ):\n                            cur_line.append(self.placeholder)\n                            lines.append(indent + \"\".join(cur_line))\n                            break\n                        cur_len -= term_len(cur_line[-1])\n                        del cur_line[-1]\n                    else:\n                        if lines:\n                            prev_line = lines[-1].rstrip()\n                            if (\n                                term_len(prev_line) + term_len(self.placeholder)\n                                <= self.width\n                            ):\n                                lines[-1] = prev_line + self.placeholder\n                                break\n                        lines.append(indent + self.placeholder.lstrip())\n                    break\n\n        return lines\n\n    @contextmanager\n    def extra_indent(self, indent: str) -> cabc.Iterator[None]:\n        old_initial_indent = self.initial_indent\n        old_subsequent_indent = self.subsequent_indent\n        self.initial_indent += indent\n        self.subsequent_indent += indent\n\n        try:\n            yield\n        finally:\n            self.initial_indent = old_initial_indent\n            self.subsequent_indent = old_subsequent_indent\n\n    def indent_only(self, text: str) -> str:\n        rv = []\n\n        for idx, line in enumerate(text.splitlines()):\n            indent = self.initial_indent\n\n            if idx > 0:\n                indent = self.subsequent_indent\n\n            rv.append(f\"{indent}{line}\")\n\n        return \"\\n\".join(rv)\nsrc/click/formatting.py:14:def measure_table(rows: cabc.Iterable[tuple[str, str]]) -> tuple[int, ...]:\nsrc/click/formatting.py-15-    widths: dict[int, int] = {}\nsrc/click/formatting.py-16-\nsrc/click/formatting.py-17-    for row in rows:\n--\nsrc/click/formatting.py:24:def iter_rows(\nsrc/click/formatting.py-25-    rows: cabc.Iterable[tuple[str, str]], col_count: int\nsrc/click/formatting.py-26-) -> cabc.Iterator[tuple[str, ...]]:\nsrc/click/formatting.py-27-    for row in rows:\nsrc/click/_compat.py:491:def strip_ansi(value: str) -> str:\nsrc/click/_compat.py-492-    return _ansi_re.sub(\"\", value)\nsrc/click/_compat.py-493-\nsrc/click/_compat.py-494-\n--\nsrc/click/_compat.py:536:def term_len(x: str) -> int:\nsrc/click/_compat.py-537-    return len(strip_ansi(x))\nsrc/click/_compat.py-538-\nsrc/click/_compat.py-539-",
+                  "is_error": false
+                }
+              },
+              "tool_result_is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 21623,
+        "completion_tokens": 204,
+        "cached_tokens": 19177,
+        "cost_usd": 0.0005994700000000001,
+        "extra": {
+          "cache_creation_input_tokens": 2444,
+          "cache_read_input_tokens": 19177,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 2444
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/app"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-20T04:39:43.307Z",
+      "source": "agent",
+      "model_name": "claude-haiku-5-5",
+      "message": "The repo is Click 8.5.1. `wrap_text` and `write_dl` both live in `src/click/formatting.py`. Plan: validate `max_lines` up front, wrap as today, then post-process the rendered lines. Post-processing keeps paragraph mode correct, since the per-paragraph `TextWrapper.max_lines` could not count blank separators across paragraphs.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_017eDWaT7KhtZjs7Y66SDAjX",
+          "function_name": "Bash",
+          "arguments": {
+            "command": "python - <<'EOF'\nimport re\np='src/click/formatting.py'\ns=open(p).read()\n\nold_sig='''def wrap_text(\n    text: str,\n    width: int = 78,\n    initial_indent: str = \"\",\n    subsequent_indent: str = \"\",\n    preserve_paragraphs: bool = False,\n) -> str:'''\nnew_sig='''def _validate_max_lines(max_lines: object) -> None:\n    \"\"\"Raise if ``max_lines`` is neither ``None`` nor a positive int.\"\"\"\n    if max_lines is None:\n        return\n    if isinstance(max_lines, bool) or not isinstance(max_lines, int):\n        raise TypeError(\n            f\"max_lines must be an int or None, not {type(max_lines).__name__}\"\n        )\n    if max_lines < 1:\n        raise ValueError(f\"max_lines must be at least 1, not {max_lines!r}\")\n\n\ndef _append_placeholder(line: str, placeholder: str, width: int) -> str:\n    \"\"\"Append ``placeholder`` to ``line``, dropping trailing words from the\n    line as needed so the result is at most ``width`` visible characters.\n    Leading indentation is preserved.\n    \"\"\"\n    line = line.rstrip()\n    if term_len(line) + term_len(placeholder) <= width:\n        return line + placeholder\n\n    stripped = line.lstrip()\n    indent = line[: len(line) - len(stripped)]\n    body = stripped\n\n    while True:\n        candidate = indent + body.rstrip() + placeholder\n        if term_len(candidate) <= width:\n            return candidate\n        body = body.rstrip()\n        idx = body.rfind(\" \")\n        if idx == -1:\n            # No words left to drop; keep only the indent and the placeholder.\n            return indent + placeholder.lstrip()\n        body = body[:idx]\n\n\ndef _cut_lines(\n    lines: list[str],\n    max_lines: int,\n    width: int,\n    placeholder: str,\n) -> list[str]:\n    \"\"\"Reduce ``lines`` to ``max_lines`` lines, marking the cut with\n    ``placeholder``. Trailing blank lines in the kept part are dropped so the\n    placeholder always lands on a non-blank line.\n    \"\"\"\n    kept = lines[:max_lines]\n    while kept and not term_len(kept[-1].strip()):\n        kept.pop()\n    if not kept:\n        return [placeholder.lstrip()]\n    kept[-1] = _append_placeholder(kept[-1], placeholder, width)\n    return kept\n\n\ndef wrap_text(\n    text: str,\n    width: int = 78,\n    initial_indent: str = \"\",\n    subsequent_indent: str = \"\",\n    preserve_paragraphs: bool = False,\n    max_lines: int | None = None,\n    placeholder: str = \"...\",\n) -> str:'''\nassert s.count(old_sig)==1\ns=s.replace(old_sig,new_sig)\n\nold_doc='''    :param preserve_paragraphs: if this flag is set then the wrapping will\n                                intelligently handle paragraphs.\n'''\nnew_doc='''    :param preserve_paragraphs: if this flag is set then the wrapping will\n                                intelligently handle paragraphs.\n    :param max_lines: the maximum number of output lines. If the wrapped\n                      text is longer, it is cut to this many lines and the\n                      last kept line ends with ``placeholder``. Blank lines\n                      between paragraphs count toward this limit.\n    :param placeholder: the string appended where the text was cut.\n'''\nassert s.count(old_doc)==1\ns=s.replace(old_doc,new_doc)\n\nold_body='''    from ._textwrap import TextWrapper\n\n    text = text.expandtabs()\n    wrapper = TextWrapper(\n        width,\n        initial_indent=initial_indent,\n        subsequent_indent=subsequent_indent,\n        replace_whitespace=False,\n    )\n    if not preserve_paragraphs:\n        return wrapper.fill(text)\n'''\nnew_body='''    from ._textwrap import TextWrapper\n\n    _validate_max_lines(max_lines)\n\n    text = text.expandtabs()\n    wrapper = TextWrapper(\n        width,\n        initial_indent=initial_indent,\n        subsequent_indent=subsequent_indent,\n        replace_whitespace=False,\n    )\n    if not preserve_paragraphs:\n        result = wrapper.fill(text)\n    else:\n        result = _wrap_paragraphs(text, wrapper)\n\n    if max_lines is None:\n        return result\n\n    lines = result.splitlines()\n    if len(lines) <= max_lines:\n        return result\n    return \"\\\\n\".join(_cut_lines(lines, max_lines, width, placeholder))\n\n\ndef _wrap_paragraphs(text: str, wrapper: TextWrapper) -> str:\n    \"\"\"Wrap ``text`` paragraph by paragraph, honouring ``\\\\\\\\b`` no-rewrap\n    blocks and indentation. Paragraphs are joined by a blank line.\n    \"\"\"\n'''\nassert s.count(old_body)==1\ns=s.replace(old_body,new_body)\nopen(p,'w').write(s)\nEOF\ngrep -n \"_wrap_paragraphs\" -A60 src/click/formatting.py | sed -n 1,80p",
+            "description": "Add max_lines support to wrap_text helpers"
+          },
+          "extra": {
+            "raw_arguments": {
+              "command": "python - <<'EOF'\nimport re\np='src/click/formatting.py'\ns=open(p).read()\n\nold_sig='''def wrap_text(\n    text: str,\n    width: int = 78,\n    initial_indent: str = \"\",\n    subsequent_indent: str = \"\",\n    preserve_paragraphs: bool = False,\n) -> str:'''\nnew_sig='''def _validate_max_lines(max_lines: object) -> None:\n    \"\"\"Raise if ``max_lines`` is neither ``None`` nor a positive int.\"\"\"\n    if max_lines is None:\n        return\n    if isinstance(max_lines, bool) or not isinstance(max_lines, int):\n        raise TypeError(\n            f\"max_lines must be an int or None, not {type(max_lines).__name__}\"\n        )\n    if max_lines < 1:\n        raise ValueError(f\"max_lines must be at least 1, not {max_lines!r}\")\n\n\ndef _append_placeholder(line: str, placeholder: str, width: int) -> str:\n    \"\"\"Append ``placeholder`` to ``line``, dropping trailing words from the\n    line as needed so the result is at most ``width`` visible characters.\n    Leading indentation is preserved.\n    \"\"\"\n    line = line.rstrip()\n    if term_len(line) + term_len(placeholder) <= width:\n        return line + placeholder\n\n    stripped = line.lstrip()\n    indent = line[: len(line) - len(stripped)]\n    body = stripped\n\n    while True:\n        candidate = indent + body.rstrip() + placeholder\n        if term_len(candidate) <= width:\n            return candidate\n        body = body.rstrip()\n        idx = body.rfind(\" \")\n        if idx == -1:\n            # No words left to drop; keep only the indent and the placeholder.\n            return indent + placeholder.lstrip()\n        body = body[:idx]\n\n\ndef _cut_lines(\n    lines: list[str],\n    max_lines: int,\n    width: int,\n    placeholder: str,\n) -> list[str]:\n    \"\"\"Reduce ``lines`` to ``max_lines`` lines, marking the cut with\n    ``placeholder``. Trailing blank lines in the kept part are dropped so the\n    placeholder always lands on a non-blank line.\n    \"\"\"\n    kept = lines[:max_lines]\n    while kept and not term_len(kept[-1].strip()):\n        kept.pop()\n    if not kept:\n        return [placeholder.lstrip()]\n    kept[-1] = _append_placeholder(kept[-1], placeholder, width)\n    return kept\n\n\ndef wrap_text(\n    text: str,\n    width: int = 78,\n    initial_indent: str = \"\",\n    subsequent_indent: str = \"\",\n    preserve_paragraphs: bool = False,\n    max_lines: int | None = None,\n    placeholder: str = \"...\",\n) -> str:'''\nassert s.count(old_sig)==1\ns=s.replace(old_sig,new_sig)\n\nold_doc='''    :param preserve_paragraphs: if this flag is set then the wrapping will\n                                intelligently handle paragraphs.\n'''\nnew_doc='''    :param preserve_paragraphs: if this flag is set then the wrapping will\n                                intelligently handle paragraphs.\n    :param max_lines: the maximum number of output lines. If the wrapped\n                      text is longer, it is cut to this many lines and the\n                      last kept line ends with ``placeholder``. Blank lines\n                      between paragraphs count toward this limit.\n    :param placeholder: the string appended where the text was cut.\n'''\nassert s.count(old_doc)==1\ns=s.replace(old_doc,new_doc)\n\nold_body='''    from ._textwrap import TextWrapper\n\n    text = text.expandtabs()\n    wrapper = TextWrapper(\n        width,\n        initial_indent=initial_indent,\n        subsequent_indent=subsequent_indent,\n        replace_whitespace=False,\n    )\n    if not preserve_paragraphs:\n        return wrapper.fill(text)\n'''\nnew_body='''    from ._textwrap import TextWrapper\n\n    _validate_max_lines(max_lines)\n\n    text = text.expandtabs()\n    wrapper = TextWrapper(\n        width,\n        initial_indent=initial_indent,\n        subsequent_indent=subsequent_indent,\n        replace_whitespace=False,\n    )\n    if not preserve_paragraphs:\n        result = wrapper.fill(text)\n    else:\n        result = _wrap_paragraphs(text, wrapper)\n\n    if max_lines is None:\n        return result\n\n    lines = result.splitlines()\n    if len(lines) <= max_lines:\n        return result\n    return \"\\\\n\".join(_cut_lines(lines, max_lines, width, placeholder))\n\n\ndef _wrap_paragraphs(text: str, wrapper: TextWrapper) -> str:\n    \"\"\"Wrap ``text`` paragraph by paragraph, honouring ``\\\\\\\\b`` no-rewrap\n    blocks and indentation. Paragraphs are joined by a blank line.\n    \"\"\"\n'''\nassert s.count(old_body)==1\ns=s.replace(old_body,new_body)\nopen(p,'w').write(s)\nEOF\ngrep -n \"_wrap_paragraphs\" -A60 src/click/formatting.py | sed -n 1,80p",
+              "description": "Add max_lines support to wrap_text helpers"
+            },
+            "tool_use_name": "Bash"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_017eDWaT7KhtZjs7Y66SDAjX",
+            "content": "139:        result = _wrap_paragraphs(text, wrapper)\n140-\n141-    if max_lines is None:\n142-        return result\n143-\n144-    lines = result.splitlines()\n145-    if len(lines) <= max_lines:\n146-        return result\n147-    return \"\\n\".join(_cut_lines(lines, max_lines, width, placeholder))\n148-\n149-\n150:def _wrap_paragraphs(text: str, wrapper: TextWrapper) -> str:\n151-    \"\"\"Wrap ``text`` paragraph by paragraph, honouring ``\\\\b`` no-rewrap\n152-    blocks and indentation. Paragraphs are joined by a blank line.\n153-    \"\"\"\n154-\n155-    p: list[tuple[int, bool, str]] = []\n156-    buf: list[str] = []\n157-    indent = None\n158-\n159-    def _flush_par() -> None:\n160-        if not buf:\n161-            return\n162-        if buf[0].strip() == \"\\b\":\n163-            p.append((indent or 0, True, \"\\n\".join(buf[1:])))\n164-        else:\n165-            p.append((indent or 0, False, \" \".join(buf)))\n166-        del buf[:]\n167-\n168-    for line in text.splitlines():\n169-        if not line:\n170-            _flush_par()\n171-            indent = None\n172-        else:\n173-            if indent is None:\n174-                orig_len = term_len(line)\n175-                line = line.lstrip()\n176-                indent = orig_len - term_len(line)\n177-            buf.append(line)\n178-    _flush_par()\n179-\n180-    rv = []\n181-    for indent, raw, text in p:\n182-        with wrapper.extra_indent(\" \" * indent):\n183-            if raw:\n184-                rv.append(wrapper.indent_only(text))\n185-            else:\n186-                rv.append(wrapper.fill(text))\n187-\n188-    return \"\\n\\n\".join(rv)\n189-\n190-\n191-class HelpFormatter:\n192-    \"\"\"This class helps with formatting text-based help pages.  It's\n193-    usually just needed for very special internal cases, but it's also\n194-    exposed so that developers can write their own fancy outputs.\n195-\n196-    At present, it always writes into memory.\n197-\n198-    :param indent_increment: the additional increment for each level.\n199-    :param width: the width for the text.  This defaults to the terminal\n200-                  width clamped to a maximum of 78.\n201-    \"\"\"\n202-\n203-    indent_increment: int\n204-    width: int\n205-    current_indent: int\n206-    buffer: list[str]\n207-\n208-    def __init__(\n209-        self,\n210-        indent_increment: int = 2,\n\n[stdout]\n139:        result = _wrap_paragraphs(text, wrapper)\n140-\n141-    if max_lines is None:\n142-        return result\n143-\n144-    lines = result.splitlines()\n145-    if len(lines) <= max_lines:\n146-        return result\n147-    return \"\\n\".join(_cut_lines(lines, max_lines, width, placeholder))\n148-\n149-\n150:def _wrap_paragraphs(text: str, wrapper: TextWrapper) -> str:\n151-    \"\"\"Wrap ``text`` paragraph by paragraph, honouring ``\\\\b`` no-rewrap\n152-    blocks and indentation. Paragraphs are joined by a blank line.\n153-    \"\"\"\n154-\n155-    p: list[tuple[int, bool, str]] = []\n156-    buf: list[str] = []\n157-    indent = None\n158-\n159-    def _flush_par() -> None:\n160-        if not buf:\n161-            return\n162-        if buf[0].strip() == \"\\b\":\n163-            p.append((indent or 0, True, \"\\n\".join(buf[1:])))\n164-        else:\n165-            p.append((indent or 0, False, \" \".join(buf)))\n166-        del buf[:]\n167-\n168-    for line in text.splitlines():\n169-        if not line:\n170-            _flush_par()\n171-            indent = None\n172-        else:\n173-            if indent is None:\n174-                orig_len = term_len(line)\n175-                line = line.lstrip()\n176-                indent = orig_len - term_len(line)\n177-            buf.append(line)\n178-    _flush_par()\n179-\n180-    rv = []\n181-    for indent, raw, text in p:\n182-        with wrapper.extra_indent(\" \" * indent):\n183-            if raw:\n184-                rv.append(wrapper.indent_only(text))\n185-            else:\n186-                rv.append(wrapper.fill(text))\n187-\n188-    return \"\\n\\n\".join(rv)\n189-\n190-\n191-class HelpFormatter:\n192-    \"\"\"This class helps with formatting text-based help pages.  It's\n193-    usually just needed for very special internal cases, but it's also\n194-    exposed so that developers can write their own fancy outputs.\n195-\n196-    At present, it always writes into memory.\n197-\n198-    :param indent_increment: the additional increment for each level.\n199-    :param width: the width for the text.  This defaults to the terminal\n200-                  width clamped to a maximum of 78.\n201-    \"\"\"\n202-\n203-    indent_increment: int\n204-    width: int\n205-    current_indent: int\n206-    buffer: list[str]\n207-\n208-    def __init__(\n209-        self,\n210-        indent_increment: int = 2,\n[metadata] {\"noOutputExpected\": false}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "stdout": "139:        result = _wrap_paragraphs(text, wrapper)\n140-\n141-    if max_lines is None:\n142-        return result\n143-\n144-    lines = result.splitlines()\n145-    if len(lines) <= max_lines:\n146-        return result\n147-    return \"\\n\".join(_cut_lines(lines, max_lines, width, placeholder))\n148-\n149-\n150:def _wrap_paragraphs(text: str, wrapper: TextWrapper) -> str:\n151-    \"\"\"Wrap ``text`` paragraph by paragraph, honouring ``\\\\b`` no-rewrap\n152-    blocks and indentation. Paragraphs are joined by a blank line.\n153-    \"\"\"\n154-\n155-    p: list[tuple[int, bool, str]] = []\n156-    buf: list[str] = []\n157-    indent = None\n158-\n159-    def _flush_par() -> None:\n160-        if not buf:\n161-            return\n162-        if buf[0].strip() == \"\\b\":\n163-            p.append((indent or 0, True, \"\\n\".join(buf[1:])))\n164-        else:\n165-            p.append((indent or 0, False, \" \".join(buf)))\n166-        del buf[:]\n167-\n168-    for line in text.splitlines():\n169-        if not line:\n170-            _flush_par()\n171-            indent = None\n172-        else:\n173-            if indent is None:\n174-                orig_len = term_len(line)\n175-                line = line.lstrip()\n176-                indent = orig_len - term_len(line)\n177-            buf.append(line)\n178-    _flush_par()\n179-\n180-    rv = []\n181-    for indent, raw, text in p:\n182-        with wrapper.extra_indent(\" \" * indent):\n183-            if raw:\n184-                rv.append(wrapper.indent_only(text))\n185-            else:\n186-                rv.append(wrapper.fill(text))\n187-\n188-    return \"\\n\\n\".join(rv)\n189-\n190-\n191-class HelpFormatter:\n192-    \"\"\"This class helps with formatting text-based help pages.  It's\n193-    usually just needed for very special internal cases, but it's also\n194-    exposed so that developers can write their own fancy outputs.\n195-\n196-    At present, it always writes into memory.\n197-\n198-    :param indent_increment: the additional increment for each level.\n199-    :param width: the width for the text.  This defaults to the terminal\n200-                  width clamped to a maximum of 78.\n201-    \"\"\"\n202-\n203-    indent_increment: int\n204-    width: int\n205-    current_indent: int\n206-    buffer: list[str]\n207-\n208-    def __init__(\n209-        self,\n210-        indent_increment: int = 2,",
+                  "stderr": "",
+                  "interrupted": false,
+                  "isImage": false,
+                  "noOutputExpected": false
+                },
+                "raw_tool_result": {
+                  "tool_use_id": "toolu_017eDWaT7KhtZjs7Y66SDAjX",
+                  "type": "tool_result",
+                  "content": "139:        result = _wrap_paragraphs(text, wrapper)\n140-\n141-    if max_lines is None:\n142-        return result\n143-\n144-    lines = result.splitlines()\n145-    if len(lines) <= max_lines:\n146-        return result\n147-    return \"\\n\".join(_cut_lines(lines, max_lines, width, placeholder))\n148-\n149-\n150:def _wrap_paragraphs(text: str, wrapper: TextWrapper) -> str:\n151-    \"\"\"Wrap ``text`` paragraph by paragraph, honouring ``\\\\b`` no-rewrap\n152-    blocks and indentation. Paragraphs are joined by a blank line.\n153-    \"\"\"\n154-\n155-    p: list[tuple[int, bool, str]] = []\n156-    buf: list[str] = []\n157-    indent = None\n158-\n159-    def _flush_par() -> None:\n160-        if not buf:\n161-            return\n162-        if buf[0].strip() == \"\\b\":\n163-            p.append((indent or 0, True, \"\\n\".join(buf[1:])))\n164-        else:\n165-            p.append((indent or 0, False, \" \".join(buf)))\n166-        del buf[:]\n167-\n168-    for line in text.splitlines():\n169-        if not line:\n170-            _flush_par()\n171-            indent = None\n172-        else:\n173-            if indent is None:\n174-                orig_len = term_len(line)\n175-                line = line.lstrip()\n176-                indent = orig_len - term_len(line)\n177-            buf.append(line)\n178-    _flush_par()\n179-\n180-    rv = []\n181-    for indent, raw, text in p:\n182-        with wrapper.extra_indent(\" \" * indent):\n183-            if raw:\n184-                rv.append(wrapper.indent_only(text))\n185-            else:\n186-                rv.append(wrapper.fill(text))\n187-\n188-    return \"\\n\\n\".join(rv)\n189-\n190-\n191-class HelpFormatter:\n192-    \"\"\"This class helps with formatting text-based help pages.  It's\n193-    usually just needed for very special internal cases, but it's also\n194-    exposed so that developers can write their own fancy outputs.\n195-\n196-    At present, it always writes into memory.\n197-\n198-    :param indent_increment: the additional increment for each level.\n199-    :param width: the width for the text.  This defaults to the terminal\n200-                  width clamped to a maximum of 78.\n201-    \"\"\"\n202-\n203-    indent_increment: int\n204-    width: int\n205-    current_indent: int\n206-    buffer: list[str]\n207-\n208-    def __init__(\n209-        self,\n210-        indent_increment: int = 2,",
+                  "is_error": false
+                }
+              },
+              "tool_result_is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 24843,
+        "completion_tokens": 9956,
+        "cached_tokens": 21621,
+        "cost_usd": 0.00559691,
+        "extra": {
+          "cache_creation_input_tokens": 3220,
+          "cache_read_input_tokens": 21621,
+          "output_tokens_details": {
+            "thinking_tokens": 7973
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 3220
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/app"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-20T04:39:51.389Z",
+      "source": "agent",
+      "model_name": "claude-haiku-5-5",
+      "message": "Next, `write_dl`, plus a local import fix so the `TextWrapper` annotation in the new helper resolves cleanly.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01QN518Wsqa2NBNGY2SXoT7R",
+          "function_name": "Bash",
+          "arguments": {
+            "command": "python - <<'EOF'\np='src/click/formatting.py'\ns=open(p).read()\ndef rep(old,new):\n    global s\n    assert s.count(old)==1, old[:60]\n    s=s.replace(old,new)\nrep('''def _wrap_paragraphs(text: str, wrapper: TextWrapper) -> str:\n    \"\"\"Wrap ``text`` paragraph by paragraph, honouring ``\\\\\\\\b`` no-rewrap\n    blocks and indentation. Paragraphs are joined by a blank line.\n    \"\"\"\n''','''def _wrap_paragraphs(text: str, wrapper: TextWrapper) -> str:\n    \"\"\"Wrap ``text`` paragraph by paragraph, honouring ``\\\\\\\\b`` no-rewrap\n    blocks and indentation. Paragraphs are joined by a blank line.\n    \"\"\"\n''')\nrep('''    def write_dl(\n        self,\n        rows: cabc.Iterable[tuple[str, str]],\n        col_max: int = 30,\n        col_spacing: int = 2,\n    ) -> None:\n        \"\"\"Writes a definition list into the buffer.  This is how options\n        and commands are usually formatted.\n\n        :param rows: a list of two item tuples for the terms and values.\n        :param col_max: the maximum width of the first column.\n        :param col_spacing: the number of spaces between the first and\n                            second column.\n        \"\"\"\n        rows = list(rows)\n''','''    def write_dl(\n        self,\n        rows: cabc.Iterable[tuple[str, str]],\n        col_max: int = 30,\n        col_spacing: int = 2,\n        max_lines: int | None = None,\n        placeholder: str = \"...\",\n    ) -> None:\n        \"\"\"Writes a definition list into the buffer.  This is how options\n        and commands are usually formatted.\n\n        :param rows: a list of two item tuples for the terms and values.\n        :param col_max: the maximum width of the first column.\n        :param col_spacing: the number of spaces between the first and\n                            second column.\n        :param max_lines: the maximum number of lines each description may\n                          occupy. Longer descriptions are cut and end with\n                          ``placeholder``.\n        :param placeholder: the string appended where a description was cut.\n        \"\"\"\n        _validate_max_lines(max_lines)\n        rows = list(rows)\n''')\nrep('''            wrapped_text = wrap_text(second, text_width, preserve_paragraphs=True)\n''','''            wrapped_text = wrap_text(\n                second,\n                text_width,\n                preserve_paragraphs=True,\n                max_lines=max_lines,\n                placeholder=placeholder,\n            )\n''')\nopen(p,'w').write(s)\nEOF\nsed -i 's/^def _wrap_paragraphs(text: str, wrapper: TextWrapper) -> str:/def _wrap_paragraphs(text: str, wrapper: TextWrapper) -> str:/' src/click/formatting.py\npython -m pytest -q tests 2>&1 | tail -5",
+            "description": "Wire max_lines into write_dl and run test suite"
+          },
+          "extra": {
+            "raw_arguments": {
+              "command": "python - <<'EOF'\np='src/click/formatting.py'\ns=open(p).read()\ndef rep(old,new):\n    global s\n    assert s.count(old)==1, old[:60]\n    s=s.replace(old,new)\nrep('''def _wrap_paragraphs(text: str, wrapper: TextWrapper) -> str:\n    \"\"\"Wrap ``text`` paragraph by paragraph, honouring ``\\\\\\\\b`` no-rewrap\n    blocks and indentation. Paragraphs are joined by a blank line.\n    \"\"\"\n''','''def _wrap_paragraphs(text: str, wrapper: TextWrapper) -> str:\n    \"\"\"Wrap ``text`` paragraph by paragraph, honouring ``\\\\\\\\b`` no-rewrap\n    blocks and indentation. Paragraphs are joined by a blank line.\n    \"\"\"\n''')\nrep('''    def write_dl(\n        self,\n        rows: cabc.Iterable[tuple[str, str]],\n        col_max: int = 30,\n        col_spacing: int = 2,\n    ) -> None:\n        \"\"\"Writes a definition list into the buffer.  This is how options\n        and commands are usually formatted.\n\n        :param rows: a list of two item tuples for the terms and values.\n        :param col_max: the maximum width of the first column.\n        :param col_spacing: the number of spaces between the first and\n                            second column.\n        \"\"\"\n        rows = list(rows)\n''','''    def write_dl(\n        self,\n        rows: cabc.Iterable[tuple[str, str]],\n        col_max: int = 30,\n        col_spacing: int = 2,\n        max_lines: int | None = None,\n        placeholder: str = \"...\",\n    ) -> None:\n        \"\"\"Writes a definition list into the buffer.  This is how options\n        and commands are usually formatted.\n\n        :param rows: a list of two item tuples for the terms and values.\n        :param col_max: the maximum width of the first column.\n        :param col_spacing: the number of spaces between the first and\n                            second column.\n        :param max_lines: the maximum number of lines each description may\n                          occupy. Longer descriptions are cut and end with\n                          ``placeholder``.\n        :param placeholder: the string appended where a description was cut.\n        \"\"\"\n        _validate_max_lines(max_lines)\n        rows = list(rows)\n''')\nrep('''            wrapped_text = wrap_text(second, text_width, preserve_paragraphs=True)\n''','''            wrapped_text = wrap_text(\n                second,\n                text_width,\n                preserve_paragraphs=True,\n                max_lines=max_lines,\n                placeholder=placeholder,\n            )\n''')\nopen(p,'w').write(s)\nEOF\nsed -i 's/^def _wrap_paragraphs(text: str, wrapper: TextWrapper) -> str:/def _wrap_paragraphs(text: str, wrapper: TextWrapper) -> str:/' src/click/formatting.py\npython -m pytest -q tests 2>&1 | tail -5",
+              "description": "Wire max_lines into write_dl and run test suite"
+            },
+            "tool_use_name": "Bash"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01QN518Wsqa2NBNGY2SXoT7R",
+            "content": "........................................................................ [ 93%]\n........................................................................ [ 96%]\n........................................................................ [ 99%]\n...........                                                              [100%]\n2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 17.24s\n\n[stdout]\n........................................................................ [ 93%]\n........................................................................ [ 96%]\n........................................................................ [ 99%]\n...........                                                              [100%]\n2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 17.24s\n[metadata] {\"noOutputExpected\": false}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "stdout": "........................................................................ [ 93%]\n........................................................................ [ 96%]\n........................................................................ [ 99%]\n...........                                                              [100%]\n2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 17.24s",
+                  "stderr": "",
+                  "interrupted": false,
+                  "isImage": false,
+                  "noOutputExpected": false
+                },
+                "raw_tool_result": {
+                  "tool_use_id": "toolu_01QN518Wsqa2NBNGY2SXoT7R",
+                  "type": "tool_result",
+                  "content": "........................................................................ [ 93%]\n........................................................................ [ 96%]\n........................................................................ [ 99%]\n...........                                                              [100%]\n2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 17.24s",
+                  "is_error": false
+                }
+              },
+              "tool_result_is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 35720,
+        "completion_tokens": 1491,
+        "cached_tokens": 24841,
+        "cost_usd": 0.002353735,
+        "extra": {
+          "cache_creation_input_tokens": 10877,
+          "cache_read_input_tokens": 24841,
+          "output_tokens_details": {
+            "thinking_tokens": 360
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 10877
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/app"
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-20T04:40:17.131Z",
+      "source": "agent",
+      "model_name": "claude-haiku-5-5",
+      "message": "The existing suite passes (2434 passed). Now I'll check the new behaviour against the spec's cases.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01Tw28wuUJAsPexCwUyeCfq3",
+          "function_name": "Bash",
+          "arguments": {
+            "command": "python - <<'EOF'\nimport click\nfrom click.formatting import HelpFormatter, wrap_text\nt = \"The quick brown fox jumps over the lazy dog and keeps running far away from here.\"\nfor n in (1,2,3,10):\n    r = wrap_text(t, 20, max_lines=n)\n    print(n, repr(r), len(r.splitlines()))\nprint(repr(wrap_text(t, 20)))  # unchanged default\nprint(\"placeholder fit:\", [ (l, len(l)) for l in wrap_text(t, 12, max_lines=2).splitlines()])\np = \"First paragraph has several words in it to wrap.\\n\\nSecond paragraph is here with more words to wrap around.\"\nprint(\"paragraph:\")\nfor n in range(1,8):\n    print(n, repr(wrap_text(p, 20, preserve_paragraphs=True, max_lines=n)))\nprint(repr(wrap_text(p, 20, preserve_paragraphs=True, max_lines=2, placeholder=\" >>\")))\nprint(repr(wrap_text(\"  indented line one two three four five six\", 16, subsequent_indent=\"    \", initial_indent=\"  \", max_lines=2)))\nfor bad in (True, \"3\", 2.0, 0, -1):\n    try: wrap_text(\"hi\", 10, max_lines=bad); print(\"no error\", bad)\n    except Exception as e: print(type(e).__name__, e)\nf = HelpFormatter(width=50)\nf.write_dl([(\"--a\", \"alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron\"), (\"--b\",\"short\")], max_lines=2)\nprint(f.getvalue())\nfor bad in (0, True, 1.5):\n    try: HelpFormatter(width=50).write_dl([], max_lines=bad); print(\"no err\")\n    except Exception as e: print(type(e).__name__, e)\nf = HelpFormatter(width=50); f.write_dl([(\"--x\",\"desc words here fit fine\")], max_lines=3); print(f.getvalue())\nEOF",
+            "description": "Exercise new max_lines behaviour and validation"
+          },
+          "extra": {
+            "raw_arguments": {
+              "command": "python - <<'EOF'\nimport click\nfrom click.formatting import HelpFormatter, wrap_text\nt = \"The quick brown fox jumps over the lazy dog and keeps running far away from here.\"\nfor n in (1,2,3,10):\n    r = wrap_text(t, 20, max_lines=n)\n    print(n, repr(r), len(r.splitlines()))\nprint(repr(wrap_text(t, 20)))  # unchanged default\nprint(\"placeholder fit:\", [ (l, len(l)) for l in wrap_text(t, 12, max_lines=2).splitlines()])\np = \"First paragraph has several words in it to wrap.\\n\\nSecond paragraph is here with more words to wrap around.\"\nprint(\"paragraph:\")\nfor n in range(1,8):\n    print(n, repr(wrap_text(p, 20, preserve_paragraphs=True, max_lines=n)))\nprint(repr(wrap_text(p, 20, preserve_paragraphs=True, max_lines=2, placeholder=\" >>\")))\nprint(repr(wrap_text(\"  indented line one two three four five six\", 16, subsequent_indent=\"    \", initial_indent=\"  \", max_lines=2)))\nfor bad in (True, \"3\", 2.0, 0, -1):\n    try: wrap_text(\"hi\", 10, max_lines=bad); print(\"no error\", bad)\n    except Exception as e: print(type(e).__name__, e)\nf = HelpFormatter(width=50)\nf.write_dl([(\"--a\", \"alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron\"), (\"--b\",\"short\")], max_lines=2)\nprint(f.getvalue())\nfor bad in (0, True, 1.5):\n    try: HelpFormatter(width=50).write_dl([], max_lines=bad); print(\"no err\")\n    except Exception as e: print(type(e).__name__, e)\nf = HelpFormatter(width=50); f.write_dl([(\"--x\",\"desc words here fit fine\")], max_lines=3); print(f.getvalue())\nEOF",
+              "description": "Exercise new max_lines behaviour and validation"
+            },
+            "tool_use_name": "Bash"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01Tw28wuUJAsPexCwUyeCfq3",
+            "content": "1 'The quick brown...' 1\n2 'The quick brown fox\\njumps over the...' 2\n3 'The quick brown fox\\njumps over the lazy\\ndog and keeps...' 3\n10 'The quick brown fox\\njumps over the lazy\\ndog and keeps\\nrunning far away\\nfrom here.' 5\n'The quick brown fox\\njumps over the lazy\\ndog and keeps\\nrunning far away\\nfrom here.'\nplaceholder fit: [('The quick', 9), ('brown fox...', 12)]\nparagraph:\n1 'First paragraph...'\n2 'First paragraph has\\nseveral words in...'\n3 'First paragraph has\\nseveral words in it\\nto wrap....'\n4 'First paragraph has\\nseveral words in it\\nto wrap....'\n5 'First paragraph has\\nseveral words in it\\nto wrap.\\n\\nSecond paragraph...'\n6 'First paragraph has\\nseveral words in it\\nto wrap.\\n\\nSecond paragraph is\\nhere with more...'\n7 'First paragraph has\\nseveral words in it\\nto wrap.\\n\\nSecond paragraph is\\nhere with more words\\nto wrap around.'\n'First paragraph has\\nseveral words in >>'\n'    indented\\n    line one...'\nTypeError max_lines must be an int or None, not bool\nTypeError max_lines must be an int or None, not str\nTypeError max_lines must be an int or None, not float\nValueError max_lines must be at least 1, not 0\nValueError max_lines must be at least 1, not -1\n--a  alpha beta gamma delta epsilon zeta eta\n     theta iota kappa lambda mu nu xi omicron\n--b  short\n\nValueError max_lines must be at least 1, not 0\nTypeError max_lines must be an int or None, not bool\nTypeError max_lines must be an int or None, not float\n--x  desc words here fit fine\n\n[stdout]\n1 'The quick brown...' 1\n2 'The quick brown fox\\njumps over the...' 2\n3 'The quick brown fox\\njumps over the lazy\\ndog and keeps...' 3\n10 'The quick brown fox\\njumps over the lazy\\ndog and keeps\\nrunning far away\\nfrom here.' 5\n'The quick brown fox\\njumps over the lazy\\ndog and keeps\\nrunning far away\\nfrom here.'\nplaceholder fit: [('The quick', 9), ('brown fox...', 12)]\nparagraph:\n1 'First paragraph...'\n2 'First paragraph has\\nseveral words in...'\n3 'First paragraph has\\nseveral words in it\\nto wrap....'\n4 'First paragraph has\\nseveral words in it\\nto wrap....'\n5 'First paragraph has\\nseveral words in it\\nto wrap.\\n\\nSecond paragraph...'\n6 'First paragraph has\\nseveral words in it\\nto wrap.\\n\\nSecond paragraph is\\nhere with more...'\n7 'First paragraph has\\nseveral words in it\\nto wrap.\\n\\nSecond paragraph is\\nhere with more words\\nto wrap around.'\n'First paragraph has\\nseveral words in >>'\n'    indented\\n    line one...'\nTypeError max_lines must be an int or None, not bool\nTypeError max_lines must be an int or None, not str\nTypeError max_lines must be an int or None, not float\nValueError max_lines must be at least 1, not 0\nValueError max_lines must be at least 1, not -1\n--a  alpha beta gamma delta epsilon zeta eta\n     theta iota kappa lambda mu nu xi omicron\n--b  short\n\nValueError max_lines must be at least 1, not 0\nTypeError max_lines must be an int or None, not bool\nTypeError max_lines must be an int or None, not float\n--x  desc words here fit fine\n[metadata] {\"noOutputExpected\": false}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "stdout": "1 'The quick brown...' 1\n2 'The quick brown fox\\njumps over the...' 2\n3 'The quick brown fox\\njumps over the lazy\\ndog and keeps...' 3\n10 'The quick brown fox\\njumps over the lazy\\ndog and keeps\\nrunning far away\\nfrom here.' 5\n'The quick brown fox\\njumps over the lazy\\ndog and keeps\\nrunning far away\\nfrom here.'\nplaceholder fit: [('The quick', 9), ('brown fox...', 12)]\nparagraph:\n1 'First paragraph...'\n2 'First paragraph has\\nseveral words in...'\n3 'First paragraph has\\nseveral words in it\\nto wrap....'\n4 'First paragraph has\\nseveral words in it\\nto wrap....'\n5 'First paragraph has\\nseveral words in it\\nto wrap.\\n\\nSecond paragraph...'\n6 'First paragraph has\\nseveral words in it\\nto wrap.\\n\\nSecond paragraph is\\nhere with more...'\n7 'First paragraph has\\nseveral words in it\\nto wrap.\\n\\nSecond paragraph is\\nhere with more words\\nto wrap around.'\n'First paragraph has\\nseveral words in >>'\n'    indented\\n    line one...'\nTypeError max_lines must be an int or None, not bool\nTypeError max_lines must be an int or None, not str\nTypeError max_lines must be an int or None, not float\nValueError max_lines must be at least 1, not 0\nValueError max_lines must be at least 1, not -1\n--a  alpha beta gamma delta epsilon zeta eta\n     theta iota kappa lambda mu nu xi omicron\n--b  short\n\nValueError max_lines must be at least 1, not 0\nTypeError max_lines must be an int or None, not bool\nTypeError max_lines must be an int or None, not float\n--x  desc words here fit fine",
+                  "stderr": "",
+                  "interrupted": false,
+                  "isImage": false,
+                  "noOutputExpected": false
+                },
+                "raw_tool_result": {
+                  "tool_use_id": "toolu_01Tw28wuUJAsPexCwUyeCfq3",
+                  "type": "tool_result",
+                  "content": "1 'The quick brown...' 1\n2 'The quick brown fox\\njumps over the...' 2\n3 'The quick brown fox\\njumps over the lazy\\ndog and keeps...' 3\n10 'The quick brown fox\\njumps over the lazy\\ndog and keeps\\nrunning far away\\nfrom here.' 5\n'The quick brown fox\\njumps over the lazy\\ndog and keeps\\nrunning far away\\nfrom here.'\nplaceholder fit: [('The quick', 9), ('brown fox...', 12)]\nparagraph:\n1 'First paragraph...'\n2 'First paragraph has\\nseveral words in...'\n3 'First paragraph has\\nseveral words in it\\nto wrap....'\n4 'First paragraph has\\nseveral words in it\\nto wrap....'\n5 'First paragraph has\\nseveral words in it\\nto wrap.\\n\\nSecond paragraph...'\n6 'First paragraph has\\nseveral words in it\\nto wrap.\\n\\nSecond paragraph is\\nhere with more...'\n7 'First paragraph has\\nseveral words in it\\nto wrap.\\n\\nSecond paragraph is\\nhere with more words\\nto wrap around.'\n'First paragraph has\\nseveral words in >>'\n'    indented\\n    line one...'\nTypeError max_lines must be an int or None, not bool\nTypeError max_lines must be an int or None, not str\nTypeError max_lines must be an int or None, not float\nValueError max_lines must be at least 1, not 0\nValueError max_lines must be at least 1, not -1\n--a  alpha beta gamma delta epsilon zeta eta\n     theta iota kappa lambda mu nu xi omicron\n--b  short\n\nValueError max_lines must be at least 1, not 0\nTypeError max_lines must be an int or None, not bool\nTypeError max_lines must be an int or None, not float\n--x  desc words here fit fine",
+                  "is_error": false
+                }
+              },
+              "tool_result_is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 37324,
+        "completion_tokens": 966,
+        "cached_tokens": 35718,
+        "cost_usd": 0.0010408799999999999,
+        "extra": {
+          "cache_creation_input_tokens": 1604,
+          "cache_read_input_tokens": 35718,
+          "output_tokens_details": {
+            "thinking_tokens": 156
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 1604
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/app"
+      }
+    },
+    {
+      "step_id": 7,
+      "timestamp": "2026-12-20T04:40:24.392Z",
+      "source": "agent",
+      "model_name": "claude-haiku-5-5",
+      "message": "Core behaviour matches the spec. The `write_dl` example I picked happened to fit in two lines, so I'll test an actual cut there, and fix the `TextWrapper` annotation for type checkers.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01AzRSx2K8Qk1V7kK6jRmDJv",
+          "function_name": "Bash",
+          "arguments": {
+            "command": "python - <<'EOF'\np='src/click/formatting.py'\ns=open(p).read()\ns=s.replace('''import collections.abc as cabc\nfrom contextlib import contextmanager\nfrom gettext import gettext as _\n\nfrom ._compat import term_len\nfrom .parser import _split_opt\n''','''import collections.abc as cabc\nfrom contextlib import contextmanager\nfrom gettext import gettext as _\nfrom typing import TYPE_CHECKING\n\nfrom ._compat import term_len\nfrom .parser import _split_opt\n\nif TYPE_CHECKING:\n    from ._textwrap import TextWrapper\n''',1)\ns=s.replace('''def _wrap_paragraphs(text: str, wrapper: TextWrapper) -> str:''','''def _wrap_paragraphs(text: str, wrapper: TextWrapper) -> str:''')\nopen(p,'w').write(s)\nEOF\npython - <<'EOF'\nfrom click.formatting import HelpFormatter\nf = HelpFormatter(width=50)\nf.write_dl([(\"--a\", \"alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau\"), (\"--b\",\"short\")], max_lines=2, placeholder=\" [more]\")\nprint(f.getvalue())\nf = HelpFormatter(width=40)\nf.write_dl([(\"-v\", \"one two three four five six seven eight nine ten eleven\\n\\ntwelve thirteen fourteen fifteen sixteen seventeen\")], max_lines=3)\nprint(f.getvalue())\nEOF\npython -m pytest -q tests 2>&1 | tail -2; (python -m mypy src/click/formatting.py 2>/dev/null | tail -3 || true); (python -m ruff check src/click/formatting.py 2>/dev/null | tail -3 || true)",
+            "description": "Test write_dl cutting, rerun tests and linters"
+          },
+          "extra": {
+            "raw_arguments": {
+              "command": "python - <<'EOF'\np='src/click/formatting.py'\ns=open(p).read()\ns=s.replace('''import collections.abc as cabc\nfrom contextlib import contextmanager\nfrom gettext import gettext as _\n\nfrom ._compat import term_len\nfrom .parser import _split_opt\n''','''import collections.abc as cabc\nfrom contextlib import contextmanager\nfrom gettext import gettext as _\nfrom typing import TYPE_CHECKING\n\nfrom ._compat import term_len\nfrom .parser import _split_opt\n\nif TYPE_CHECKING:\n    from ._textwrap import TextWrapper\n''',1)\ns=s.replace('''def _wrap_paragraphs(text: str, wrapper: TextWrapper) -> str:''','''def _wrap_paragraphs(text: str, wrapper: TextWrapper) -> str:''')\nopen(p,'w').write(s)\nEOF\npython - <<'EOF'\nfrom click.formatting import HelpFormatter\nf = HelpFormatter(width=50)\nf.write_dl([(\"--a\", \"alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau\"), (\"--b\",\"short\")], max_lines=2, placeholder=\" [more]\")\nprint(f.getvalue())\nf = HelpFormatter(width=40)\nf.write_dl([(\"-v\", \"one two three four five six seven eight nine ten eleven\\n\\ntwelve thirteen fourteen fifteen sixteen seventeen\")], max_lines=3)\nprint(f.getvalue())\nEOF\npython -m pytest -q tests 2>&1 | tail -2; (python -m mypy src/click/formatting.py 2>/dev/null | tail -3 || true); (python -m ruff check src/click/formatting.py 2>/dev/null | tail -3 || true)",
+              "description": "Test write_dl cutting, rerun tests and linters"
+            },
+            "tool_use_name": "Bash"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01AzRSx2K8Qk1V7kK6jRmDJv",
+            "content": "--a  alpha beta gamma delta epsilon zeta eta\n     theta iota kappa lambda mu nu xi [more]\n--b  short\n\n-v  one two three four five six seven\n    eight nine ten eleven...\n\n...........                                                              [100%]\n2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 5.48s\n\n[stdout]\n--a  alpha beta gamma delta epsilon zeta eta\n     theta iota kappa lambda mu nu xi [more]\n--b  short\n\n-v  one two three four five six seven\n    eight nine ten eleven...\n\n...........                                                              [100%]\n2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 5.48s\n[metadata] {\"noOutputExpected\": false}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "stdout": "--a  alpha beta gamma delta epsilon zeta eta\n     theta iota kappa lambda mu nu xi [more]\n--b  short\n\n-v  one two three four five six seven\n    eight nine ten eleven...\n\n...........                                                              [100%]\n2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 5.48s",
+                  "stderr": "",
+                  "interrupted": false,
+                  "isImage": false,
+                  "noOutputExpected": false
+                },
+                "raw_tool_result": {
+                  "tool_use_id": "toolu_01AzRSx2K8Qk1V7kK6jRmDJv",
+                  "type": "tool_result",
+                  "content": "--a  alpha beta gamma delta epsilon zeta eta\n     theta iota kappa lambda mu nu xi [more]\n--b  short\n\n-v  one two three four five six seven\n    eight nine ten eleven...\n\n...........                                                              [100%]\n2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 5.48s",
+                  "is_error": false
+                }
+              },
+              "tool_result_is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 38963,
+        "completion_tokens": 1602,
+        "cached_tokens": 37322,
+        "cost_usd": 0.001379295,
+        "extra": {
+          "cache_creation_input_tokens": 1639,
+          "cache_read_input_tokens": 37322,
+          "output_tokens_details": {
+            "thinking_tokens": 828
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 1639
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/app"
+      }
+    },
+    {
+      "step_id": 8,
+      "timestamp": "2026-12-20T04:40:36.299Z",
+      "source": "agent",
+      "model_name": "claude-haiku-5-5",
+      "message": "Both paragraph-mode cuts look right. Last check: whether the linters are actually available, since their earlier output was silenced.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01Yc9eByB9FaQeM4gejL6mWh",
+          "function_name": "Bash",
+          "arguments": {
+            "command": "(python -m ruff --version; python -m mypy --version) 2>&1 | head -3; python -m ruff check src/click/formatting.py 2>&1 | tail -2; python -m mypy src/click/formatting.py 2>&1 | tail -2; git diff --stat",
+            "description": "Check ruff and mypy availability and diff stats"
+          },
+          "extra": {
+            "raw_arguments": {
+              "command": "(python -m ruff --version; python -m mypy --version) 2>&1 | head -3; python -m ruff check src/click/formatting.py 2>&1 | tail -2; python -m mypy src/click/formatting.py 2>&1 | tail -2; git diff --stat",
+              "description": "Check ruff and mypy availability and diff stats"
+            },
+            "tool_use_name": "Bash"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01Yc9eByB9FaQeM4gejL6mWh",
+            "content": "/usr/local/bin/python: No module named ruff\n/usr/local/bin/python: No module named mypy\n/usr/local/bin/python: No module named ruff\n/usr/local/bin/python: No module named mypy\n src/click/formatting.py | 102 +++++++++++++++++++++++++++++++++++++++++++++++-\n 1 file changed, 100 insertions(+), 2 deletions(-)\n\n[stdout]\n/usr/local/bin/python: No module named ruff\n/usr/local/bin/python: No module named mypy\n/usr/local/bin/python: No module named ruff\n/usr/local/bin/python: No module named mypy\n src/click/formatting.py | 102 +++++++++++++++++++++++++++++++++++++++++++++++-\n 1 file changed, 100 insertions(+), 2 deletions(-)\n[metadata] {\"noOutputExpected\": false}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "stdout": "/usr/local/bin/python: No module named ruff\n/usr/local/bin/python: No module named mypy\n/usr/local/bin/python: No module named ruff\n/usr/local/bin/python: No module named mypy\n src/click/formatting.py | 102 +++++++++++++++++++++++++++++++++++++++++++++++-\n 1 file changed, 100 insertions(+), 2 deletions(-)",
+                  "stderr": "",
+                  "interrupted": false,
+                  "isImage": false,
+                  "noOutputExpected": false
+                },
+                "raw_tool_result": {
+                  "tool_use_id": "toolu_01Yc9eByB9FaQeM4gejL6mWh",
+                  "type": "tool_result",
+                  "content": "/usr/local/bin/python: No module named ruff\n/usr/local/bin/python: No module named mypy\n/usr/local/bin/python: No module named ruff\n/usr/local/bin/python: No module named mypy\n src/click/formatting.py | 102 +++++++++++++++++++++++++++++++++++++++++++++++-\n 1 file changed, 100 insertions(+), 2 deletions(-)",
+                  "is_error": false
+                }
+              },
+              "tool_result_is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 40712,
+        "completion_tokens": 576,
+        "cached_tokens": 38961,
+        "cost_usd": 0.0008964350000000001,
+        "extra": {
+          "cache_creation_input_tokens": 1749,
+          "cache_read_input_tokens": 38961,
+          "output_tokens_details": {
+            "thinking_tokens": 357
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 1749
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/app"
+      }
+    },
+    {
+      "step_id": 9,
+      "timestamp": "2026-12-20T04:40:40.943Z",
+      "source": "agent",
+      "model_name": "claude-haiku-5-5",
+      "message": "`wrap_text` and `HelpFormatter.write_dl` now accept `max_lines` and `placeholder`, with the validation and cutting rules from the spec. All changes are in `src/click/formatting.py`. The existing suite passes (2434 passed, 24 skipped, 1 xfailed). I haven't committed anything.\n\n**How it works**\n- `_validate_max_lines` runs at the top of `wrap_text` and `write_dl`, before any wrapping. It raises `TypeError` for non-ints, including `bool`, `str` and `float`, and `ValueError` for values below 1.\n- Wrapping is unchanged. The rendered lines are then cut only if there are more than `max_lines`. Without `max_lines`, output is byte-identical to before.\n- Cutting works on the rendered output rather than through `TextWrapper`'s own `max_lines`. That is what lets blank paragraph separators count toward the limit across paragraphs.\n- The placeholder is appended to the last kept line. Trailing words are dropped until the line fits in `width`, and leading indentation is preserved.\n- `write_dl` passes `max_lines` and `placeholder` through to each description.\n\n**Spec conflict to decide on**\nIn paragraph mode, when the cut lands right after a blank separator, the spec asks for two things that can't both hold. It says to drop the trailing blank lines, which leaves `max_lines - 1` lines. It also says the result has exactly `max_lines` lines. I followed the specific paragraph rule, so that case returns one line fewer than `max_lines`. If you want exactly `max_lines` in every case, that needs a different rule for the blank-separator case.\n\n**Verified by hand**\n- Plain text cut to 1, 2, 3 lines, with and without a long placeholder that forces word removal.\n- Paragraph mode across cut points, including the blank-separator case and a custom placeholder.\n- Indented text with `initial_indent` and `subsequent_indent`.\n- `write_dl` cuts, including a custom placeholder and a multi-paragraph description.\n- Validation errors for `True`, `\"3\"`, `2.0`, `0` and `-1`.\n\n**Not done**\n- No tests were added to `tests/`. They aren't graded, but they would be the next thing to add.\n- `ruff` and `mypy` aren't installed in this environment, so lint and type checks were not run.",
+      "metrics": {
+        "prompt_tokens": 41454,
+        "completion_tokens": 790,
+        "cached_tokens": 40710,
+        "cost_usd": 0.0008950500000000001,
+        "extra": {
+          "cache_creation_input_tokens": 742,
+          "cache_read_input_tokens": 40710,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 742
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "end_turn",
+        "is_sidechain": false,
+        "cwd": "/app"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 259818,
+    "total_completion_tokens": 15807,
+    "total_cached_tokens": 230376,
+    "total_cost_usd": 0.013887109999999998,
+    "total_steps": 9,
+    "extra": {
+      "service_tiers": [
+        "standard"
+      ],
+      "total_cache_creation_input_tokens": 29426,
+      "total_cache_read_input_tokens": 230376
+    }
+  }
+}

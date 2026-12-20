@@ -1,0 +1,1289 @@
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+................................x....................................... [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 25%]
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF............................ [ 28%]
+........................................................................ [ 31%]
+........................................................................ [ 34%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 48%]
+........................................................................ [ 51%]
+........................................................................ [ 54%]
+........................................................................ [ 57%]
+........................................................................ [ 60%]
+........................................................................ [ 63%]
+........sssssssssssssssssssss..................ss....................... [ 66%]
+........................................................................ [ 69%]
+........................................................................ [ 71%]
+...................................................s.................... [ 74%]
+........................................................................ [ 77%]
+........................................................................ [ 80%]
+........................................................................ [ 83%]
+........................................................................ [ 86%]
+........................................................................ [ 89%]
+........................................................................ [ 92%]
+........................................................................ [ 94%]
+........................................................................ [ 97%]
+.......................................................                  [100%]
+=================================== FAILURES ===================================
+___________________ test_wrap_text_max_lines_cuts[drop-word] ___________________
+
+text = 'one two three four five six seven eight nine ten', width = 20
+max_lines = 2, expected = 'one two three four\nfive six seven...'
+
+    @pytest.mark.parametrize(
+        ("text", "width", "max_lines", "expected"),
+        [
+            (
+                "one two three four five six seven eight nine ten",
+                20,
+                2,
+                "one two three four\nfive six seven...",
+            ),
+            (
+                "aaa bbb ccc ddd eee fff ggg hhh",
+                10,
+                2,
+                "aaa bbb\nccc ddd...",
+            ),
+            ("alpha beta gamma delta epsilon", 12, 1, "alpha..."),
+            (
+                "the quick brown fox jumps over the lazy dog",
+                16,
+                2,
+                "the quick brown\nfox jumps...",
+            ),
+        ],
+        ids=["drop-word", "fits-exactly", "single-line", "fox"],
+    )
+    def test_wrap_text_max_lines_cuts(text, width, max_lines, expected):
+>       result = click.wrap_text(text, width=width, max_lines=max_lines)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: wrap_text() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:33: TypeError
+_________________ test_wrap_text_max_lines_cuts[fits-exactly] __________________
+
+text = 'aaa bbb ccc ddd eee fff ggg hhh', width = 10, max_lines = 2
+expected = 'aaa bbb\nccc ddd...'
+
+    @pytest.mark.parametrize(
+        ("text", "width", "max_lines", "expected"),
+        [
+            (
+                "one two three four five six seven eight nine ten",
+                20,
+                2,
+                "one two three four\nfive six seven...",
+            ),
+            (
+                "aaa bbb ccc ddd eee fff ggg hhh",
+                10,
+                2,
+                "aaa bbb\nccc ddd...",
+            ),
+            ("alpha beta gamma delta epsilon", 12, 1, "alpha..."),
+            (
+                "the quick brown fox jumps over the lazy dog",
+                16,
+                2,
+                "the quick brown\nfox jumps...",
+            ),
+        ],
+        ids=["drop-word", "fits-exactly", "single-line", "fox"],
+    )
+    def test_wrap_text_max_lines_cuts(text, width, max_lines, expected):
+>       result = click.wrap_text(text, width=width, max_lines=max_lines)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: wrap_text() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:33: TypeError
+__________________ test_wrap_text_max_lines_cuts[single-line] __________________
+
+text = 'alpha beta gamma delta epsilon', width = 12, max_lines = 1
+expected = 'alpha...'
+
+    @pytest.mark.parametrize(
+        ("text", "width", "max_lines", "expected"),
+        [
+            (
+                "one two three four five six seven eight nine ten",
+                20,
+                2,
+                "one two three four\nfive six seven...",
+            ),
+            (
+                "aaa bbb ccc ddd eee fff ggg hhh",
+                10,
+                2,
+                "aaa bbb\nccc ddd...",
+            ),
+            ("alpha beta gamma delta epsilon", 12, 1, "alpha..."),
+            (
+                "the quick brown fox jumps over the lazy dog",
+                16,
+                2,
+                "the quick brown\nfox jumps...",
+            ),
+        ],
+        ids=["drop-word", "fits-exactly", "single-line", "fox"],
+    )
+    def test_wrap_text_max_lines_cuts(text, width, max_lines, expected):
+>       result = click.wrap_text(text, width=width, max_lines=max_lines)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: wrap_text() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:33: TypeError
+______________________ test_wrap_text_max_lines_cuts[fox] ______________________
+
+text = 'the quick brown fox jumps over the lazy dog', width = 16, max_lines = 2
+expected = 'the quick brown\nfox jumps...'
+
+    @pytest.mark.parametrize(
+        ("text", "width", "max_lines", "expected"),
+        [
+            (
+                "one two three four five six seven eight nine ten",
+                20,
+                2,
+                "one two three four\nfive six seven...",
+            ),
+            (
+                "aaa bbb ccc ddd eee fff ggg hhh",
+                10,
+                2,
+                "aaa bbb\nccc ddd...",
+            ),
+            ("alpha beta gamma delta epsilon", 12, 1, "alpha..."),
+            (
+                "the quick brown fox jumps over the lazy dog",
+                16,
+                2,
+                "the quick brown\nfox jumps...",
+            ),
+        ],
+        ids=["drop-word", "fits-exactly", "single-line", "fox"],
+    )
+    def test_wrap_text_max_lines_cuts(text, width, max_lines, expected):
+>       result = click.wrap_text(text, width=width, max_lines=max_lines)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: wrap_text() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:33: TypeError
+_________________ test_wrap_text_custom_placeholder[brackets] __________________
+
+placeholder = '[..]', expected = 'five six seven[..]'
+
+    @pytest.mark.parametrize(
+        ("placeholder", "expected"),
+        [
+            ("[..]", "five six seven[..]"),
+            ("~", "five six seven~"),
+            (">>", "five six seven>>"),
+        ],
+        ids=["brackets", "tilde", "arrows"],
+    )
+    def test_wrap_text_custom_placeholder(placeholder, expected):
+        text = "one two three four five six seven eight nine ten"
+>       result = click.wrap_text(text, width=20, max_lines=2, placeholder=placeholder)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: wrap_text() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:51: TypeError
+___________________ test_wrap_text_custom_placeholder[tilde] ___________________
+
+placeholder = '~', expected = 'five six seven~'
+
+    @pytest.mark.parametrize(
+        ("placeholder", "expected"),
+        [
+            ("[..]", "five six seven[..]"),
+            ("~", "five six seven~"),
+            (">>", "five six seven>>"),
+        ],
+        ids=["brackets", "tilde", "arrows"],
+    )
+    def test_wrap_text_custom_placeholder(placeholder, expected):
+        text = "one two three four five six seven eight nine ten"
+>       result = click.wrap_text(text, width=20, max_lines=2, placeholder=placeholder)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: wrap_text() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:51: TypeError
+__________________ test_wrap_text_custom_placeholder[arrows] ___________________
+
+placeholder = '>>', expected = 'five six seven>>'
+
+    @pytest.mark.parametrize(
+        ("placeholder", "expected"),
+        [
+            ("[..]", "five six seven[..]"),
+            ("~", "five six seven~"),
+            (">>", "five six seven>>"),
+        ],
+        ids=["brackets", "tilde", "arrows"],
+    )
+    def test_wrap_text_custom_placeholder(placeholder, expected):
+        text = "one two three four five six seven eight nine ten"
+>       result = click.wrap_text(text, width=20, max_lines=2, placeholder=placeholder)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: wrap_text() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:51: TypeError
+____________ test_wrap_text_max_lines_no_cut_when_fits[exact-three] ____________
+
+text = 'one two three four five six seven eight nine ten', width = 20
+max_lines = 3
+
+    @pytest.mark.parametrize(
+        ("text", "width", "max_lines"),
+        [
+            ("one two three four five six seven eight nine ten", 20, 3),
+            ("one two three four five six seven eight nine ten", 20, 10),
+            ("hello world foo bar baz qux", 15, 2),
+            ("hello world foo bar baz qux", 15, 5),
+        ],
+        ids=["exact-three", "plenty-room", "exact-two", "plenty-room-two"],
+    )
+    def test_wrap_text_max_lines_no_cut_when_fits(text, width, max_lines):
+        expected = click.wrap_text(text, width=width)
+>       result = click.wrap_text(text, width=width, max_lines=max_lines)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: wrap_text() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:69: TypeError
+____________ test_wrap_text_max_lines_no_cut_when_fits[plenty-room] ____________
+
+text = 'one two three four five six seven eight nine ten', width = 20
+max_lines = 10
+
+    @pytest.mark.parametrize(
+        ("text", "width", "max_lines"),
+        [
+            ("one two three four five six seven eight nine ten", 20, 3),
+            ("one two three four five six seven eight nine ten", 20, 10),
+            ("hello world foo bar baz qux", 15, 2),
+            ("hello world foo bar baz qux", 15, 5),
+        ],
+        ids=["exact-three", "plenty-room", "exact-two", "plenty-room-two"],
+    )
+    def test_wrap_text_max_lines_no_cut_when_fits(text, width, max_lines):
+        expected = click.wrap_text(text, width=width)
+>       result = click.wrap_text(text, width=width, max_lines=max_lines)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: wrap_text() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:69: TypeError
+_____________ test_wrap_text_max_lines_no_cut_when_fits[exact-two] _____________
+
+text = 'hello world foo bar baz qux', width = 15, max_lines = 2
+
+    @pytest.mark.parametrize(
+        ("text", "width", "max_lines"),
+        [
+            ("one two three four five six seven eight nine ten", 20, 3),
+            ("one two three four five six seven eight nine ten", 20, 10),
+            ("hello world foo bar baz qux", 15, 2),
+            ("hello world foo bar baz qux", 15, 5),
+        ],
+        ids=["exact-three", "plenty-room", "exact-two", "plenty-room-two"],
+    )
+    def test_wrap_text_max_lines_no_cut_when_fits(text, width, max_lines):
+        expected = click.wrap_text(text, width=width)
+>       result = click.wrap_text(text, width=width, max_lines=max_lines)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: wrap_text() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:69: TypeError
+__________ test_wrap_text_max_lines_no_cut_when_fits[plenty-room-two] __________
+
+text = 'hello world foo bar baz qux', width = 15, max_lines = 5
+
+    @pytest.mark.parametrize(
+        ("text", "width", "max_lines"),
+        [
+            ("one two three four five six seven eight nine ten", 20, 3),
+            ("one two three four five six seven eight nine ten", 20, 10),
+            ("hello world foo bar baz qux", 15, 2),
+            ("hello world foo bar baz qux", 15, 5),
+        ],
+        ids=["exact-three", "plenty-room", "exact-two", "plenty-room-two"],
+    )
+    def test_wrap_text_max_lines_no_cut_when_fits(text, width, max_lines):
+        expected = click.wrap_text(text, width=width)
+>       result = click.wrap_text(text, width=width, max_lines=max_lines)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: wrap_text() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:69: TypeError
+__________________ test_wrap_text_paragraphs_max_lines[abc-2] __________________
+
+text = 'aaa bbb\n\nccc ddd\n\neee fff', max_lines = 2, expected = 'aaa bbb...'
+
+    @pytest.mark.parametrize(
+        ("text", "max_lines", "expected"),
+        [
+            ("aaa bbb\n\nccc ddd\n\neee fff", 2, "aaa bbb..."),
+            ("aaa bbb\n\nccc ddd\n\neee fff", 3, "aaa bbb\n\nccc ddd..."),
+            ("aaa bbb\n\nccc ddd\n\neee fff", 4, "aaa bbb\n\nccc ddd..."),
+            (
+                "one two\n\nthree four\n\nfive six\n\nseven eight",
+                2,
+                "one two...",
+            ),
+            (
+                "one two\n\nthree four\n\nfive six\n\nseven eight",
+                3,
+                "one two\n\nthree four...",
+            ),
+            (
+                "one two\n\nthree four\n\nfive six\n\nseven eight",
+                4,
+                "one two\n\nthree four...",
+            ),
+            (
+                "one two\n\nthree four\n\nfive six\n\nseven eight",
+                5,
+                "one two\n\nthree four\n\nfive six...",
+            ),
+        ],
+        ids=[
+            "abc-2",
+            "abc-3",
+            "abc-4",
+            "four-paras-2",
+            "four-paras-3",
+            "four-paras-4",
+            "four-paras-5",
+        ],
+    )
+    def test_wrap_text_paragraphs_max_lines(text, max_lines, expected):
+>       result = click.wrap_text(
+            text, width=40, preserve_paragraphs=True, max_lines=max_lines
+        )
+E       TypeError: wrap_text() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:112: TypeError
+__________________ test_wrap_text_paragraphs_max_lines[abc-3] __________________
+
+text = 'aaa bbb\n\nccc ddd\n\neee fff', max_lines = 3
+expected = 'aaa bbb\n\nccc ddd...'
+
+    @pytest.mark.parametrize(
+        ("text", "max_lines", "expected"),
+        [
+            ("aaa bbb\n\nccc ddd\n\neee fff", 2, "aaa bbb..."),
+            ("aaa bbb\n\nccc ddd\n\neee fff", 3, "aaa bbb\n\nccc ddd..."),
+            ("aaa bbb\n\nccc ddd\n\neee fff", 4, "aaa bbb\n\nccc ddd..."),
+            (
+                "one two\n\nthree four\n\nfive six\n\nseven eight",
+                2,
+                "one two...",
+            ),
+            (
+                "one two\n\nthree four\n\nfive six\n\nseven eight",
+                3,
+                "one two\n\nthree four...",
+            ),
+            (
+                "one two\n\nthree four\n\nfive six\n\nseven eight",
+                4,
+                "one two\n\nthree four...",
+            ),
+            (
+                "one two\n\nthree four\n\nfive six\n\nseven eight",
+                5,
+                "one two\n\nthree four\n\nfive six...",
+            ),
+        ],
+        ids=[
+            "abc-2",
+            "abc-3",
+            "abc-4",
+            "four-paras-2",
+            "four-paras-3",
+            "four-paras-4",
+            "four-paras-5",
+        ],
+    )
+    def test_wrap_text_paragraphs_max_lines(text, max_lines, expected):
+>       result = click.wrap_text(
+            text, width=40, preserve_paragraphs=True, max_lines=max_lines
+        )
+E       TypeError: wrap_text() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:112: TypeError
+__________________ test_wrap_text_paragraphs_max_lines[abc-4] __________________
+
+text = 'aaa bbb\n\nccc ddd\n\neee fff', max_lines = 4
+expected = 'aaa bbb\n\nccc ddd...'
+
+    @pytest.mark.parametrize(
+        ("text", "max_lines", "expected"),
+        [
+            ("aaa bbb\n\nccc ddd\n\neee fff", 2, "aaa bbb..."),
+            ("aaa bbb\n\nccc ddd\n\neee fff", 3, "aaa bbb\n\nccc ddd..."),
+            ("aaa bbb\n\nccc ddd\n\neee fff", 4, "aaa bbb\n\nccc ddd..."),
+            (
+                "one two\n\nthree four\n\nfive six\n\nseven eight",
+                2,
+                "one two...",
+            ),
+            (
+                "one two\n\nthree four\n\nfive six\n\nseven eight",
+                3,
+                "one two\n\nthree four...",
+            ),
+            (
+                "one two\n\nthree four\n\nfive six\n\nseven eight",
+                4,
+                "one two\n\nthree four...",
+            ),
+            (
+                "one two\n\nthree four\n\nfive six\n\nseven eight",
+                5,
+                "one two\n\nthree four\n\nfive six...",
+            ),
+        ],
+        ids=[
+            "abc-2",
+            "abc-3",
+            "abc-4",
+            "four-paras-2",
+            "four-paras-3",
+            "four-paras-4",
+            "four-paras-5",
+        ],
+    )
+    def test_wrap_text_paragraphs_max_lines(text, max_lines, expected):
+>       result = click.wrap_text(
+            text, width=40, preserve_paragraphs=True, max_lines=max_lines
+        )
+E       TypeError: wrap_text() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:112: TypeError
+______________ test_wrap_text_paragraphs_max_lines[four-paras-2] _______________
+
+text = 'one two\n\nthree four\n\nfive six\n\nseven eight', max_lines = 2
+expected = 'one two...'
+
+    @pytest.mark.parametrize(
+        ("text", "max_lines", "expected"),
+        [
+            ("aaa bbb\n\nccc ddd\n\neee fff", 2, "aaa bbb..."),
+            ("aaa bbb\n\nccc ddd\n\neee fff", 3, "aaa bbb\n\nccc ddd..."),
+            ("aaa bbb\n\nccc ddd\n\neee fff", 4, "aaa bbb\n\nccc ddd..."),
+            (
+                "one two\n\nthree four\n\nfive six\n\nseven eight",
+                2,
+                "one two...",
+            ),
+            (
+                "one two\n\nthree four\n\nfive six\n\nseven eight",
+                3,
+                "one two\n\nthree four...",
+            ),
+            (
+                "one two\n\nthree four\n\nfive six\n\nseven eight",
+                4,
+                "one two\n\nthree four...",
+            ),
+            (
+                "one two\n\nthree four\n\nfive six\n\nseven eight",
+                5,
+                "one two\n\nthree four\n\nfive six...",
+            ),
+        ],
+        ids=[
+            "abc-2",
+            "abc-3",
+            "abc-4",
+            "four-paras-2",
+            "four-paras-3",
+            "four-paras-4",
+            "four-paras-5",
+        ],
+    )
+    def test_wrap_text_paragraphs_max_lines(text, max_lines, expected):
+>       result = click.wrap_text(
+            text, width=40, preserve_paragraphs=True, max_lines=max_lines
+        )
+E       TypeError: wrap_text() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:112: TypeError
+______________ test_wrap_text_paragraphs_max_lines[four-paras-3] _______________
+
+text = 'one two\n\nthree four\n\nfive six\n\nseven eight', max_lines = 3
+expected = 'one two\n\nthree four...'
+
+    @pytest.mark.parametrize(
+        ("text", "max_lines", "expected"),
+        [
+            ("aaa bbb\n\nccc ddd\n\neee fff", 2, "aaa bbb..."),
+            ("aaa bbb\n\nccc ddd\n\neee fff", 3, "aaa bbb\n\nccc ddd..."),
+            ("aaa bbb\n\nccc ddd\n\neee fff", 4, "aaa bbb\n\nccc ddd..."),
+            (
+                "one two\n\nthree four\n\nfive six\n\nseven eight",
+                2,
+                "one two...",
+            ),
+            (
+                "one two\n\nthree four\n\nfive six\n\nseven eight",
+                3,
+                "one two\n\nthree four...",
+            ),
+            (
+                "one two\n\nthree four\n\nfive six\n\nseven eight",
+                4,
+                "one two\n\nthree four...",
+            ),
+            (
+                "one two\n\nthree four\n\nfive six\n\nseven eight",
+                5,
+                "one two\n\nthree four\n\nfive six...",
+            ),
+        ],
+        ids=[
+            "abc-2",
+            "abc-3",
+            "abc-4",
+            "four-paras-2",
+            "four-paras-3",
+            "four-paras-4",
+            "four-paras-5",
+        ],
+    )
+    def test_wrap_text_paragraphs_max_lines(text, max_lines, expected):
+>       result = click.wrap_text(
+            text, width=40, preserve_paragraphs=True, max_lines=max_lines
+        )
+E       TypeError: wrap_text() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:112: TypeError
+______________ test_wrap_text_paragraphs_max_lines[four-paras-4] _______________
+
+text = 'one two\n\nthree four\n\nfive six\n\nseven eight', max_lines = 4
+expected = 'one two\n\nthree four...'
+
+    @pytest.mark.parametrize(
+        ("text", "max_lines", "expected"),
+        [
+            ("aaa bbb\n\nccc ddd\n\neee fff", 2, "aaa bbb..."),
+            ("aaa bbb\n\nccc ddd\n\neee fff", 3, "aaa bbb\n\nccc ddd..."),
+            ("aaa bbb\n\nccc ddd\n\neee fff", 4, "aaa bbb\n\nccc ddd..."),
+            (
+                "one two\n\nthree four\n\nfive six\n\nseven eight",
+                2,
+                "one two...",
+            ),
+            (
+                "one two\n\nthree four\n\nfive six\n\nseven eight",
+                3,
+                "one two\n\nthree four...",
+            ),
+            (
+                "one two\n\nthree four\n\nfive six\n\nseven eight",
+                4,
+                "one two\n\nthree four...",
+            ),
+            (
+                "one two\n\nthree four\n\nfive six\n\nseven eight",
+                5,
+                "one two\n\nthree four\n\nfive six...",
+            ),
+        ],
+        ids=[
+            "abc-2",
+            "abc-3",
+            "abc-4",
+            "four-paras-2",
+            "four-paras-3",
+            "four-paras-4",
+            "four-paras-5",
+        ],
+    )
+    def test_wrap_text_paragraphs_max_lines(text, max_lines, expected):
+>       result = click.wrap_text(
+            text, width=40, preserve_paragraphs=True, max_lines=max_lines
+        )
+E       TypeError: wrap_text() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:112: TypeError
+______________ test_wrap_text_paragraphs_max_lines[four-paras-5] _______________
+
+text = 'one two\n\nthree four\n\nfive six\n\nseven eight', max_lines = 5
+expected = 'one two\n\nthree four\n\nfive six...'
+
+    @pytest.mark.parametrize(
+        ("text", "max_lines", "expected"),
+        [
+            ("aaa bbb\n\nccc ddd\n\neee fff", 2, "aaa bbb..."),
+            ("aaa bbb\n\nccc ddd\n\neee fff", 3, "aaa bbb\n\nccc ddd..."),
+            ("aaa bbb\n\nccc ddd\n\neee fff", 4, "aaa bbb\n\nccc ddd..."),
+            (
+                "one two\n\nthree four\n\nfive six\n\nseven eight",
+                2,
+                "one two...",
+            ),
+            (
+                "one two\n\nthree four\n\nfive six\n\nseven eight",
+                3,
+                "one two\n\nthree four...",
+            ),
+            (
+                "one two\n\nthree four\n\nfive six\n\nseven eight",
+                4,
+                "one two\n\nthree four...",
+            ),
+            (
+                "one two\n\nthree four\n\nfive six\n\nseven eight",
+                5,
+                "one two\n\nthree four\n\nfive six...",
+            ),
+        ],
+        ids=[
+            "abc-2",
+            "abc-3",
+            "abc-4",
+            "four-paras-2",
+            "four-paras-3",
+            "four-paras-4",
+            "four-paras-5",
+        ],
+    )
+    def test_wrap_text_paragraphs_max_lines(text, max_lines, expected):
+>       result = click.wrap_text(
+            text, width=40, preserve_paragraphs=True, max_lines=max_lines
+        )
+E       TypeError: wrap_text() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:112: TypeError
+_________________ test_wrap_text_paragraphs_wrapped_paragraph __________________
+
+    def test_wrap_text_paragraphs_wrapped_paragraph():
+        text = "aaa bbb ccc ddd\n\neee fff"
+>       cut_on_blank = click.wrap_text(
+            text, width=10, preserve_paragraphs=True, max_lines=3
+        )
+E       TypeError: wrap_text() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:120: TypeError
+__________________ test_wrap_text_paragraphs_no_cut_when_fits __________________
+
+    def test_wrap_text_paragraphs_no_cut_when_fits():
+        text = "aaa bbb\n\nccc ddd\n\neee fff"
+        expected = click.wrap_text(text, width=40, preserve_paragraphs=True)
+>       result = click.wrap_text(text, width=40, preserve_paragraphs=True, max_lines=5)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: wrap_text() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:133: TypeError
+__________________ test_wrap_text_max_lines_validation[zero] ___________________
+
+value = 0, error = <class 'ValueError'>
+
+    @pytest.mark.parametrize(
+        ("value", "error"),
+        [
+            (0, ValueError),
+            (-1, ValueError),
+            (-5, ValueError),
+            ("3", TypeError),
+            ("", TypeError),
+            (True, TypeError),
+            (False, TypeError),
+            (2.0, TypeError),
+            (1.5, TypeError),
+        ],
+        ids=[
+            "zero",
+            "minus-one",
+            "minus-five",
+            "str",
+            "empty-str",
+            "true",
+            "false",
+            "float-whole",
+            "float-frac",
+        ],
+    )
+    def test_wrap_text_max_lines_validation(value, error):
+>       assert click.wrap_text("a b c", width=10, max_lines=5) == "a b c"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: wrap_text() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:164: TypeError
+________________ test_wrap_text_max_lines_validation[minus-one] ________________
+
+value = -1, error = <class 'ValueError'>
+
+    @pytest.mark.parametrize(
+        ("value", "error"),
+        [
+            (0, ValueError),
+            (-1, ValueError),
+            (-5, ValueError),
+            ("3", TypeError),
+            ("", TypeError),
+            (True, TypeError),
+            (False, TypeError),
+            (2.0, TypeError),
+            (1.5, TypeError),
+        ],
+        ids=[
+            "zero",
+            "minus-one",
+            "minus-five",
+            "str",
+            "empty-str",
+            "true",
+            "false",
+            "float-whole",
+            "float-frac",
+        ],
+    )
+    def test_wrap_text_max_lines_validation(value, error):
+>       assert click.wrap_text("a b c", width=10, max_lines=5) == "a b c"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: wrap_text() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:164: TypeError
+_______________ test_wrap_text_max_lines_validation[minus-five] ________________
+
+value = -5, error = <class 'ValueError'>
+
+    @pytest.mark.parametrize(
+        ("value", "error"),
+        [
+            (0, ValueError),
+            (-1, ValueError),
+            (-5, ValueError),
+            ("3", TypeError),
+            ("", TypeError),
+            (True, TypeError),
+            (False, TypeError),
+            (2.0, TypeError),
+            (1.5, TypeError),
+        ],
+        ids=[
+            "zero",
+            "minus-one",
+            "minus-five",
+            "str",
+            "empty-str",
+            "true",
+            "false",
+            "float-whole",
+            "float-frac",
+        ],
+    )
+    def test_wrap_text_max_lines_validation(value, error):
+>       assert click.wrap_text("a b c", width=10, max_lines=5) == "a b c"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: wrap_text() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:164: TypeError
+___________________ test_wrap_text_max_lines_validation[str] ___________________
+
+value = '3', error = <class 'TypeError'>
+
+    @pytest.mark.parametrize(
+        ("value", "error"),
+        [
+            (0, ValueError),
+            (-1, ValueError),
+            (-5, ValueError),
+            ("3", TypeError),
+            ("", TypeError),
+            (True, TypeError),
+            (False, TypeError),
+            (2.0, TypeError),
+            (1.5, TypeError),
+        ],
+        ids=[
+            "zero",
+            "minus-one",
+            "minus-five",
+            "str",
+            "empty-str",
+            "true",
+            "false",
+            "float-whole",
+            "float-frac",
+        ],
+    )
+    def test_wrap_text_max_lines_validation(value, error):
+>       assert click.wrap_text("a b c", width=10, max_lines=5) == "a b c"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: wrap_text() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:164: TypeError
+________________ test_wrap_text_max_lines_validation[empty-str] ________________
+
+value = '', error = <class 'TypeError'>
+
+    @pytest.mark.parametrize(
+        ("value", "error"),
+        [
+            (0, ValueError),
+            (-1, ValueError),
+            (-5, ValueError),
+            ("3", TypeError),
+            ("", TypeError),
+            (True, TypeError),
+            (False, TypeError),
+            (2.0, TypeError),
+            (1.5, TypeError),
+        ],
+        ids=[
+            "zero",
+            "minus-one",
+            "minus-five",
+            "str",
+            "empty-str",
+            "true",
+            "false",
+            "float-whole",
+            "float-frac",
+        ],
+    )
+    def test_wrap_text_max_lines_validation(value, error):
+>       assert click.wrap_text("a b c", width=10, max_lines=5) == "a b c"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: wrap_text() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:164: TypeError
+__________________ test_wrap_text_max_lines_validation[true] ___________________
+
+value = True, error = <class 'TypeError'>
+
+    @pytest.mark.parametrize(
+        ("value", "error"),
+        [
+            (0, ValueError),
+            (-1, ValueError),
+            (-5, ValueError),
+            ("3", TypeError),
+            ("", TypeError),
+            (True, TypeError),
+            (False, TypeError),
+            (2.0, TypeError),
+            (1.5, TypeError),
+        ],
+        ids=[
+            "zero",
+            "minus-one",
+            "minus-five",
+            "str",
+            "empty-str",
+            "true",
+            "false",
+            "float-whole",
+            "float-frac",
+        ],
+    )
+    def test_wrap_text_max_lines_validation(value, error):
+>       assert click.wrap_text("a b c", width=10, max_lines=5) == "a b c"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: wrap_text() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:164: TypeError
+__________________ test_wrap_text_max_lines_validation[false] __________________
+
+value = False, error = <class 'TypeError'>
+
+    @pytest.mark.parametrize(
+        ("value", "error"),
+        [
+            (0, ValueError),
+            (-1, ValueError),
+            (-5, ValueError),
+            ("3", TypeError),
+            ("", TypeError),
+            (True, TypeError),
+            (False, TypeError),
+            (2.0, TypeError),
+            (1.5, TypeError),
+        ],
+        ids=[
+            "zero",
+            "minus-one",
+            "minus-five",
+            "str",
+            "empty-str",
+            "true",
+            "false",
+            "float-whole",
+            "float-frac",
+        ],
+    )
+    def test_wrap_text_max_lines_validation(value, error):
+>       assert click.wrap_text("a b c", width=10, max_lines=5) == "a b c"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: wrap_text() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:164: TypeError
+_______________ test_wrap_text_max_lines_validation[float-whole] _______________
+
+value = 2.0, error = <class 'TypeError'>
+
+    @pytest.mark.parametrize(
+        ("value", "error"),
+        [
+            (0, ValueError),
+            (-1, ValueError),
+            (-5, ValueError),
+            ("3", TypeError),
+            ("", TypeError),
+            (True, TypeError),
+            (False, TypeError),
+            (2.0, TypeError),
+            (1.5, TypeError),
+        ],
+        ids=[
+            "zero",
+            "minus-one",
+            "minus-five",
+            "str",
+            "empty-str",
+            "true",
+            "false",
+            "float-whole",
+            "float-frac",
+        ],
+    )
+    def test_wrap_text_max_lines_validation(value, error):
+>       assert click.wrap_text("a b c", width=10, max_lines=5) == "a b c"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: wrap_text() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:164: TypeError
+_______________ test_wrap_text_max_lines_validation[float-frac] ________________
+
+value = 1.5, error = <class 'TypeError'>
+
+    @pytest.mark.parametrize(
+        ("value", "error"),
+        [
+            (0, ValueError),
+            (-1, ValueError),
+            (-5, ValueError),
+            ("3", TypeError),
+            ("", TypeError),
+            (True, TypeError),
+            (False, TypeError),
+            (2.0, TypeError),
+            (1.5, TypeError),
+        ],
+        ids=[
+            "zero",
+            "minus-one",
+            "minus-five",
+            "str",
+            "empty-str",
+            "true",
+            "false",
+            "float-whole",
+            "float-frac",
+        ],
+    )
+    def test_wrap_text_max_lines_validation(value, error):
+>       assert click.wrap_text("a b c", width=10, max_lines=5) == "a b c"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: wrap_text() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:164: TypeError
+__________ test_wrap_text_max_lines_validation_with_short_text[tiny] ___________
+
+text = 'a b c', width = 10
+
+    @pytest.mark.parametrize(
+        ("text", "width"),
+        [("a b c", 10), ("", 10), ("short", 40)],
+        ids=["tiny", "empty", "one-word"],
+    )
+    def test_wrap_text_max_lines_validation_with_short_text(text, width):
+>       assert click.wrap_text(text, width=width, max_lines=5) == click.wrap_text(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            text, width=width
+        )
+E       TypeError: wrap_text() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:175: TypeError
+__________ test_wrap_text_max_lines_validation_with_short_text[empty] __________
+
+text = '', width = 10
+
+    @pytest.mark.parametrize(
+        ("text", "width"),
+        [("a b c", 10), ("", 10), ("short", 40)],
+        ids=["tiny", "empty", "one-word"],
+    )
+    def test_wrap_text_max_lines_validation_with_short_text(text, width):
+>       assert click.wrap_text(text, width=width, max_lines=5) == click.wrap_text(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            text, width=width
+        )
+E       TypeError: wrap_text() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:175: TypeError
+________ test_wrap_text_max_lines_validation_with_short_text[one-word] _________
+
+text = 'short', width = 40
+
+    @pytest.mark.parametrize(
+        ("text", "width"),
+        [("a b c", 10), ("", 10), ("short", 40)],
+        ids=["tiny", "empty", "one-word"],
+    )
+    def test_wrap_text_max_lines_validation_with_short_text(text, width):
+>       assert click.wrap_text(text, width=width, max_lines=5) == click.wrap_text(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            text, width=width
+        )
+E       TypeError: wrap_text() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:175: TypeError
+__________________ test_write_dl_max_lines_cuts_long_row_only __________________
+
+    def test_write_dl_max_lines_cuts_long_row_only():
+        f = HelpFormatter(width=50)
+        long = "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu"
+>       f.write_dl([("--opt", long), ("-x", "short")], max_lines=1)
+E       TypeError: HelpFormatter.write_dl() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:187: TypeError
+__________________ test_write_dl_max_lines_drops_words_to_fit __________________
+
+    def test_write_dl_max_lines_drops_words_to_fit():
+        f = HelpFormatter(width=50)
+        desc = "one two three four five six seven eight nine ten eleven twelve"
+>       f.write_dl([("--flag", desc)], max_lines=1)
+E       TypeError: HelpFormatter.write_dl() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:202: TypeError
+__________________ test_write_dl_max_lines_custom_placeholder __________________
+
+    def test_write_dl_max_lines_custom_placeholder():
+        f = HelpFormatter(width=50)
+        desc = "one two three four five six seven eight nine ten eleven twelve"
+>       f.write_dl([("--flag", desc)], max_lines=1, placeholder="[more]")
+E       TypeError: HelpFormatter.write_dl() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:215: TypeError
+_________________ test_write_dl_max_lines_multiple_lines_kept __________________
+
+    def test_write_dl_max_lines_multiple_lines_kept():
+        f = HelpFormatter(width=50)
+        desc = (
+            "one two three four five six seven eight nine ten eleven twelve "
+            "thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty"
+        )
+>       f.write_dl([("--flag", desc)], max_lines=3)
+E       TypeError: HelpFormatter.write_dl() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:230: TypeError
+______________ test_write_dl_max_lines_row_that_fits_is_untouched ______________
+
+    def test_write_dl_max_lines_row_that_fits_is_untouched():
+        f = HelpFormatter(width=50)
+        long = "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu"
+>       f.write_dl([("--opt", long)], max_lines=2)
+E       TypeError: HelpFormatter.write_dl() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:242: TypeError
+_________________ test_write_dl_max_lines_each_row_separately __________________
+
+    def test_write_dl_max_lines_each_row_separately():
+        f = HelpFormatter(width=50)
+        long = "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu"
+>       f.write_dl([("--one", long), ("--two", long)], max_lines=1)
+E       TypeError: HelpFormatter.write_dl() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:252: TypeError
+___________________ test_write_dl_max_lines_validation[zero] ___________________
+
+value = 0, error = <class 'ValueError'>
+
+    @pytest.mark.parametrize(
+        ("value", "error"),
+        [
+            (0, ValueError),
+            (-1, ValueError),
+            (-10, ValueError),
+            (True, TypeError),
+            ("2", TypeError),
+            (1.5, TypeError),
+        ],
+        ids=["zero", "minus-one", "minus-ten", "bool", "str", "float"],
+    )
+    def test_write_dl_max_lines_validation(value, error):
+        ok = HelpFormatter(width=50)
+>       ok.write_dl([("a", "b")], max_lines=3)
+E       TypeError: HelpFormatter.write_dl() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:273: TypeError
+________________ test_write_dl_max_lines_validation[minus-one] _________________
+
+value = -1, error = <class 'ValueError'>
+
+    @pytest.mark.parametrize(
+        ("value", "error"),
+        [
+            (0, ValueError),
+            (-1, ValueError),
+            (-10, ValueError),
+            (True, TypeError),
+            ("2", TypeError),
+            (1.5, TypeError),
+        ],
+        ids=["zero", "minus-one", "minus-ten", "bool", "str", "float"],
+    )
+    def test_write_dl_max_lines_validation(value, error):
+        ok = HelpFormatter(width=50)
+>       ok.write_dl([("a", "b")], max_lines=3)
+E       TypeError: HelpFormatter.write_dl() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:273: TypeError
+________________ test_write_dl_max_lines_validation[minus-ten] _________________
+
+value = -10, error = <class 'ValueError'>
+
+    @pytest.mark.parametrize(
+        ("value", "error"),
+        [
+            (0, ValueError),
+            (-1, ValueError),
+            (-10, ValueError),
+            (True, TypeError),
+            ("2", TypeError),
+            (1.5, TypeError),
+        ],
+        ids=["zero", "minus-one", "minus-ten", "bool", "str", "float"],
+    )
+    def test_write_dl_max_lines_validation(value, error):
+        ok = HelpFormatter(width=50)
+>       ok.write_dl([("a", "b")], max_lines=3)
+E       TypeError: HelpFormatter.write_dl() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:273: TypeError
+___________________ test_write_dl_max_lines_validation[bool] ___________________
+
+value = True, error = <class 'TypeError'>
+
+    @pytest.mark.parametrize(
+        ("value", "error"),
+        [
+            (0, ValueError),
+            (-1, ValueError),
+            (-10, ValueError),
+            (True, TypeError),
+            ("2", TypeError),
+            (1.5, TypeError),
+        ],
+        ids=["zero", "minus-one", "minus-ten", "bool", "str", "float"],
+    )
+    def test_write_dl_max_lines_validation(value, error):
+        ok = HelpFormatter(width=50)
+>       ok.write_dl([("a", "b")], max_lines=3)
+E       TypeError: HelpFormatter.write_dl() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:273: TypeError
+___________________ test_write_dl_max_lines_validation[str] ____________________
+
+value = '2', error = <class 'TypeError'>
+
+    @pytest.mark.parametrize(
+        ("value", "error"),
+        [
+            (0, ValueError),
+            (-1, ValueError),
+            (-10, ValueError),
+            (True, TypeError),
+            ("2", TypeError),
+            (1.5, TypeError),
+        ],
+        ids=["zero", "minus-one", "minus-ten", "bool", "str", "float"],
+    )
+    def test_write_dl_max_lines_validation(value, error):
+        ok = HelpFormatter(width=50)
+>       ok.write_dl([("a", "b")], max_lines=3)
+E       TypeError: HelpFormatter.write_dl() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:273: TypeError
+__________________ test_write_dl_max_lines_validation[float] ___________________
+
+value = 1.5, error = <class 'TypeError'>
+
+    @pytest.mark.parametrize(
+        ("value", "error"),
+        [
+            (0, ValueError),
+            (-1, ValueError),
+            (-10, ValueError),
+            (True, TypeError),
+            ("2", TypeError),
+            (1.5, TypeError),
+        ],
+        ids=["zero", "minus-one", "minus-ten", "bool", "str", "float"],
+    )
+    def test_write_dl_max_lines_validation(value, error):
+        ok = HelpFormatter(width=50)
+>       ok.write_dl([("a", "b")], max_lines=3)
+E       TypeError: HelpFormatter.write_dl() got an unexpected keyword argument 'max_lines'
+
+tests/test_feature_wrap_text_max_lines.py:273: TypeError
+=========================== short test summary info ============================
+FAILED tests/test_feature_wrap_text_max_lines.py::test_wrap_text_max_lines_cuts[drop-word]
+FAILED tests/test_feature_wrap_text_max_lines.py::test_wrap_text_max_lines_cuts[fits-exactly]
+FAILED tests/test_feature_wrap_text_max_lines.py::test_wrap_text_max_lines_cuts[single-line]
+FAILED tests/test_feature_wrap_text_max_lines.py::test_wrap_text_max_lines_cuts[fox]
+FAILED tests/test_feature_wrap_text_max_lines.py::test_wrap_text_custom_placeholder[brackets]
+FAILED tests/test_feature_wrap_text_max_lines.py::test_wrap_text_custom_placeholder[tilde]
+FAILED tests/test_feature_wrap_text_max_lines.py::test_wrap_text_custom_placeholder[arrows]
+FAILED tests/test_feature_wrap_text_max_lines.py::test_wrap_text_max_lines_no_cut_when_fits[exact-three]
+FAILED tests/test_feature_wrap_text_max_lines.py::test_wrap_text_max_lines_no_cut_when_fits[plenty-room]
+FAILED tests/test_feature_wrap_text_max_lines.py::test_wrap_text_max_lines_no_cut_when_fits[exact-two]
+FAILED tests/test_feature_wrap_text_max_lines.py::test_wrap_text_max_lines_no_cut_when_fits[plenty-room-two]
+FAILED tests/test_feature_wrap_text_max_lines.py::test_wrap_text_paragraphs_max_lines[abc-2]
+FAILED tests/test_feature_wrap_text_max_lines.py::test_wrap_text_paragraphs_max_lines[abc-3]
+FAILED tests/test_feature_wrap_text_max_lines.py::test_wrap_text_paragraphs_max_lines[abc-4]
+FAILED tests/test_feature_wrap_text_max_lines.py::test_wrap_text_paragraphs_max_lines[four-paras-2]
+FAILED tests/test_feature_wrap_text_max_lines.py::test_wrap_text_paragraphs_max_lines[four-paras-3]
+FAILED tests/test_feature_wrap_text_max_lines.py::test_wrap_text_paragraphs_max_lines[four-paras-4]
+FAILED tests/test_feature_wrap_text_max_lines.py::test_wrap_text_paragraphs_max_lines[four-paras-5]
+FAILED tests/test_feature_wrap_text_max_lines.py::test_wrap_text_paragraphs_wrapped_paragraph
+FAILED tests/test_feature_wrap_text_max_lines.py::test_wrap_text_paragraphs_no_cut_when_fits
+FAILED tests/test_feature_wrap_text_max_lines.py::test_wrap_text_max_lines_validation[zero]
+FAILED tests/test_feature_wrap_text_max_lines.py::test_wrap_text_max_lines_validation[minus-one]
+FAILED tests/test_feature_wrap_text_max_lines.py::test_wrap_text_max_lines_validation[minus-five]
+FAILED tests/test_feature_wrap_text_max_lines.py::test_wrap_text_max_lines_validation[str]
+FAILED tests/test_feature_wrap_text_max_lines.py::test_wrap_text_max_lines_validation[empty-str]
+FAILED tests/test_feature_wrap_text_max_lines.py::test_wrap_text_max_lines_validation[true]
+FAILED tests/test_feature_wrap_text_max_lines.py::test_wrap_text_max_lines_validation[false]
+FAILED tests/test_feature_wrap_text_max_lines.py::test_wrap_text_max_lines_validation[float-whole]
+FAILED tests/test_feature_wrap_text_max_lines.py::test_wrap_text_max_lines_validation[float-frac]
+FAILED tests/test_feature_wrap_text_max_lines.py::test_wrap_text_max_lines_validation_with_short_text[tiny]
+FAILED tests/test_feature_wrap_text_max_lines.py::test_wrap_text_max_lines_validation_with_short_text[empty]
+FAILED tests/test_feature_wrap_text_max_lines.py::test_wrap_text_max_lines_validation_with_short_text[one-word]
+FAILED tests/test_feature_wrap_text_max_lines.py::test_write_dl_max_lines_cuts_long_row_only
+FAILED tests/test_feature_wrap_text_max_lines.py::test_write_dl_max_lines_drops_words_to_fit
+FAILED tests/test_feature_wrap_text_max_lines.py::test_write_dl_max_lines_custom_placeholder
+FAILED tests/test_feature_wrap_text_max_lines.py::test_write_dl_max_lines_multiple_lines_kept
+FAILED tests/test_feature_wrap_text_max_lines.py::test_write_dl_max_lines_row_that_fits_is_untouched
+FAILED tests/test_feature_wrap_text_max_lines.py::test_write_dl_max_lines_each_row_separately
+FAILED tests/test_feature_wrap_text_max_lines.py::test_write_dl_max_lines_validation[zero]
+FAILED tests/test_feature_wrap_text_max_lines.py::test_write_dl_max_lines_validation[minus-one]
+FAILED tests/test_feature_wrap_text_max_lines.py::test_write_dl_max_lines_validation[minus-ten]
+FAILED tests/test_feature_wrap_text_max_lines.py::test_write_dl_max_lines_validation[bool]
+FAILED tests/test_feature_wrap_text_max_lines.py::test_write_dl_max_lines_validation[str]
+FAILED tests/test_feature_wrap_text_max_lines.py::test_write_dl_max_lines_validation[float]
+44 failed, 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 6.24s

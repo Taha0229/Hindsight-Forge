@@ -1,0 +1,115 @@
+{
+  "run_id": "click-20261220-041936",
+  "target": {
+    "name": "click",
+    "language": "python",
+    "repo_url": "https://github.com/pallets/click.git",
+    "ref": "8.5.1",
+    "license": "BSD-3-Clause",
+    "src_dirs": [
+      "src"
+    ],
+    "test_dir": "tests",
+    "map_exclude": [],
+    "probe_hint": "",
+    "environment": {
+      "base_image": "python:3.12-slim",
+      "system_packages": [
+        "less"
+      ],
+      "install": "pip install --no-cache-dir -e . pytest==8.4.1",
+      "test_command": "python -m pytest -p no:cacheprovider -q",
+      "probe_command": "python {probe}",
+      "env": {}
+    },
+    "scope": {
+      "max_files": 4,
+      "max_lines": 250,
+      "breadth_exclude": [],
+      "interface": {
+        "paths": [
+          "src/click/__init__.py",
+          "src/click/decorators.py",
+          "src/click/termui.py",
+          "src/click/core.py::Context.__init__",
+          "src/click/core.py::Command.__init__",
+          "src/click/core.py::Group.__init__",
+          "src/click/core.py::Parameter.__init__",
+          "src/click/core.py::Option.__init__",
+          "src/click/core.py::Argument.__init__"
+        ],
+        "hint": "What users write: the decorators, the public classes' constructors (`click.option(...)` ends in `Option.__init__`) and the terminal helpers."
+      },
+      "middle": {
+        "paths": [],
+        "hint": "Everything else: help and usage formatting, the parameter types and their conversion (`types.py`), shell completion, the test runner, exceptions."
+      },
+      "core": {
+        "paths": [
+          "src/click/parser.py",
+          "src/click/core.py::Context",
+          "src/click/core.py::Command.make_context",
+          "src/click/core.py::Command.parse_args",
+          "src/click/core.py::Command.invoke",
+          "src/click/core.py::Command.main",
+          "src/click/core.py::Command._main_shell_completion",
+          "src/click/core.py::Group.parse_args",
+          "src/click/core.py::Group.invoke",
+          "src/click/core.py::Group.resolve_command",
+          "src/click/core.py::Parameter.get_default",
+          "src/click/core.py::Parameter.add_to_parser",
+          "src/click/core.py::Parameter.consume_value",
+          "src/click/core.py::Parameter.type_cast_value",
+          "src/click/core.py::Parameter.value_is_missing",
+          "src/click/core.py::Parameter.process_value",
+          "src/click/core.py::Parameter.resolve_envvar_value",
+          "src/click/core.py::Parameter.value_from_envvar",
+          "src/click/core.py::Parameter.handle_parse_result",
+          "src/click/core.py::Option.get_default",
+          "src/click/core.py::Option.add_to_parser",
+          "src/click/core.py::Option.prompt_for_value",
+          "src/click/core.py::Option.resolve_envvar_value",
+          "src/click/core.py::Option.value_from_envvar",
+          "src/click/core.py::Option.consume_value",
+          "src/click/core.py::Option.process_value",
+          "src/click/core.py::Argument.add_to_parser"
+        ],
+        "hint": "How a command runs: `parser.py` turns the raw command line into option and argument values; `Context` carries the settings subcommands inherit; `Command.make_context`, `parse_args`, `invoke` and `main` drive every run; `Group.resolve_command` looks up subcommands; `Parameter`'s and `Option`'s `consume_value`, `process_value` and `handle_parse_result` decide where a value comes from (command line, environment variable, default, prompt) and how it is converted and checked."
+      }
+    }
+  },
+  "base_ref": "8.5.1",
+  "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "harbor_version": "0.25.0",
+  "models": {
+    "map": "claude-sonnet-5-5",
+    "explorer": "claude-sonnet-5-5",
+    "spec": "claude-sonnet-5-5",
+    "diversity": "claude-sonnet-5-5",
+    "instruction": "claude-sonnet-5-5",
+    "tests": "claude-sonnet-5-5",
+    "trace": "claude-sonnet-5-5",
+    "upstream": "claude-sonnet-5-5",
+    "mutants": "claude-sonnet-5-5",
+    "equivalence": "claude-sonnet-5-5",
+    "red_team": "claude-sonnet-5-5",
+    "hack_judge": "claude-sonnet-5-5",
+    "fairness": "claude-sonnet-5-5"
+  },
+  "solver_models": [
+    "claude-sonnet-5-5",
+    "claude-haiku-5-5"
+  ],
+  "solver_runs": 2,
+  "solver_agent": "claude-code",
+  "target_model": "claude-sonnet-5-5",
+  "ambition": "hard",
+  "escalate": 1,
+  "breadth": "0",
+  "min_files": 0,
+  "min_lines": 0,
+  "depth": 0,
+  "base_image": "hindsight-forge/click:cf19179e8e2f",
+  "s0_test_summary": "2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 6.54s",
+  "pass_to_pass": 2434
+}
